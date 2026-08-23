@@ -37,6 +37,7 @@ type FieldDescriptor = {
   required: boolean;
   default?: unknown;
   choices?: [value: string, label: string][];   // for select / selectmulti
+  min?: number; max?: number;                     // number only — mirrors the Zod bound onto the input
   can_live_update: boolean;                       // may this field change while on air?
 };
 ```
@@ -58,7 +59,7 @@ export const actions = ['next'] as const;
 export type Data = z.infer<typeof model>;
 ```
 
-**Shared field/action contracts** live once in top-level `models/<Type>.ts` (e.g. `OpeningTimerFields` + `OpeningTimerActions = ['start','stop','reset']`); an overlay's `model.ts` composes them with `.omit()`/`.extend()` and re-exports `actions`.
+**Shared field/action contracts** live once in top-level `models/<Type>.ts` — e.g. `models/Timer.ts` exports `TimerFields` (`hours` 0–24 / `minutes` 0–59 / `seconds` 0–59 / `label`, all live-updatable) and `TimerActions = ['start','stop','reset']`; an overlay's `model.ts` composes them with `.omit()`/`.extend()` and re-exports `actions`. Declared actions become the controller's thread-widget buttons and the `/broadcast/event` allow-list — see [preview-air.md](./preview-air.md#thread-widget-actions-event).
 
 ### `index.tsx` — the render component
 

@@ -2,7 +2,7 @@
 
 `/preview/[rundownUuid]` and `/air/[rundownUuid]` are the **broadcast-output pages** — what OBS/vMix load as browser sources. They render a **transparent 1920×1080 canvas**, are **unauthenticated** (the rundown UUID is the token), and are driven entirely by **Server-Sent Events** — never a `data` prop, never Redux on the page.
 
-> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. **Deferred:** video **stinger mixers** / `play_mixer`, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), thread-widget `event` actions, and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`.
+> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). **Deferred:** video **stinger mixers** / `play_mixer`, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
 
 ## Addressing: the rundown
 
@@ -35,11 +35,19 @@ Each `air`/`preview` message carries the overlay's `model`, `layer`, `category`,
 
 A renderer draws a **set** of overlays, not one at a time. The client keeps a `Map<overlayId, LiveOverlay>` reducer:
 
-- `air`/`preview` → set/replace; `live_update` → merge `data`; `hide` → delete; `hide_all` → clear.
+- `air`/`preview` → set/replace; `live_update` → merge `data`; `event` → stamp `data.command`; `hide` → delete; `hide_all` → clear.
 - Filter incoming events by `display_filter` against the page's `?filter=` param (render only the overlays for this browser source).
 - Sort by **`layer`** (1–7; higher on top) for z-order; each overlay renders at `style={{ zIndex: layer }}`.
 
 The client **holds its set across EventSource auto-reconnects** and the reconnect re-hydrates from the current `air` snapshot, so a dropped connection is visually seamless.
+
+### Thread-widget actions (`event`)
+
+An overlay's `model.ts` declares the actions its thread widget offers (`export const actions = ['start','stop','reset']`). The controller's **Thread** panel lists every overlay currently **staged or on air** whose model declares actions and posts presses to `…/broadcast/event` `{ overlayId, action }`. The route rejects anything `isDeclaredAction()` does not know (400) — the universal actions (`air`/`preview`/`hide`/`update`) have their own routes and are never commands — then publishes on **both** channels, because an overlay can be staged and on air at once and the operator drives one clock, not two.
+
+The reducer stamps the action onto the overlay's payload as **`data.command = { action, at }`**, so the component contract stays a single `data` prop. `at` is the publish timestamp and is the *identity of the press*: it re-fires an action the renderer has already applied (start → stop → start). The snapshot carries the last command, so an OBS source refresh re-applies it.
+
+**Timers own their own clock.** `lib/overlays/useCountdown.ts` seeds from the widget's `hours`/`minutes`/`seconds`, ticks **client-side** (the server never streams per-second updates), and reacts to `start` / `stop` (pause where it is) / `reset` (stop and restore the authored value). A `live_update` that changes the authored time re-seeds the clock only while it is idle, so editing the label mid-countdown never jumps it back.
 
 ### The full-screen-clears-air rule (the take)
 
