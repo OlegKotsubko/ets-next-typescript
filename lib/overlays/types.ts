@@ -13,7 +13,15 @@ export type OverlaySettings = {
 
 export type OverlayData = { widget: Record<string, unknown> } & Record<string, unknown>
 export type OverlayComponent = ComponentType<{ data: OverlayData }>
-export type OverlayAnimation = (root: HTMLElement) => unknown // returns a gsap Timeline; callers don't need the type
+// The gsap Timeline an animation returns, narrowed to what callers need: the
+// renderer waits on `onComplete` to unmount a departing overlay, and reverts
+// the timeline if that overlay is re-taken mid-exit.
+export type OverlayTimeline = {
+  eventCallback: (type: string, callback: () => void) => unknown
+  revert?: () => unknown
+  kill?: () => unknown
+}
+export type OverlayAnimation = (root: HTMLElement) => OverlayTimeline
 
 export type CatalogEntry = {
   model: string

@@ -2,7 +2,7 @@
 
 `/preview/[rundownUuid]` and `/air/[rundownUuid]` are the **broadcast-output pages** — what OBS/vMix load as browser sources. They render a **transparent 1920×1080 canvas**, are **unauthenticated** (the rundown UUID is the token), and are driven entirely by **Server-Sent Events** — never a `data` prop, never Redux on the page.
 
-> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). **Deferred:** video **stinger mixers** / `play_mixer`, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
+> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter/exit, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). **Deferred:** video **stinger mixers** / `play_mixer`, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
 
 ## Addressing: the rundown
 
@@ -35,11 +35,24 @@ Each `air`/`preview` message carries the overlay's `model`, `layer`, `category`,
 
 A renderer draws a **set** of overlays, not one at a time. The client keeps a `Map<overlayId, LiveOverlay>` reducer:
 
-- `air`/`preview` → set/replace; `live_update` → merge `data`; `event` → stamp `data.command`; `hide` → delete; `hide_all` → clear.
+- `air`/`preview` → set/replace; `live_update` → merge `data`; `event` → stamp `data.command`; `hide` → delete (after its exit animation, below); `hide_all` → clear.
 - Filter incoming events by `display_filter` against the page's `?filter=` param (render only the overlays for this browser source).
 - Sort by **`layer`** (1–7; higher on top) for z-order; each overlay renders at `style={{ zIndex: layer }}`.
 
 The client **holds its set across EventSource auto-reconnects** and the reconnect re-hydrates from the current `air` snapshot, so a dropped connection is visually seamless.
+
+### Enter and exit animations
+
+Each overlay ships `animationIn.ts` / `animationOut.ts` — a function taking the element and returning a **gsap Timeline**. The renderer (`components/broadcast/OverlayCanvas.tsx`) plays them against the overlay's **own root**, not the host wrapper: the wrapper spans the full 1920×1080 canvas, so scaling *it* drags the content toward the canvas centre instead of its own box.
+
+Exits need the overlay to outlive its removal from the set. When an id disappears from the incoming set, the canvas keeps that overlay mounted, plays `animationOut`, and unmounts it on the timeline's `onComplete`. Two rules keep this safe on air:
+
+- **A stuck animation still clears.** If the timeline never completes, a `EXIT_TIMEOUT_MS` (2s) fallback removes the overlay anyway — the operator pressed hide, so it goes.
+- **Re-taking mid-exit is coherent.** The exit timeline is `revert()`ed and the enter animation replays, so the overlay doesn't resume from a half-faded snapshot.
+
+`live_update` re-renders without re-entering: the enter effect keys on the overlay's model, not its data.
+
+> **Divergence from the etalon.** `ets-react-poc` passes animations a **ref array of inner nodes** (`({ elementsRef }) => timeline`) so a title can stagger its own pieces, and gates visibility on an `onShow` flag rather than mount/unmount — its `Animation` component plays the exit and then dispatches `clearStore`, i.e. the overlay removes *itself* from the store when its animation ends. The monolith keeps the simpler single-root contract and centralises the hold-until-complete in the canvas. Stinger mixers, which the etalon threads through the same timeline (content appears at the in-stinger's midpoint), remain deferred.
 
 ### Thread-widget actions (`event`)
 

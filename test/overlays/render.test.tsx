@@ -43,4 +43,18 @@ describe('overlay render', () => {
     render(<r.Component data={{ widget: { hours: 1, minutes: 2, seconds: 3, label: 'X' } }} />)
     expect(screen.getByText('01:02:03')).toBeInTheDocument()
   })
+
+  // The renderer drives exits through these; a gsap Timeline must really expose
+  // them or a departing overlay would hang until the safety timeout.
+  it('every overlay animation returns a timeline the renderer can drive', () => {
+    for (const model of MODELS) {
+      const r = getOverlayRender(model)!
+      const el = document.createElement('div')
+      document.body.appendChild(el)
+      for (const timeline of [r.animationIn(el), r.animationOut(el)]) {
+        expect(typeof timeline.eventCallback).toBe('function')
+        expect(typeof timeline.revert).toBe('function')
+      }
+    }
+  })
 })
