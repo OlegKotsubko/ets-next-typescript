@@ -57,7 +57,11 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
           </Box>
           {/* Middle: thread widgets → Hide/AIR switcher → match */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
-            <ControllerThreadWidgets />
+            <ControllerThreadWidgets overlays={overlays}
+              projectId={projectId}
+              rundownId={rundownId}
+              previewIds={previewIds}
+              airIds={airIds} />
             <ControllerThread projectId={projectId}
               rundownId={rundownId} />
             <ControllerMatch />

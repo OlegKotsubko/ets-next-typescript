@@ -31,9 +31,16 @@ describe('overlay render', () => {
     expect(screen.getByText('1 : 2')).toBeInTheDocument()
   })
 
-  it('opening timer formats its duration', () => {
+  it('opening timer renders the authored hours/minutes/seconds', () => {
     const r = getOverlayRender('general-opening-timer')!
-    render(<r.Component data={{ widget: { duration: 305, label: 'STARTS IN' } }} />)
-    expect(screen.getByText('5:05')).toBeInTheDocument()
+    render(<r.Component data={{ widget: { hours: 0, minutes: 5, seconds: 5, label: 'STARTS IN' } }} />)
+    expect(screen.getByText('05:05')).toBeInTheDocument()
+    expect(screen.getByText('STARTS IN')).toBeInTheDocument()
+  })
+
+  it('opening timer shows the hours group only when the countdown needs it', () => {
+    const r = getOverlayRender('general-opening-timer')!
+    render(<r.Component data={{ widget: { hours: 1, minutes: 2, seconds: 3, label: 'X' } }} />)
+    expect(screen.getByText('01:02:03')).toBeInTheDocument()
   })
 })

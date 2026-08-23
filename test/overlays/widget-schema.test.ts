@@ -31,3 +31,26 @@ describe('widget-schema DSL', () => {
     expect(byName.on.input_type).toBe('checkbox')
   })
 })
+
+describe('number bounds', () => {
+  const { model, fields } = defineWidget({
+    hours: number({ default: 0, min: 0, max: 24 }),
+    minutes: number({ default: 5, min: 0, max: 59 }),
+  })
+  const byName = Object.fromEntries(fields.map((f) => [f.name, f]))
+
+  it('accepts a value inside the range', () => {
+    expect(model.parse({ hours: 1, minutes: 59 })).toMatchObject({ hours: 1, minutes: 59 })
+  })
+
+  it('rejects values outside the range', () => {
+    expect(model.safeParse({ hours: 25, minutes: 0 }).success).toBe(false)
+    expect(model.safeParse({ hours: 0, minutes: 60 }).success).toBe(false)
+    expect(model.safeParse({ hours: -1, minutes: 0 }).success).toBe(false)
+  })
+
+  it('carries min/max on the descriptor (the admin input clamps with them)', () => {
+    expect(byName.hours).toMatchObject({ input_type: 'number', min: 0, max: 24 })
+    expect(byName.minutes).toMatchObject({ min: 0, max: 59 })
+  })
+})

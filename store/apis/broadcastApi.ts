@@ -36,9 +36,17 @@ export const broadcastApi = createApi({
         url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/live_update`, method: 'POST', body: { overlayId, widget },
       }),
     }),
+    // A declared thread-widget action (a timer's start/stop/reset). The server
+    // rejects anything the overlay's model.ts does not declare.
+    event: b.mutation<void, Ctx & { overlayId: number; action: string }>({
+      query: ({ projectId, rundownId, overlayId, action }) => ({
+        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/event`, method: 'POST', body: { overlayId, action },
+      }),
+    }),
   }),
 })
 
 export const {
   usePreviewMutation, useAirMutation, useAirAllMutation, useHideMutation, useHideAllMutation, useLiveUpdateMutation,
+  useEventMutation,
 } = broadcastApi

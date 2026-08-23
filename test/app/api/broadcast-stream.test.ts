@@ -25,4 +25,19 @@ describe('GET broadcast stream', () => {
     expect(text).toContain('"id":1')
     await reader.cancel()
   })
+
+  it('forwards a thread-widget action as an `event` frame', async () => {
+    publish('u1', 'air', { type: 'air', data: [ov] })
+    const req = new Request('http://localhost/api/broadcast/u1/stream?channel=air')
+    const res = await GET(req, P('u1'))
+    const reader = res.body!.getReader()
+    await reader.read() // the replayed snapshot
+    publish('u1', 'air', { type: 'event', data: { id: 1, action: 'start', at: 1700 } })
+    const { value } = await reader.read()
+    const text = new TextDecoder().decode(value)
+    expect(text).toContain('event: event')
+    expect(text).toContain('"action":"start"')
+    expect(text).toContain('"at":1700')
+    await reader.cancel()
+  })
 })

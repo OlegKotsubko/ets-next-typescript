@@ -21,6 +21,10 @@ export function applyEvent(set: OverlayPayload[], e: BroadcastEvent): OverlayPay
       return set.map((o) => (o.id === e.data.id
         ? { ...o, data: { ...o.data, widget: { ...o.data.widget, ...e.data.widget } } }
         : o))
+    case 'event':
+      return set.map((o) => (o.id === e.data.id
+        ? { ...o, data: { ...o.data, command: { action: e.data.action, at: e.data.at } } }
+        : o))
     default:
       return set
   }

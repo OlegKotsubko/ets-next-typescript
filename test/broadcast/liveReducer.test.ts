@@ -26,6 +26,21 @@ describe('liveReducer', () => {
     const next = applyEvent([ov(1)], { type: 'live_update', data: { id: 1, widget: { text: 'new' } } })
     expect(next[0].data.widget).toEqual({ text: 'new' })
   })
+  it('event stamps the thread-widget command onto that overlay only', () => {
+    const next = applyEvent([ov(1), ov(2)], { type: 'event', data: { id: 1, action: 'start', at: 1700 } })
+    expect(next[0].data.command).toEqual({ action: 'start', at: 1700 })
+    expect(next[0].data.widget).toEqual({ text: 't1' })
+    expect(next[1].data.command).toBeUndefined()
+  })
+  it('event replaces a previous command (a repeated action re-fires via `at`)', () => {
+    const started = applyEvent([ov(1)], { type: 'event', data: { id: 1, action: 'start', at: 1 } })
+    const stopped = applyEvent(started, { type: 'event', data: { id: 1, action: 'stop', at: 2 } })
+    expect(stopped[0].data.command).toEqual({ action: 'stop', at: 2 })
+  })
+  it('event for an unknown id leaves the set untouched', () => {
+    const set = [ov(1)]
+    expect(applyEvent(set, { type: 'event', data: { id: 99, action: 'start', at: 1 } })).toEqual(set)
+  })
   it('upsertById replaces an existing id, else appends', () => {
     expect(upsertById([ov(1)], ov(1, { layer: 5 }))[0].layer).toBe(5)
     expect(upsertById([ov(1)], ov(2)).map((o) => o.id)).toEqual([1, 2])
