@@ -1,6 +1,8 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import editor from './editorSlice'
+import broadcastFeedback from './broadcastFeedbackSlice'
+import { broadcastErrorMiddleware } from './broadcastErrorMiddleware'
 import { assetsApi } from './apis/assetsApi'
 import { playersApi } from './apis/playersApi'
 import { talentsApi } from './apis/talentsApi'
@@ -17,6 +19,7 @@ import { broadcastApi } from './apis/broadcastApi'
 
 const rootReducer = combineReducers({
   editor,
+  broadcastFeedback,
   [assetsApi.reducerPath]: assetsApi.reducer,
   [playersApi.reducerPath]: playersApi.reducer,
   [talentsApi.reducerPath]: talentsApi.reducer,
@@ -51,7 +54,7 @@ const entityMiddleware = [
 export const store = configureStore({
   reducer: rootReducer,
 
-  middleware: (getDefault) => getDefault().concat(...entityMiddleware) as any,
+  middleware: (getDefault) => getDefault().concat(...entityMiddleware, broadcastErrorMiddleware) as any,
 })
 
 setupListeners(store.dispatch)

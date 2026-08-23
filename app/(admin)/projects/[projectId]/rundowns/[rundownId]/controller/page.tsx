@@ -10,6 +10,7 @@ import { ControllerThread } from '@/components/admin/controller/ControllerThread
 import { ControllerThreadWidgets } from '@/components/admin/controller/ControllerThreadWidgets'
 import { ControllerMatch } from '@/components/admin/controller/ControllerMatch'
 import { ControllerMonitors } from '@/components/admin/controller/ControllerMonitors'
+import { BroadcastAlert } from '@/components/admin/controller/BroadcastAlert'
 
 export default function ControllerPage({ params }: { params: Promise<{ projectId: string; rundownId: string }> }) {
   const { projectId, rundownId } = use(params)
@@ -22,6 +23,7 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
 
   return (
     <Box sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <BroadcastAlert />
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
         <Button component={Link}
           href={`/projects/${projectId}/rundowns/${rundownId}`}

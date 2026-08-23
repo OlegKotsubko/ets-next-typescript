@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useSelector } from 'react-redux'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -13,6 +14,7 @@ import {
   usePreviewMutation, useHideMutation, useLiveUpdateMutation,
 } from '@/store/apis/broadcastApi'
 import { describeModel, getOverlayModel } from '@/lib/overlays/catalog'
+import type { RootState } from '@/store'
 import { overlayColor } from '@/components/admin/overlays/overlayColors'
 import { OverlayThumbnail } from '@/components/admin/overlays/OverlayThumbnail'
 import { OverlayWidgetFields } from '@/components/admin/overlays/OverlayWidgetFields'
@@ -31,6 +33,12 @@ export function ControllerCard({
   isAir: boolean
 }) {
   const [open, setOpen] = useState(false)
+  // Set when a publish came back 404: the cached list still shows this overlay
+  // but the row is gone, so every button on the card is a no-op until reload.
+  const isStale = useSelector((st: RootState) => st.broadcastFeedback.staleOverlayIds.includes(overlay.id))
+  const stageTitle = isStale
+    ? 'This overlay was deleted — refresh the page'
+    : (isPreview ? 'Hide from preview' : 'Stage to preview')
   const [preview] = usePreviewMutation()
   const [hide] = useHideMutation()
   const [liveUpdate] = useLiveUpdateMutation()
@@ -100,25 +108,38 @@ export function ControllerCard({
               <Chip size="small"
                 label={`display ${overlay.displayFilter}`} />
             ) : null}
+            {isStale ? (
+              <Chip size="small"
+                color="error"
+                label="Deleted — refresh" />
+            ) : null}
           </Box>
         </Box>
-        <Tooltip title={isPreview ? 'Hide from preview' : 'Stage to preview'}>
-          <IconButton aria-label={isPreview ? 'Hide from preview' : 'Stage to preview'}
-            onClick={onStageToggle}
-            sx={{
-              bgcolor: isPreview ? 'secondary.main' : 'action.selected',
-              '&:hover': { bgcolor: isPreview ? 'secondary.dark' : 'action.hover' },
-            }}>
-            <VisibilityIcon />
-          </IconButton>
+        <Tooltip title={stageTitle}>
+          {/* span: MUI needs a live element to hang the tooltip on when the
+              button inside is disabled. */}
+          <span>
+            <IconButton aria-label={isPreview ? 'Hide from preview' : 'Stage to preview'}
+              disabled={isStale}
+              onClick={onStageToggle}
+              sx={{
+                bgcolor: isPreview ? 'secondary.main' : 'action.selected',
+                '&:hover': { bgcolor: isPreview ? 'secondary.dark' : 'action.hover' },
+              }}>
+              <VisibilityIcon />
+            </IconButton>
+          </span>
         </Tooltip>
         {isAir ? (
           <Tooltip title="Hide (air + preview)">
-            <IconButton aria-label="Hide"
-              onClick={hideEverything}
-              sx={{ bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } }}>
-              <CloseIcon />
-            </IconButton>
+            <span>
+              <IconButton aria-label="Hide"
+                disabled={isStale}
+                onClick={hideEverything}
+                sx={{ bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } }}>
+                <CloseIcon />
+              </IconButton>
+            </span>
           </Tooltip>
         ) : null}
       </Box>
@@ -130,7 +151,7 @@ export function ControllerCard({
             <Button variant="contained"
               size="small"
               sx={{ mt: 2 }}
-              disabled={!(isPreview || isAir)}
+              disabled={isStale || !(isPreview || isAir)}
               onClick={onLive}>
               Update
             </Button>
