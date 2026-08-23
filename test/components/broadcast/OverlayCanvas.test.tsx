@@ -1,6 +1,7 @@
 import {
   describe, it, expect, vi, beforeEach, afterEach,
 } from 'vitest'
+import { StrictMode } from 'react'
 import { render, screen, act } from '@testing-library/react'
 import { OverlayCanvas } from '@/components/broadcast/OverlayCanvas'
 import type { OverlayPayload } from '@/lib/broadcast/types'
@@ -26,7 +27,14 @@ describe('OverlayCanvas', () => {
 // frame: each animation returns a fake timeline whose onComplete we fire by hand.
 type FakeTimeline = { eventCallback: (t: string, cb: () => void) => void; kill: () => void }
 const completions = new Map<string, () => void>()
-const animationIn = vi.fn()
+const inTimelines: { revert: ReturnType<typeof vi.fn>; kill: ReturnType<typeof vi.fn> }[] = []
+const inTargets: HTMLElement[] = []
+const animationIn = vi.fn((root: HTMLElement) => {
+  inTargets.push(root)
+  const tl = { eventCallback: vi.fn(), revert: vi.fn(), kill: vi.fn() }
+  inTimelines.push(tl)
+  return tl
+})
 const animationOut = vi.fn((root: HTMLElement): FakeTimeline => ({
   eventCallback: (type, cb) => { if (type === 'onComplete') completions.set(root.textContent ?? '', cb) },
   kill: vi.fn(),
@@ -44,12 +52,12 @@ vi.mock('@/lib/overlays/render', () => ({
 const finishExit = (label: string) => act(() => { completions.get(label)?.() })
 
 describe('OverlayCanvas exit animations', () => {
-  beforeEach(() => { vi.clearAllMocks(); completions.clear() })
+  beforeEach(() => { vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0 })
   afterEach(() => { vi.useRealTimers() })
 
   it('plays animationIn on the overlay own root, not the host wrapper', () => {
     render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
-    const root = animationIn.mock.calls[0][0] as HTMLElement
+    const [root] = inTargets
     // the component's own element, not the canvas-spanning wrapper around it
     expect(root).toBe(screen.getByText('Hello'))
     expect(root.style.position).not.toBe('absolute')
@@ -106,6 +114,17 @@ describe('OverlayCanvas exit animations', () => {
     rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
     // otherwise it would sit at whatever opacity the exit had reached
     expect(animationIn).toHaveBeenCalledTimes(2)
+  })
+
+  it('reverts the enter timeline when the effect re-runs, so a replayed from() is not stacked', () => {
+    // React double-invokes layout effects under StrictMode in dev. A from()
+    // tween records the element's CURRENT values as its destination, so without
+    // a revert the second run would animate 0 -> 0 and flicker.
+    render(<StrictMode>
+      <OverlayCanvas overlays={[text(1, 'Hello')]} />
+    </StrictMode>)
+    expect(animationIn).toHaveBeenCalledTimes(2)
+    expect(inTimelines[0].revert).toHaveBeenCalled()
   })
 
   it('drops an unknown model without blocking the rest of the set', () => {

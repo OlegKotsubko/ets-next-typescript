@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { getOverlayRender } from '@/lib/overlays/render'
+import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 import { sortByLayer } from '@/lib/broadcast/liveReducer'
 import type { OverlayPayload } from '@/lib/broadcast/types'
 
@@ -18,24 +19,18 @@ function OverlayHost({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const entry = getOverlayRender(overlay.model)
-  const { id, model } = overlay
+  const { model } = overlay
   // Animations target the overlay's OWN root, not this host wrapper — the
   // wrapper spans the whole 1920×1080 canvas, so scaling it moves the content
   // toward the canvas centre instead of its own box.
   const rootEl = () => (ref.current?.firstElementChild as HTMLElement | null) ?? null
 
-  useLayoutEffect(() => {
-    if (leaving) return
-    const el = rootEl()
-    // Re-read the registry rather than closing over `entry`, so the effect keys
-    // on the model and a re-taken overlay replays its enter animation.
-    const render = getOverlayRender(model)
-    if (el && render) render.animationIn(el)
-  }, [model, leaving])
+  // Skipped while leaving, so a re-take mid-exit replays the entrance.
+  useEnterAnimation(ref, model, { skip: leaving })
 
   useLayoutEffect(() => {
     if (!leaving) return undefined
-    const done = () => onExited(id)
+    const done = () => onExited(overlay.id)
     const el = rootEl()
     const render = getOverlayRender(model)
     if (!el || !render) {
@@ -54,7 +49,7 @@ function OverlayHost({
       if (timeline.revert) timeline.revert()
       else if (timeline.kill) timeline.kill()
     }
-  }, [leaving, model, id, onExited])
+  }, [leaving, model, overlay.id, onExited])
 
   if (!entry) return null
   const { Component } = entry

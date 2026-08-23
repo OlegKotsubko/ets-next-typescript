@@ -1,8 +1,9 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { listOverlays, listCategories, getOverlayModel } from '@/lib/overlays/catalog'
 import { getOverlayRender } from '@/lib/overlays/render'
+import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 
 // Dev-only harness to eyeball overlays with sample data + GSAP. The real
 // /preview·/air SSE pages arrive with the broadcast pass.
@@ -29,10 +30,9 @@ export default function DevOverlaysPage() {
   const render = getOverlayRender(model)
   const widget = (model ? getOverlayModel(model)?.parse({}) : {}) as Record<string, unknown>
 
-  useEffect(() => {
-    const root = stageRef.current?.firstElementChild as HTMLElement | null
-    if (root && render) render.animationIn(root)
-  }, [model, nonce, render])
+  // Replay on nonce. Shared with the broadcast canvas so the harness shows what
+  // actually airs — animating here by hand is what made this page blink.
+  useEnterAnimation(stageRef, model, { replayKey: nonce })
 
   function playOut() {
     const root = stageRef.current?.firstElementChild as HTMLElement | null

@@ -10,10 +10,14 @@ export default function OpeningTimer({ data }: { data: { widget: Data; command?:
   const { display } = useCountdown(data.widget as unknown as Record<string, unknown>, data.command)
   return (
     <div className={styles.root}>
-      <div className={styles.label}>
+      {/* data-anim marks the animation targets: animationIn/Out receive only
+          the root, and these survive class-name refactors. */}
+      <div className={styles.label}
+        data-anim="label">
         {data.widget.label}
       </div>
-      <div className={styles.time}>
+      <div className={styles.time}
+        data-anim="time">
         {display}
       </div>
     </div>

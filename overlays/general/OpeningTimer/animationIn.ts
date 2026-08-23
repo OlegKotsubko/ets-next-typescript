@@ -1,5 +1,10 @@
 import { gsap } from 'gsap'
 
 export default function animationIn(root: HTMLElement) {
-  return gsap.timeline().from(root, { scale: 0.9, autoAlpha: 0, duration: 0.5 })
+  const label = root.querySelector('[data-anim="label"]')
+  const time = root.querySelector('[data-anim="time"]')
+
+  return gsap.timeline()
+    .from(label, { x: -100, opacity: 0, duration: 0.3, ease: 'power2.out' })
+    .from(time, { x: -100, opacity: 0, duration: 0.3, ease: 'power2.out' })
 }
