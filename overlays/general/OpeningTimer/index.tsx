@@ -1,19 +1,20 @@
+'use client'
+import { useCountdown, type OverlayCommand } from '@/lib/overlays/useCountdown'
 import styles from './OpeningTimer.module.scss'
 import type { Data } from './model'
 
-function fmt(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-export default function OpeningTimer({ data }: { data: { widget: Data } }) {
+// The clock ticks in the browser. `data.command` carries the controller's
+// thread-widget action (start / stop / reset); the countdown is seeded from the
+// authored hours/minutes/seconds and holds at that value until it is started.
+export default function OpeningTimer({ data }: { data: { widget: Data; command?: OverlayCommand } }) {
+  const { display } = useCountdown(data.widget as unknown as Record<string, unknown>, data.command)
   return (
     <div className={styles.root}>
       <div className={styles.label}>
         {data.widget.label}
       </div>
       <div className={styles.time}>
-        {fmt(Number(data.widget.duration ?? 0))}
+        {display}
       </div>
     </div>
   )

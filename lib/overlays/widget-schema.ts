@@ -9,6 +9,8 @@ export type FieldDescriptor = {
   required: boolean
   default?: unknown
   choices?: [value: string, label: string][]
+  min?: number // number only — the admin input's clamp, mirroring the Zod bound
+  max?: number
   can_live_update: boolean
 }
 
@@ -35,8 +37,16 @@ function withPresence(zod: z.ZodTypeAny, o: Common & { default?: unknown }): z.Z
 export function text(o: Common & { default?: string } = {}): FieldSpec {
   return { zod: withPresence(z.string(), o), descriptor: base('text', o, { default: o.default }) }
 }
-export function number(o: Common & { default?: number } = {}): FieldSpec {
-  return { zod: withPresence(z.coerce.number(), o), descriptor: base('number', o, { default: o.default }) }
+export function number(o: Common & { default?: number; min?: number; max?: number } = {}): FieldSpec {
+  // Bounds go on the coerced number, BEFORE withPresence wraps it in
+  // .default()/.optional() — a wrapper has no .min()/.max().
+  let zod = z.coerce.number()
+  if (o.min !== undefined) zod = zod.min(o.min)
+  if (o.max !== undefined) zod = zod.max(o.max)
+  return {
+    zod: withPresence(zod, o),
+    descriptor: base('number', o, { default: o.default, min: o.min, max: o.max }),
+  }
 }
 export function checkbox(o: Common & { default?: boolean } = {}): FieldSpec {
   // z.boolean() (not coerce) — coercion would turn the string "false" into true.

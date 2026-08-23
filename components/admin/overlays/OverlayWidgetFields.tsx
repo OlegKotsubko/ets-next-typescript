@@ -55,9 +55,13 @@ export function OverlayWidgetFields({
                   onChange={(e) => field.onChange(e.target.value)} />
               )
             }
+            const isNumber = f.input_type === 'number'
             return (
               <TextField label={f.label}
-                type={f.input_type === 'number' ? 'number' : 'text'}
+                type={isNumber ? 'number' : 'text'}
+                // Mirror the model's Zod bounds onto the input (a timer's
+                // hours 0–24, minutes/seconds 0–59) so the stepper clamps too.
+                slotProps={isNumber ? { htmlInput: { min: f.min, max: f.max } } : undefined}
                 value={field.value ?? ''}
                 onChange={field.onChange}
                 error={!!fieldState.error}
