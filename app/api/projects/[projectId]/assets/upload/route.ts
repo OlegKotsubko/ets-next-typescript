@@ -1,7 +1,7 @@
 import { db } from '@/db'
 import { assets } from '@/db/schema'
 import { auth } from '@/lib/auth'
-import { uploadAsset } from '@/lib/assets/upload'
+import { uploadAsset, validateUpload } from '@/lib/assets/upload'
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const session = await auth.api.getSession({ headers: req.headers })
@@ -13,6 +13,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   if (!(file instanceof File)) {
     return Response.json({ error: 'file is required' }, { status: 400 })
   }
+  const invalid = validateUpload(file)
+  if (invalid) return Response.json({ error: invalid }, { status: 400 })
+
   const assetType = formData.get('assetType') === 'background' ? 'background' : 'decor'
 
   const { url, sizeBytes } = await uploadAsset(projectId, file)

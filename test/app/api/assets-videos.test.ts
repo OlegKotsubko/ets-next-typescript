@@ -8,7 +8,12 @@ const dbMock = { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.f
 vi.mock('@/db', () => ({ db: dbMock }))
 
 const uploadAssetMock = vi.fn()
-vi.mock('@/lib/assets/upload', () => ({ uploadAsset: (...a: unknown[]) => uploadAssetMock(...a) }))
+// Only the storage call is stubbed; validateUpload runs for real so the route's
+// size/MIME guard is exercised rather than mocked away.
+vi.mock('@/lib/assets/upload', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/assets/upload')>()),
+  uploadAsset: (...a: unknown[]) => uploadAssetMock(...a),
+}))
 
 const assets = await import('@/app/api/projects/[projectId]/assets/route')
 const upload = await import('@/app/api/projects/[projectId]/assets/upload/route')
@@ -60,5 +65,17 @@ describe('assets + videos', () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
     const res = await videos.POST(json({ name: 'v', url: 'not-a-url' }), params({ projectId: '4' }))
     expect(res.status).toBe(400)
+  })
+
+  it('videos POST accepts a locally stored path', async () => {
+    // Files written by lib/storage's putObject are root-relative, not absolute
+    // URLs; rejecting them would lock every self-hosted video out of the table.
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    const returning = vi.fn().mockResolvedValue([{ id: 3, name: 'bed' }])
+    const values = vi.fn().mockReturnValue({ returning })
+    dbMock.insert.mockReturnValue({ values })
+    const res = await videos.POST(json({ name: 'bed', url: '/media/4/bed.mp4', videoType: 'background' }), params({ projectId: '4' }))
+    expect(res.status).toBe(201)
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ url: '/media/4/bed.mp4', videoType: 'background' }))
   })
 })

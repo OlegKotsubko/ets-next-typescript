@@ -1,0 +1,28 @@
+import { requireSession } from '@/lib/crud/requireSession'
+import { uploadAsset, validateUpload } from '@/lib/assets/upload'
+
+/**
+ * Stores a file and returns where it landed — WITHOUT inserting any row.
+ *
+ * This is the half of uploading that the admin forms need: the file widget
+ * uploads here, drops the returned URL into the form, and the entity's normal
+ * create request inserts the row. (`/assets/upload` does both at once, which
+ * would insert a second row if a form used it.)
+ */
+export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
+  const unauthorized = await requireSession(req)
+  if (unauthorized) return unauthorized
+
+  const { projectId } = await params
+  const formData = await req.formData()
+  const file = formData.get('file')
+  if (!(file instanceof File)) {
+    return Response.json({ error: 'file is required' }, { status: 400 })
+  }
+
+  const invalid = validateUpload(file)
+  if (invalid) return Response.json({ error: invalid }, { status: 400 })
+
+  const { url, sizeBytes } = await uploadAsset(projectId, file)
+  return Response.json({ url, sizeBytes, mimeType: file.type, name: file.name }, { status: 201 })
+}
