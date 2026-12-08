@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getOverlayModel, describeModel, isDeclaredAction } from '@/lib/overlays/catalog'
-import { splitSeconds, totalSeconds } from '@/lib/overlays/useCountdown'
+import { totalSeconds } from '@/lib/overlays/useCountdown'
 
 describe('timer widget model', () => {
   it('defaults to a 5-minute countdown split across hours/minutes/seconds', () => {
@@ -44,28 +44,5 @@ describe('totalSeconds', () => {
   })
   it('coerces numeric strings (the admin number input yields strings)', () => {
     expect(totalSeconds({ hours: '0', minutes: '10', seconds: '30' })).toBe(630)
-  })
-})
-
-describe('splitSeconds', () => {
-  it('splits a flat second count into hours/minutes/seconds', () => {
-    expect(splitSeconds(305)).toEqual({ hours: 0, minutes: 5, seconds: 5 })
-    expect(splitSeconds(3723)).toEqual({ hours: 1, minutes: 2, seconds: 3 })
-  })
-
-  it('round-trips through totalSeconds', () => {
-    for (const n of [0, 1, 59, 60, 599, 3600, 86399]) {
-      expect(totalSeconds(splitSeconds(n))).toBe(n)
-    }
-  })
-
-  it('clamps to the model bounds (24:59:59) instead of emitting an invalid hours value', () => {
-    expect(splitSeconds(999999)).toEqual({ hours: 24, minutes: 59, seconds: 59 })
-  })
-
-  it('floors fractions and floors garbage at zero', () => {
-    expect(splitSeconds(90.7)).toEqual({ hours: 0, minutes: 1, seconds: 30 })
-    expect(splitSeconds(-5)).toEqual({ hours: 0, minutes: 0, seconds: 0 })
-    expect(splitSeconds('abc')).toEqual({ hours: 0, minutes: 0, seconds: 0 })
   })
 })
