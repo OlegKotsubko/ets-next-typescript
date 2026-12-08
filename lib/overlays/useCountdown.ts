@@ -16,17 +16,6 @@ export function totalSeconds(widget: Record<string, unknown>): number {
   return num(widget.hours) * 3600 + num(widget.minutes) * 60 + num(widget.seconds)
 }
 
-// The largest countdown the widget schema can express (hours ≤ 24, m/s ≤ 59).
-const MAX_TOTAL = 24 * 3600 + 59 * 60 + 59
-
-// The inverse of totalSeconds: a flat second count back into the authored
-// fields, clamped so the result always validates against the model. Used to
-// backfill rows written before the timer took hours/minutes/seconds.
-export function splitSeconds(total: unknown): { hours: number; minutes: number; seconds: number } {
-  const s = Math.min(Math.max(0, Math.floor(num(total))), MAX_TOTAL)
-  return { hours: Math.floor(s / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 }
-}
-
 export function formatCountdown(total: number, withHours: boolean): string {
   const s = Math.max(0, Math.floor(total))
   const pad = (v: number) => String(v).padStart(2, '0')
