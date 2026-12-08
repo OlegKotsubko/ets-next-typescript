@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNewOutlined'
+import { ResponsiveIframe } from './ResponsiveIframe'
 
 const DISPLAY_FILTERS = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
 
@@ -30,14 +31,6 @@ export function ControllerMonitors({
   function copy() {
     navigator.clipboard.writeText(airUrl).then(() => setCopied(true))
   }
-
-  const frameSx = {
-    width: '100%',
-    aspectRatio: '16 / 9',
-    border: '1px solid',
-    borderColor: 'divider',
-    bgcolor: '#111',
-  } as const
 
   return (
     <Card sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.5, height: '100%' }}>
@@ -80,10 +73,8 @@ export function ControllerMonitors({
           color="text.secondary">
           Preview
         </Typography>
-        <Box component="iframe"
-          title="preview"
-          src={previewSrc}
-          sx={frameSx} />
+        <ResponsiveIframe title="preview"
+          src={previewSrc} />
       </Box>
 
       {airVisible ? (
@@ -99,10 +90,11 @@ export function ControllerMonitors({
               }} />
             ) : null}
           </Box>
-          <Box component="iframe"
-            title="air"
+          {/* The red border is the etalon's on-air tell; the dot above stays as
+              a second cue for a monitor scrolled out of view. */}
+          <ResponsiveIframe title="air"
             src={airSrc}
-            sx={frameSx} />
+            isAir={airCount > 0} />
         </Box>
       ) : null}
 

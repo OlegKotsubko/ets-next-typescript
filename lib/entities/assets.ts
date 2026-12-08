@@ -17,7 +17,15 @@ export const assetsEntityDef: EntityDef<Asset> = {
   entityName: 'Asset',
   fields: [
     { name: 'name', label: 'Name', widget: 'text' },
-    { name: 'url', label: 'URL', widget: 'text' },
+    // Uploaded through the form rather than pasted: the field still holds a URL
+    // string, so createAssetSchema is unchanged.
+    {
+      name: 'url',
+      label: 'File',
+      widget: 'file',
+      accept: 'image/*,video/*',
+      autoNameField: 'name',
+    },
     {
       name: 'assetType',
       label: 'Type',

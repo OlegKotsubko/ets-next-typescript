@@ -1,12 +1,44 @@
 .root {
   position: fixed;
-  top: 120px;
-  left: 50%;
-  transform: translateX(-50%);
   text-align: center;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
   font-family: var(--font-display, sans-serif);
   font-display: block;
   color: var(--color-primary, #ffffff);
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+// Both beds fill `.root`, which spans the canvas. `isolation: isolate` on the
+// root keeps these negative z-indexes inside this overlay's stacking context,
+// so they never slide behind overlays on lower layers.
+.bed,
+.still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+// The video plays over the still, so a project carrying both reads as one bed.
+.bed { z-index: -1; }
+.still { z-index: -2; }
+
+// Sits above the label, in the flow — unlike the beds, which are absolute.
+// max-* rather than fixed dimensions: a logo is whatever shape the tournament
+// supplies, and `contain` keeps it from being stretched or cropped.
+.logo {
+  display: block;
+  max-width: 480px;
+  max-height: 220px;
+  margin: 0 auto 32px;
+  object-fit: contain;
 }
 
 .label {

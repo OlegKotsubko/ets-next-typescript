@@ -75,7 +75,32 @@ Overlays reveal through **GSAP** enter/exit timelines and optional video **sting
 - `play_mixer` event — a full-screen stinger played over the whole canvas between compositions.
 - `background_video` / `background_image` — per-overlay background bed (`TitleBackground`).
 
-Theme colors/fonts come from the active tournament theme as CSS variables written to `:root` at runtime ([projects-system.md](./projects-system.md#theming)).
+Theme colors/fonts come from the active tournament theme as CSS variables written to `:root` at runtime — see **Project media & prefetch** below for the mechanism ([projects-system.md](./projects-system.md#theming)).
+
+## Project media & prefetch
+
+A broadcast page knows only its **rundown uuid**; it has no project context and no Redux store. `GET /api/broadcast/[rundownUuid]/media` is the read path back to the tournament's media:
+
+```
+{ projectId, assets[], videos[], theme | null, overlayMedia[] }
+```
+
+**Public**, like the SSE stream beside it — an OBS browser source cannot carry a session cookie, so the unguessable uuid is the bearer token, granting exactly what `/air/[uuid]` already grants. Served `no-store`: an operator who adds an asset and refreshes the source must get the new manifest.
+
+`overlayMedia` is the distinct, non-null set of `in_mixer` / `out_mixer` / `inner_mixer` / `background_video` / `background_image` values on this rundown's overlay rows. Nothing renders them yet (the stinger pass is deferred, above) but they are files the show will pull, so they are warmed.
+
+**Scope.** Project `assets` + `videos` + the active theme's assets. **Not** player photos, team logos, or sponsor/talent images — those are per-entity and unbounded, and warming hundreds of player photos costs more than the stutter it prevents. Revisit when a match-payload pass makes it knowable which players a rundown will show.
+
+### Warm-up
+
+`MediaProvider` (wrapping `OverlayCanvas` on both `/air` and `/preview`) fetches the manifest on load and, via `lib/broadcast/useProjectMedia.ts`:
+
+- **applies the theme to `:root`** — each theme colour becomes `--color-<kebab-name>`, each theme asset `--asset-<kebab-name>: url(…)`. A colour named `primary` is what lights up the `var(--color-primary)` overlays already read. The mapping is pure and tested in `lib/media/cssVars.ts`.
+- **warms every file** — images through `decode()`, videos through a detached `<video preload="auto">` awaiting `canplaythrough` — holding references so the GC cannot evict a decode already paid for.
+
+This complements rather than replaces the CDN advice in [deployment.md §6](./deployment.md#6-media-storage): a CDN speeds up the *second* play of a stinger, warm-up covers the *first* — which is the one that goes to air.
+
+**Nothing is gated on it.** Children render immediately; failures are swallowed and capped by an 8s budget. An overlay taken before the manifest lands paints its SCSS fallback and re-paints themed when the variables arrive. Broadcast fails clear.
 
 ## Reload recovery
 

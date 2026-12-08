@@ -6,6 +6,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { EntityDef } from '@/lib/entities/types'
 import { AssetPickerField } from './AssetPickerField'
+import { FileField } from './FileField'
 import { SocialLinksField } from './SocialLinksField'
 import { TypedImagesField } from './TypedImagesField'
 import { RosterField } from './RosterField'
@@ -39,7 +40,9 @@ export function CrudPage<TRow extends { id: number }>({
   const [updateRow] = useUpdateMutation()
   const [deleteRow] = useDeleteMutation()
 
-  const { control, handleSubmit, reset } = useForm({ resolver: zodResolver(entityDef.createSchema) })
+  const {
+    control, handleSubmit, reset, setValue, getValues,
+  } = useForm({ resolver: zodResolver(entityDef.createSchema) })
 
   function openCreate() {
     setEditing(null)
@@ -133,6 +136,20 @@ s
                         </MenuItem>)}
                       </TextField>
                     )
+                  }
+                  if (field.widget === 'file') {
+                    return <FileField label={field.label}
+                      projectId={projectId}
+                      accept={field.accept}
+                      value={rhf.value ?? null}
+                      onChange={rhf.onChange}
+                      onUploaded={(meta) => {
+                        // Save the operator typing a name for every upload —
+                        // but never overwrite one they already entered.
+                        const target = field.autoNameField
+                        if (target && !getValues(target)) setValue(target, meta.name)
+                      }}
+                      error={fieldState.error?.message} />
                   }
                   if (field.widget === 'asset-picker') {
                     return <AssetPickerField projectId={projectId}

@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { mediaUrl } from './mediaUrl'
 
 export const createVideoSchema = z.object({
   name: z.string().min(1).max(120),
-  url: z.string().url(),
+  url: mediaUrl,
   videoType: z.enum(['mixer', 'background']).default('background'),
 })
 export const updateVideoSchema = createVideoSchema.partial()
