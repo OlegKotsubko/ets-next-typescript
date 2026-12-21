@@ -1,15 +1,22 @@
 'use client'
-import { useState } from 'react'
-import { Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Typography } from '@mui/material'
+import { useMemo, useState } from 'react'
+import {
+  Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
+  IconButton, Snackbar, Alert, Tooltip,
+} from '@mui/material'
 import { DataGrid, type GridColDef } from '@mui/x-data-grid'
+import EditIcon from '@mui/icons-material/Edit'
+import DeleteIcon from '@mui/icons-material/Delete'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { EntityDef } from '@/lib/entities/types'
+import { entityPlural, type EntityDef } from '@/lib/entities/types'
 import { AssetPickerField } from './AssetPickerField'
 import { FileField } from './FileField'
 import { SocialLinksField } from './SocialLinksField'
 import { TypedImagesField } from './TypedImagesField'
 import { RosterField } from './RosterField'
+import { PageHeader } from './PageHeader'
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 
 type EntityApi = Record<string, any>
 
@@ -22,13 +29,17 @@ export function CrudPage<TRow extends { id: number }>({
 }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<TRow | null>(null)
+  const [deleting, setDeleting] = useState<TRow | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
 
-  const listHookName = `useList${entityDef.entityName}sQuery`
+  const plural = entityPlural(entityDef)
+  const listHookName = `useList${plural}Query`
   const createHookName = `useCreate${entityDef.entityName}Mutation`
   const updateHookName = `useUpdate${entityDef.entityName}Mutation`
   const deleteHookName = `useDelete${entityDef.entityName}Mutation`
 
-  type Mutate<TArgs> = () => [(args: TArgs) => Promise<unknown>, unknown]
+  type Mutate<TArgs> = () => [(args: TArgs) => Promise<unknown> & { unwrap: () => Promise<unknown> }, unknown]
 
   const useListQuery = api[listHookName] as (projectId: string) => { data?: TRow[] }
   const useCreateMutation = api[createHookName] as Mutate<{ projectId: string; data: unknown }>
@@ -67,44 +78,90 @@ export function CrudPage<TRow extends { id: number }>({
     setOpen(false)
   }
 
+  // A row's human label for dialogs/notices: its first listed column, else its id.
+  function rowLabel(row: TRow): string {
+    const first = entityDef.columns[0]
+    const value = first ? row[first.field] : undefined
+    return typeof value === 'string' && value ? `"${value}"` : `#${row.id}`
+  }
+
+  const visibleRows = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return rows
+    return rows.filter((r) => [r.id, ...entityDef.columns.map((c) => r[c.field])]
+      .some((v) => v != null && String(v).toLowerCase().includes(q)))
+  }, [rows, search, entityDef.columns])
+
   const columns: GridColDef[] = [
-    ...entityDef.columns.map((c) => ({ field: c.field, headerName: c.headerName, flex: 1 })),
+    { field: 'id', headerName: 'ID', width: 80 },
+    ...entityDef.columns.map((c) => ({ field: c.field, headerName: c.headerName, flex: 1, minWidth: 140 })),
     {
       field: '__actions',
-      headerName: '',
+      headerName: 'Actions',
+      width: 112,
+      align: 'right',
+      headerAlign: 'right',
       sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
       renderCell: (params) => (
-        <>
-          <Button size="small"
-            onClick={() => openEdit(params.row as TRow)}>
-Edit
-          </Button>
-          <Button size="small"
-            color="error"
-            onClick={() => deleteRow({ projectId, id: (params.row as TRow).id })}>
-Delete
-          </Button>
-        </>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5, height: '100%' }}>
+          <Tooltip title="Edit">
+            <IconButton size="small"
+              color="primary"
+              aria-label={`Edit ${entityDef.entityName} ${(params.row as TRow).id}`}
+              onClick={() => openEdit(params.row as TRow)}>
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete">
+            <IconButton size="small"
+              color="error"
+              aria-label={`Delete ${entityDef.entityName} ${(params.row as TRow).id}`}
+              onClick={() => setDeleting(params.row as TRow)}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Box>
       ),
     },
   ]
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-        <Typography variant="h5">
-          {entityDef.entityName}
-s
-        </Typography>
-        <Button variant="contained"
-          onClick={openCreate}>
-          {`Add ${entityDef.entityName}`}
-        </Button>
-      </Box>
-      <DataGrid rows={rows}
+      <PageHeader title={plural}
+        entity={entityDef.entityName}
+        onAdd={openCreate}
+        search={search}
+        onSearch={setSearch} />
+      <DataGrid rows={visibleRows}
         columns={columns}
         getRowId={(r) => (r as TRow).id}
-        autoHeight />
+        autoHeight
+        disableRowSelectionOnClick
+        initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
+        pageSizeOptions={[10, 25, 50, 100]}
+        sx={{ bgcolor: 'background.shark' }} />
+      <ConfirmDeleteDialog open={deleting !== null}
+        title={`Delete ${entityDef.entityName}?`}
+        description={deleting ? `${entityDef.entityName} ${rowLabel(deleting)} will be permanently deleted.` : ''}
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return
+          const label = rowLabel(deleting)
+          await deleteRow({ projectId, id: deleting.id }).unwrap()
+          setNotice(`${entityDef.entityName} ${label} has been deleted`)
+        }} />
+      <Snackbar open={notice !== null}
+        autoHideDuration={4000}
+        onClose={() => setNotice(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
+        <Alert severity="success"
+          variant="filled"
+          onClose={() => setNotice(null)}>
+          {notice}
+        </Alert>
+      </Snackbar>
       <Dialog open={open}
         onClose={() => setOpen(false)}
         fullWidth

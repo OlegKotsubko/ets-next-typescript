@@ -17,6 +17,7 @@ export type Match = {
 
 export const matchesEntityDef: EntityDef<Match> = {
   entityName: 'Match',
+  pluralName: 'Matches',
   fields: [
     { name: 'bracketId', label: 'Bracket ID', widget: 'text' },
     { name: 'participantLeftId', label: 'Left participant ID', widget: 'text' },

@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { projects, projectFavourites } from '@/db/schema'
+import { projects } from '@/db/schema'
 import { auth } from '@/lib/auth'
 import { projectStatus, createProjectSchema } from '@/db/schemas/projects'
 
-// GET lists tournaments (optional ?status= filter) and marks the operator's
-// favourites; POST creates one (tournaments are authored in-app).
+// GET lists tournaments (optional ?status= filter); POST creates one
+// (tournaments are authored in-app).
 export async function GET(req: Request) {
   const session = await auth.api.getSession({ headers: req.headers })
   if (!session) return new Response('Unauthorized', { status: 401 })
@@ -21,11 +21,7 @@ export async function GET(req: Request) {
     ? await q.where(eq(projects.status, parsedStatus.data))
     : await q
 
-  const favs = await db.select().from(projectFavourites)
-    .where(eq(projectFavourites.userId, session.user.id))
-  const favSet = new Set(favs.map((f) => f.projectId))
-
-  return Response.json(rows.map((p) => ({ ...p, isFavourite: favSet.has(p.id) })))
+  return Response.json(rows)
 }
 
 export async function POST(req: Request) {

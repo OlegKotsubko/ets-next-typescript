@@ -23,6 +23,10 @@ describe('committed migrations (corrected baseline)', () => {
     expect(sql).not.toContain('rundown_items')
     expect(sql).not.toContain('project_css')
   })
+  it('drop favourites and add the tournament logo', () => {
+    expect(sql).toMatch(/drop table (if exists )?"project_favourites"/)
+    expect(sql).toMatch(/alter table "projects" add column "logo_url" text/)
+  })
   it('does not seed a singleton project', () => {
     expect(sql).not.toContain('insert into "projects"')
   })

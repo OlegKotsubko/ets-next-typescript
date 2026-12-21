@@ -14,7 +14,14 @@ export type FieldDef = {
 
 export type EntityDef<TRow> = {
   entityName: string
+  // Irregular plurals only (e.g. 'Matches'); defaults to `${entityName}s`. It
+  // names the list hook (`useList<Plural>Query`) and the page title.
+  pluralName?: string
   fields: FieldDef[]
   createSchema: ZodTypeAny
   columns: { field: keyof TRow & string; headerName: string }[]
+}
+
+export function entityPlural(def: Pick<EntityDef<unknown>, 'entityName' | 'pluralName'>): string {
+  return def.pluralName ?? `${def.entityName}s`
 }

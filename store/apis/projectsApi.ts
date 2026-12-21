@@ -5,8 +5,10 @@ export type Project = {
   title: string
   status: 'draft' | 'upcoming' | 'ongoing' | 'ended'
   overlayPacks: string[]
-  isFavourite: boolean
+  logoUrl: string | null
 }
+
+type ProjectInput = { title: string; status?: string; overlayPacks?: string[]; logoUrl?: string | null }
 
 export const projectsApi = createApi({
   reducerPath: 'projectsApi',
@@ -24,24 +26,16 @@ export const projectsApi = createApi({
       query: (projectId) => `/projects/${projectId}`,
       providesTags: (_r, _e, projectId) => [{ type: 'Project', id: projectId }],
     }),
-    createProject: b.mutation<Project, { title: string; status?: string; overlayPacks?: string[] }>({
+    createProject: b.mutation<Project, ProjectInput>({
       query: (data) => ({ url: '/projects', method: 'POST', body: data }),
       invalidatesTags: [{ type: 'Project', id: 'LIST' }],
     }),
-    updateProject: b.mutation<Project, { projectId: number; data: Partial<{ title: string; status: string; overlayPacks: string[] }> }>({
+    updateProject: b.mutation<Project, { projectId: number; data: Partial<ProjectInput> }>({
       query: ({ projectId, data }) => ({ url: `/projects/${projectId}`, method: 'PATCH', body: data }),
       invalidatesTags: (_r, _e, { projectId }) => [{ type: 'Project', id: 'LIST' }, { type: 'Project', id: String(projectId) }],
     }),
     deleteProject: b.mutation<void, { projectId: number }>({
       query: ({ projectId }) => ({ url: `/projects/${projectId}`, method: 'DELETE' }),
-      invalidatesTags: [{ type: 'Project', id: 'LIST' }],
-    }),
-    setFavourite: b.mutation<void, { projectId: number }>({
-      query: ({ projectId }) => ({ url: `/projects/${projectId}/favourite`, method: 'PUT' }),
-      invalidatesTags: [{ type: 'Project', id: 'LIST' }],
-    }),
-    unsetFavourite: b.mutation<void, { projectId: number }>({
-      query: ({ projectId }) => ({ url: `/projects/${projectId}/favourite`, method: 'DELETE' }),
       invalidatesTags: [{ type: 'Project', id: 'LIST' }],
     }),
   }),
@@ -50,5 +44,4 @@ export const projectsApi = createApi({
 export const {
   useListProjectsQuery, useGetProjectQuery,
   useCreateProjectMutation, useUpdateProjectMutation, useDeleteProjectMutation,
-  useSetFavouriteMutation, useUnsetFavouriteMutation,
 } = projectsApi

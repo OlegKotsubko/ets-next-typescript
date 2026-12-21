@@ -1,6 +1,6 @@
 import {
   pgEnum, pgTable, serial, integer, text, date, timestamp, jsonb, boolean,
-  doublePrecision, index, uniqueIndex, primaryKey,
+  doublePrecision, index, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
@@ -59,7 +59,7 @@ export const verifications = pgTable('verifications', {
   updatedAt: timestamp('updated_at').defaultNow().$onUpdate(() => new Date()).notNull(),
 }, (t) => [index('verifications_identifier_idx').on(t.identifier)])
 
-// --- Tournaments (a "project") + favourites --------------------------------
+// --- Tournaments (a "project") ---------------------------------------------
 export const tournamentStatus = pgEnum('tournament_status', ['draft', 'upcoming', 'ongoing', 'ended'])
 
 // The workspace calls this the "project"; the URL param is [projectId]. A
@@ -69,14 +69,10 @@ export const projects = pgTable('projects', {
   title: text('title').notNull(),
   status: tournamentStatus('status').notNull().default('draft'),
   overlayPacks: text('overlay_packs').array().notNull().default(sql`'{}'::text[]`), // top-level overlays/ folder names
+  logoUrl: text('logo_url'), // uploaded via /api/projects/[projectId]/uploads; shown in the header + gallery
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
-
-export const projectFavourites = pgTable('project_favourites', {
-  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.projectId, t.userId] })])
 
 // --- Players ----------------------------------------------------------------
 export const players = pgTable('players', {

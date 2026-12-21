@@ -5,7 +5,7 @@
 The core is everything described in the rest of the docs:
 
 - **Authentication.** Username + password (session cookie) via better-auth; no public sign-up; a **guest-user** flow (a guest lands on their rundown's controller). See [auth.md](./auth.md).
-- **Tournaments.** `/projects` is a **tournament gallery** — browse/filter by status, favourite, and enter (tournaments are not created here). See [projects-system.md](./projects-system.md#projects-are-tournaments).
+- **Tournaments.** `/projects` is a **tournament gallery** — browse/filter by status, create / edit / delete, and enter; a tournament's fields (incl. logo) are also edited on its Data overview. See [projects-system.md](./projects-system.md#projects-are-tournaments).
 - **Tournament workspace.** Links: **Data**, **Overlays**, **MIDI**, **Bluetooth**.
 - **Data CRUD.** Players (+ typed photos), Teams (+ logos, roster with captain/stand-in), Talents, Sponsors, Matches & Brackets, Themes, Assets, Videos — all `project_id`-scoped. See [data-entities.md](./data-entities.md).
 - **Overlays (rundowns).** Build a rundown of overlays; configure each from its **widget schema** (`input_type`/`choices`/`can_live_update`); set `layer`, `color`, `display_filter`, `is_fullscreen`; reorder; delete. See [rundowns.md](./rundowns.md), [titles-system.md](./titles-system.md).

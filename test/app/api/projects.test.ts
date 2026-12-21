@@ -30,19 +30,18 @@ describe('GET /api/projects (tournaments)', () => {
     expect((await route.GET(get())).status).toBe(401)
   })
 
-  it('marks the operator favourites', async () => {
+  it('lists tournaments with their logo and no per-user favourite flag', async () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
-    dbMock.select
-      .mockReturnValueOnce(thenable([
-        { id: 1, title: 'Major', status: 'ongoing' },
-        { id: 2, title: 'Minor', status: 'draft' },
-      ]))
-      .mockReturnValueOnce(thenable([{ projectId: 1, userId: 'u1' }]))
+    dbMock.select.mockReturnValueOnce(thenable([
+      { id: 1, title: 'Major', status: 'ongoing', logoUrl: '/media/1/logo.png' },
+      { id: 2, title: 'Minor', status: 'draft', logoUrl: null },
+    ]))
     const res = await route.GET(get())
     expect(await res.json()).toEqual([
-      { id: 1, title: 'Major', status: 'ongoing', isFavourite: true },
-      { id: 2, title: 'Minor', status: 'draft', isFavourite: false },
+      { id: 1, title: 'Major', status: 'ongoing', logoUrl: '/media/1/logo.png' },
+      { id: 2, title: 'Minor', status: 'draft', logoUrl: null },
     ])
+    expect(dbMock.select).toHaveBeenCalledTimes(1)
   })
 
   it('rejects an invalid status filter with 400', async () => {

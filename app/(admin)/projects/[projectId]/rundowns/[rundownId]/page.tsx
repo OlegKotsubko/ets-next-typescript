@@ -2,6 +2,7 @@
 import { use, useState } from 'react'
 import Link from 'next/link'
 import { Box, Button, Card, Typography } from '@mui/material'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { listOverlays } from '@/lib/overlays/catalog'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
@@ -54,22 +55,19 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
 
   return (
     <Box sx={{ p: 4 }}>
-      <Button component={Link}
-        href={`/projects/${projectId}/rundowns`}
-        size="small"
-        sx={{ mb: 1 }}>
-        ← Rundowns
-      </Button>
-      <Button component={Link}
-        href={`/projects/${projectId}/rundowns/${rundownId}/controller`}
-        size="small"
-        sx={{ mb: 1, ml: 1 }}>
-        Controller →
-      </Button>
-      <Typography variant="h4"
-        sx={{ mb: 3 }}>
-        {rundown?.name ?? 'Rundown'}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 3 }}>
+        <Typography variant="h4"
+          noWrap>
+          {rundown?.name ?? 'Rundown'}
+        </Typography>
+        <Button component={Link}
+          href={`/projects/${projectId}/rundowns/${rundownId}/controller`}
+          variant="contained"
+          endIcon={<ChevronRightIcon />}
+          sx={{ flexShrink: 0 }}>
+          Controller
+        </Button>
+      </Box>
       <Box sx={{
         display: 'grid',
         gap: 3,
