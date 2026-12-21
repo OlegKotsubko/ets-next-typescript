@@ -30,7 +30,7 @@ The full schema lives in `db/schema.ts`. Tables fall into the groups below (§4 
 
 ### 1. Auth (managed by better-auth)
 
-`users`, `sessions`, `accounts`, `verifications` — better-auth's Drizzle adapter. Login is **username + password** (session cookie); there is no public sign-up. See [auth.md](./auth.md).
+`users`, `sessions`, `accounts`, `verifications` — better-auth's Drizzle adapter. Login is **email + password** (session cookie); there is no public sign-up. See [auth.md](./auth.md).
 
 ### 2. Tournaments (a "project")
 

@@ -11,6 +11,14 @@ All entities share the patterns:
 
 `[projectId]` is the **tournament id** (integer). See [database.md](./database.md#identity-model).
 
+## The admin UI
+
+Every Data page shares one frame (`app/(admin)/projects/[projectId]/data/layout.tsx` → `components/admin/layout/DataShell.tsx`), modelled on the `react-backoffice` layout: a **section sidebar**, **breadcrumbs** (Tournaments › tournament › Data › section), and a padded panel.
+
+- **Overview** (`/data`) — the tournament's own **settings form** (title, status, overlay packs, logo upload; `components/admin/projects/TournamentSettingsForm.tsx`) above links to each section.
+- **Sections** render through the generic `CrudPage` (Themes has its own page): a page header with **search** and **Add**, a DataGrid with an **ID** column, paging (25 per page), and right-aligned **Edit** / **Delete** icons. Delete asks for confirmation; a failure stays in the dialog, success shows a notice.
+- `CrudPage` looks hooks up by name from the entity def — `useList<Plural>Query`, `use{Create,Update,Delete}<Entity>Mutation`. An irregular plural must be declared (`pluralName: 'Matches'`); `test/lib/crud/crudPageHooks.test.ts` fails if a def and its API disagree.
+
 ## Conventions
 
 - **`socialLinks`** — every person/team entity carries social links. The operator edits a list of `{ type, link }` rows; they are stored as a `{ type: link }` map (`jsonb`). (This replaces the old open-ended `extra` string-map, which was invented; only Talents keep a small free-text `extra_text`.)

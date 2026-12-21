@@ -12,11 +12,11 @@ This folder is the single source of truth for ETS architecture, conventions, and
 
 ## Reference
 
-- [auth.md](./auth.md) — username + password session cookie, login flow, guest users, protected routes.
+- [auth.md](./auth.md) — email + password session cookie, login flow, protected routes (guest users: not built yet).
 - [database.md](./database.md) — Drizzle schema, tournaments, the `project_id` isolation pattern, rundown broadcast addressing (the rundown `uuid`), the rundown→overlay→data tree.
 - [data-entities.md](./data-entities.md) — CRUD entity reference (Players, Teams, Talents, Sponsors, Matches/Brackets, Themes, Assets, Videos).
 - [rundowns.md](./rundowns.md) — the **Overlays** section: rundown/overlay data model, the editor, and the live controller.
-- [preview-air.md](./preview-air.md) — the SSE contract for `/preview` and `/air` (display-addressed); OBS/vMix browser-source setup.
+- [preview-air.md](./preview-air.md) — the SSE contract for `/preview` and `/air` (addressed by the rundown's `uuid`); OBS/vMix browser-source setup.
 - [state-management.md](./state-management.md) — Redux Toolkit + RTK Query patterns.
 
 ## Operations

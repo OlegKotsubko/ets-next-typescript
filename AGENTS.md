@@ -10,7 +10,7 @@ This is a **monolith consolidation** of three legacy projects into one Next.js +
 - **`ets-react-poc`** (React 18) — the **etalon**: authoritative for features, routes, and data shapes.
 - **`react-backoffice`** (React 16) — the CRUD admin for the shared weplay entity microservices, **absorbed into the monolith as local `project_id`-scoped tables**.
 
-A **P0–P5a scaffold exists** (auth, entity CRUD, rundowns/items, the broadcast bus, `/preview` + `/air`), but it was built against an **earlier, partly-invented model** (UUID "projects" created in a UI, overlay-package folders, roster-image player fields). The **`docs/` have been corrected to the real system** (the etalon); the code still reflects the old model. When in doubt, `docs/` is the target of record and the etalon is the authority — **reconciling the built code to the corrected docs is pending work**. Start at `docs/README.md`.
+The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, and the `/preview` + `/air` renderers. **Not built yet:** MIDI, Bluetooth, the guest-user flow, stinger mixers, match/participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
 
 ## What ETS is
 
@@ -26,13 +26,13 @@ ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboar
 | `npm run db:generate` | Diff `db/schema.ts` vs `db/migrations/` → emit a new SQL migration. |
 | `npm run db:migrate` | Apply pending migrations to `$DATABASE_URL`. **Never inside `next build`.** |
 | `npm run db:studio` | Open Drizzle Studio. |
-| `npx tsx scripts/create-user.ts <username> <password>` | Bootstrap a user (no public sign-up). |
+| `npx tsx scripts/create-user.ts <email> <password>` | Bootstrap a user (no public sign-up). |
 
 There is no `packages:generate`, `assets:sync`, or `projects:sync` — overlays are global (not per-tournament packages), and entity data is in Postgres.
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**username** + password, session cookie) · Zod · React Hook Form (`zodResolver`) · Drizzle ORM + Neon Postgres (`@neondatabase/serverless` HTTP driver) · MUI (admin) · SCSS + **GSAP** (overlays) · Redux Toolkit + RTK Query · deployed as a **single always-on Node server (Hetzner + Caddy)** — not serverless, so the in-process bus works. Full rationale: `docs/tech-stack.md`.
+Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + password, session cookie) · Zod · React Hook Form (`zodResolver`) · Drizzle ORM + Neon Postgres (`@neondatabase/serverless` HTTP driver) · MUI (admin) · SCSS + **GSAP** (overlays) · Redux Toolkit + RTK Query · deployed as a **single always-on Node server (Hetzner + Caddy)** — not serverless, so the in-process bus works. Full rationale: `docs/tech-stack.md`.
 
 ## Architecture: the load-bearing decisions
 
@@ -52,15 +52,15 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**username** +
 
 ## Route map
 
-- `/login` (public) — username + password. Guest users (`is_guest && rundown`) land on their rundown's `/controller`.
-- `/projects` (tournament gallery), `/projects/[projectId]/{data,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller,midi,bluetooth}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). Workspace nav: **Data**, **Overlays**, **MIDI**, **Bluetooth**.
+- `/login` (public) — email + password. (The etalon's guest-user flow — `is_guest && rundown` lands on that rundown's `/controller` — is not built yet.)
+- `/projects` (tournament gallery), `/projects/[projectId]/{data,data/<section>,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI**, **Bluetooth** (the last two disabled — no routes yet).
 - `/preview/[rundownUuid]`, `/air/[rundownUuid]` (**public** — OBS/vMix browser sources; rundown UUIDs are unguessable share-link tokens; `?filter=N` routes by `display_filter`). Transparent canvas; SSE-driven set of overlays.
 - `/api/projects/[projectId]/...` (protected REST; broadcast publishers under `…/rundowns/[id]/broadcast/…`) · `GET /api/broadcast/[rundownUuid]/stream?channel=preview|air` (public SSE, **Node**).
 - **Route groups:** admin pages under `app/(admin)/` (MUI + Redux); `/preview`, `/air` under `app/(broadcast)/` with a transparent, MUI-free root layout (OBS needs a genuinely transparent canvas; `CssBaseline` would paint `<body>`).
 
 ## State management
 
-RTK Query = server cache (one slice per entity; tags scoped by tournament). Redux slices = ephemeral UI state and the **live composition** (`airsSlice`/`previewsSlice`: SSE-stream reducers keyed by overlay id). Never store server data in a slice; never `fetch` from a component. See `docs/state-management.md`.
+RTK Query = server cache (one slice per entity; tags scoped by tournament). Redux slices = ephemeral UI state only (`editorSlice`, `broadcastFeedbackSlice`). The **live composition** is a pure reducer (`lib/broadcast/liveReducer.ts`) run from hooks (`useBroadcastChannel`, `useRundownLiveSets`), not a Redux slice. Never store server data in a slice; never `fetch` from a component. See `docs/state-management.md`.
 
 ## Migrations vs. entity data vs. overlays
 
