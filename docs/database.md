@@ -32,32 +32,27 @@ The full schema lives in `db/schema.ts`. Tables fall into the groups below (§4 
 
 `users`, `sessions`, `accounts`, `verifications` — better-auth's Drizzle adapter. Login is **username + password** (session cookie); there is no public sign-up. See [auth.md](./auth.md).
 
-### 2. Tournaments (a "project") + favourites
+### 2. Tournaments (a "project")
 
-A **project is a tournament** the operator enters — not something created in the UI. Absorbed from `tournament-management-service`.
+A **project is a tournament** the operator enters, authored in-app. Absorbed from `tournament-management-service`.
 
 ```ts
 export const tournamentStatus = pgEnum('tournament_status', ['draft', 'upcoming', 'ongoing', 'ended']);
 
 // The workspace calls this the "project"; the URL param is [projectId].
-// Authored in-app: create/edit/delete from the gallery.
+// Authored in-app: create/edit/delete from the gallery; edit (incl. logo) on the Data overview.
 export const projects = pgTable('projects', {
   id: serial('id').primaryKey(),                       // tournament id (integer)
   title: text('title').notNull(),
   status: tournamentStatus('status').notNull().default('draft'),
   overlayPacks: text('overlay_packs').array().notNull().default(sql`'{}'::text[]`),  // pack (folder) names
+  logoUrl: text('logo_url'),                           // uploaded logo (header + gallery); null = initials
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
-
-// Per-operator favourites (the /projects sidebar).
-export const projectFavourites = pgTable('project_favourites', {
-  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-}, (t) => [primaryKey({ columns: [t.projectId, t.userId] })]);
 ```
 
-There is **no** `project_mode`, `project_label`, `pictureUrl`, `eventDate`, hero image, or discipline. A tournament's **`overlayPacks`** (pack/folder names) decides which overlays apply — `category ∈ overlayPacks`, no `general` fallback (see [projects-system.md](./projects-system.md#which-overlays-a-tournament-can-use)). The `tags`/`project_tags` tables were removed.
+There is **no** `project_mode`, `project_label`, `pictureUrl`, `eventDate`, hero image, or discipline, and **no favourites** (`project_favourites` was dropped in migration `0005`). A tournament's **`overlayPacks`** (pack/folder names) decides which overlays apply — `category ∈ overlayPacks`, no `general` fallback (see [projects-system.md](./projects-system.md#which-overlays-a-tournament-can-use)). The `tags`/`project_tags` tables were removed.
 
 ### 3. Entity tables (the Data section manages)
 

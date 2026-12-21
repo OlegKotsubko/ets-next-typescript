@@ -6,40 +6,31 @@ import {
   IconButton, Chip, ToggleButtonGroup, ToggleButton, Alert, Button,
 } from '@mui/material'
 import Grid from '@mui/material/Grid2'
-import StarIcon from '@mui/icons-material/Star'
-import StarBorderIcon from '@mui/icons-material/StarBorder'
 import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
 import AddIcon from '@mui/icons-material/Add'
 import {
-  useListProjectsQuery, useSetFavouriteMutation, useUnsetFavouriteMutation,
+  useListProjectsQuery,
   useCreateProjectMutation, useUpdateProjectMutation, useDeleteProjectMutation,
   type Project,
 } from '@/store/apis/projectsApi'
+import { TournamentLogo } from '@/components/admin/projects/TournamentLogo'
 import { TournamentFormDialog, type TournamentFormValues } from '@/components/admin/projects/TournamentFormDialog'
-import SignOutButton from './SignOutButton'
 
 const STATUSES = ['all', 'draft', 'upcoming', 'ongoing', 'ended'] as const
 type StatusFilter = (typeof STATUSES)[number]
 
-export default function ProjectsGallery({ userEmail }: { userEmail: string }) {
+export default function ProjectsGallery() {
   const [status, setStatus] = useState<StatusFilter>('all')
   const { data: projects = [], isError } = useListProjectsQuery(
     status === 'all' ? undefined : { status },
   )
-  const [setFavourite] = useSetFavouriteMutation()
-  const [unsetFavourite] = useUnsetFavouriteMutation()
   const [createProject] = useCreateProjectMutation()
   const [updateProject] = useUpdateProjectMutation()
   const [deleteProject] = useDeleteProjectMutation()
 
   // null = closed; { } = create; { id, … } = edit
   const [editing, setEditing] = useState<{ id?: number; initial?: TournamentFormValues } | null>(null)
-
-  function toggleFavourite(p: Project) {
-    if (p.isFavourite) unsetFavourite({ projectId: p.id })
-    else setFavourite({ projectId: p.id })
-  }
 
   async function submitForm(data: TournamentFormValues) {
     if (editing?.id != null) await updateProject({ projectId: editing.id, data })
@@ -48,7 +39,7 @@ export default function ProjectsGallery({ userEmail }: { userEmail: string }) {
   }
 
   function removeProject(p: Project) {
-    // eslint-disable-next-line no-alert
+     
     if (window.confirm(`Delete tournament "${p.title}"? This removes its rundowns and data.`)) {
       deleteProject({ projectId: p.id })
     }
@@ -66,10 +57,6 @@ export default function ProjectsGallery({ userEmail }: { userEmail: string }) {
             onClick={() => setEditing({})}>
             Add tournament
           </Button>
-          <Typography variant="body2">
-            {userEmail}
-          </Typography>
-          <SignOutButton />
         </Box>
       </Box>
 
@@ -105,28 +92,28 @@ export default function ProjectsGallery({ userEmail }: { userEmail: string }) {
         {projects.map((p) => (
           <Grid key={p.id}
             size={{ xs: 12, sm: 6, md: 4 }}>
-            <Card sx={{ position: 'relative' }}>
-              <IconButton aria-label={p.isFavourite ? 'Unfavourite' : 'Favourite'}
-                onClick={() => toggleFavourite(p)}
-                sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1, color: 'warning.main' }}>
-                {p.isFavourite ? <StarIcon /> : <StarBorderIcon />}
-              </IconButton>
+            <Card>
               <CardActionArea component={Link}
                 href={`/projects/${p.id}/data`}>
-                <CardContent>
-                  <Typography variant="h6">
-                    {p.title}
-                  </Typography>
-                  <Box sx={{ display: 'flex', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
-                    <Chip size="small"
-                      label={p.status}
-                      sx={{ textTransform: 'capitalize' }} />
-                    {p.overlayPacks.map((pack) => (
-                      <Chip key={pack}
-                        size="small"
-                        variant="outlined"
-                        label={pack} />
-                    ))}
+                <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+                  <TournamentLogo title={p.title}
+                    logoUrl={p.logoUrl}
+                    size={64} />
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="h6">
+                      {p.title}
+                    </Typography>
+                    <Box sx={{ display: 'flex', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
+                      <Chip size="small"
+                        label={p.status}
+                        sx={{ textTransform: 'capitalize' }} />
+                      {p.overlayPacks.map((pack) => (
+                        <Chip key={pack}
+                          size="small"
+                          variant="outlined"
+                          label={pack} />
+                      ))}
+                    </Box>
                   </Box>
                 </CardContent>
               </CardActionArea>

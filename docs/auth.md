@@ -179,25 +179,12 @@ In Route Handlers, read the session the same way and return `401` if missing.
 
 ## Logout
 
+The account avatar at the right of the app header (`components/admin/layout/AppHeader.tsx`, rendered by `app/(admin)/projects/layout.tsx` on every signed-in page) opens a menu with **Log out**:
+
 ```tsx
-// app/(admin)/projects/SignOutButton.tsx
-'use client'
-
-import { Button } from '@mui/material'
-import { useRouter } from 'next/navigation'
-import { signOut } from '@/lib/auth-client'
-
-export default function SignOutButton() {
-  const router = useRouter()
-  return (
-    <Button
-      variant="outlined"
-      onClick={() => signOut().then(() => router.push('/login'))}
-    >
-      Sign out
-    </Button>
-  )
-}
+<MenuItem onClick={() => signOut().then(() => router.push('/login'))}>
+  Log out
+</MenuItem>
 ```
 
 ## Bootstrapping the first user

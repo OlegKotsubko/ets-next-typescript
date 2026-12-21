@@ -3,7 +3,7 @@ import * as schema from '@/db/schema'
 
 describe('schema', () => {
   it('exposes the corrected tournament + entity tables', () => {
-    for (const t of ['projects', 'projectFavourites', 'players',
+    for (const t of ['projects', 'players',
       'playerPhotos', 'teams', 'teamLogos', 'teamPlayers', 'talents', 'sponsors', 'videos',
       'assets', 'themes', 'brackets', 'matches', 'seatings', 'rundowns']) {
       expect(schema).toHaveProperty(t)
@@ -12,6 +12,10 @@ describe('schema', () => {
   it('drops the tags/disciplines model', () => {
     expect(schema).not.toHaveProperty('tags')
     expect(schema).not.toHaveProperty('projectTags')
+  })
+  it('drops favourites and gives tournaments a logo', () => {
+    expect(schema).not.toHaveProperty('projectFavourites')
+    expect(schema.projects).toHaveProperty('logoUrl')
   })
   it('keeps the four better-auth tables', () => {
     for (const t of ['users', 'sessions', 'accounts', 'verifications']) {

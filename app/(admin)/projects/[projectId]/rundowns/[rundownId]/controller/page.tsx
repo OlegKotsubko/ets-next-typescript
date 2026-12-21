@@ -1,7 +1,6 @@
 'use client'
 import { use } from 'react'
-import Link from 'next/link'
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { useListRundownOverlaysQuery } from '@/store/apis/rundownOverlaysApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import { useRundownLiveSets } from '@/lib/broadcast/useRundownLiveSets'
@@ -24,18 +23,6 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
   return (
     <Box sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
       <BroadcastAlert />
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
-        <Button component={Link}
-          href={`/projects/${projectId}/rundowns/${rundownId}`}
-          size="small">
-          ← Editor
-        </Button>
-        <Typography variant="h6"
-          sx={{ flex: 1 }}
-          noWrap>
-          {rundown?.name ?? 'Controller'}
-        </Typography>
-      </Box>
 
       {!rundown ? (
         <Typography color="text.secondary">
