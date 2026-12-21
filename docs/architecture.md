@@ -40,19 +40,19 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 
 ## Route map
 
-`[projectId]` identifies the **tournament**; `[rundownUuid]` is the rundown's unguessable public token (treated as a share link, not a secret).
+`[projectId]` identifies the **tournament**; `[rundownUuid]` is the rundown's unguessable public token (treated as a share link, not a secret). Every signed-in page shares the app header (`components/admin/layout/AppHeader.tsx`): logo → gallery, the **Data / Overlays / MIDI / Bluetooth** tabs, the current rundown (links to its editor), the tournament logo + title, and an account menu with **Log out**.
 
 | Route | Auth | Purpose |
 |---|---|---|
-| `/login` | public | Username + password sign-in (session cookie). See [auth.md](./auth.md). |
+| `/login` | public | Email + password sign-in (session cookie). See [auth.md](./auth.md). |
 | `/projects` | protected | **Tournament gallery** — list/filter by status and **create / edit / delete** tournaments (title, status, `overlayPacks`; the logo is edited on the Data overview). |
-| `/projects/[projectId]` | protected | Tournament hub. Workspace links: **Data**, **Overlays**, **MIDI**, **Bluetooth**. |
-| `/projects/[projectId]/data` | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Assets, Themes, Videos, Brackets/Matches. See [data-entities.md](./data-entities.md). |
+| `/projects/[projectId]/data` | protected | **Data overview** — the tournament's own settings form (title, status, overlay packs, logo) and links to each section. |
+| `/projects/[projectId]/data/<section>` | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Themes, Matches, Brackets, Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
 | `/projects/[projectId]/rundowns/[rundownId]` | protected | **Overlay editor** — build the rundown's ordered overlay list, configure each. See [rundowns.md](./rundowns.md). |
 | `/projects/[projectId]/rundowns/[rundownId]/controller` | protected | **Live control panel** — stage → AIR-all, per-overlay show/hide, live-update. |
-| `/projects/[projectId]/midi` | protected | Map MIDI notes → overlay/event actions. Roadmap. See [roadmap.md](./roadmap.md). |
-| `/projects/[projectId]/bluetooth` | protected | Pair BLE heart-rate straps → heart-rate overlays. Roadmap. |
+| `/projects/[projectId]/midi` | — | *Not built* (header tab disabled). Map MIDI notes → overlay/event actions. See [roadmap.md](./roadmap.md). |
+| `/projects/[projectId]/bluetooth` | — | *Not built* (header tab disabled). Pair BLE heart-rate straps → heart-rate overlays. |
 | `/preview/[rundownUuid]` | public | Operator preview channel for a rundown. See [preview-air.md](./preview-air.md). |
 | `/air/[rundownUuid]` | public | On-air channel — OBS/vMix browser source (add `?filter=N` to route by `display_filter`). |
 | `/api/projects/[projectId]/...` | protected | REST endpoints, all `project_id`-scoped (broadcast publishers under `…/rundowns/[id]/broadcast/…`). |
@@ -74,8 +74,8 @@ Reused across docs; each is detailed in the file noted.
 1. **Tournaments (authored in-app); overlays are global, organized by pack** ([projects-system.md](./projects-system.md), [database.md](./database.md)). A "project" **is a tournament** — the operator browses/enters it and **creates/edits/deletes** it (title, status, `overlayPacks`, logo); there is no `project_mode`/`project_label`. Overlay components are **global**, organized by **pack (a top-level `overlays/` folder = `category`) / template (widget)**; a tournament's `overlayPacks[]` selects which packs' titles it can use — no discipline, no `general` fallback.
 2. **`project_id` FK isolation, enforced by URL routing** ([database.md](./database.md)). Every entity row has a `project_id` column; every entity route lives under `/api/projects/[projectId]/...`, so scoping is structural and the project id is never trusted from the request body.
 3. **Overlay config is JSONB, validated at the API boundary** ([titles-system.md](./titles-system.md), [rundowns.md](./rundowns.md)). Each overlay's operator-editable fields (a **widget schema**: `input_type`, `choices`, `default`, `required`, `can_live_update`) drive the admin form and validate writes into `rundown_overlays.data.widget`. Adding/editing an overlay needs no migration.
-4. **SSE, not WebSockets, for the live composition** ([preview-air.md](./preview-air.md)). One-way server→client carries `air`/`preview`/`hide`/`live_update`/`play_mixer`/`display_change`. WebSockets are used only for the timer and heart-rate subsystems (roadmap).
-5. **Displays as the broadcast unit** ([preview-air.md](./preview-air.md)). Output is addressed by display UUID; `display_filter` routes overlays to specific displays so one tournament drives many outputs.
+4. **SSE, not WebSockets, for the live composition** ([preview-air.md](./preview-air.md)). One-way server→client carries `air`/`preview`/`hide`/`hide_all`/`live_update`/`event` (`play_mixer`/`display_change` are deferred). WebSockets are used only for the timer and heart-rate subsystems (roadmap).
+5. **The rundown is the broadcast unit** ([preview-air.md](./preview-air.md)). Output is addressed by the rundown's `uuid` (the etalon's display entity was dropped); `display_filter` + the page's `?filter=N` route overlays to specific browser sources so one rundown drives many outputs.
 6. **Split UI: MUI for admin, SCSS + GSAP for overlays** ([tech-stack.md](./tech-stack.md), [titles-system.md](./titles-system.md)). Admin pages use MUI; overlay components use SCSS modules + runtime theme CSS variables, with GSAP in/out animations and video stinger mixers.
 
 ## Roadmap subsystems

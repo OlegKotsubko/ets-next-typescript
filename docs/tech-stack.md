@@ -24,7 +24,7 @@ Pinned in `package.json`. The versions below are minimums known to work; bump de
 
 **Next.js (App Router).** One repo for frontend and backend. App Router gives Server Components for fast admin pages, Route Handlers for the JSON API, and per-route runtime selection — everything, including the SSE stream, runs on **Node** so the in-process broadcast bus is shared across routes.
 
-**better-auth.** Username + password sign-in with sessions in the database (session cookie, no client JWT). Supports the etalon's guest-user flow. Server-side session helpers integrate cleanly with API routes and the `proxy.ts` guard.
+**better-auth.** Email + password sign-in with sessions in the database (session cookie, no client JWT). Can carry the etalon's guest-user flow (not built yet). Server-side session helpers integrate cleanly with API routes and the `proxy.ts` guard.
 
 **Zod.** The contract layer. Each overlay's `model.ts` Zod schema (its widget schema) is reused for: (1) the admin form and (2) API validation of `data.widget`. The SSE render payload is assembled server-side and is **not** re-validated against the schema. See [titles-system.md](./titles-system.md).
 
@@ -36,7 +36,7 @@ Pinned in `package.json`. The versions below are minimums known to work; bump de
 
 **SCSS + GSAP for overlay components.** Overlays render into OBS/vMix browser sources where every kilobyte and paint matters. SCSS compiles to plain CSS at build time — no runtime CSS-in-JS. Each overlay imports a co-located `.module.scss`; brand colors and fonts come from the **active tournament theme**, written to `:root` as CSS variables at runtime ([projects-system.md](./projects-system.md#theming)), consumed via `var(--…)`. Re-skinning is a theme change, not a code edit. Overlays animate in/out with **GSAP** timelines and composite video **stinger mixers**. **MUI is not imported inside overlays.** `font-display: block` (not `swap`) in broadcast.
 
-**Redux Toolkit + RTK Query.** RTK Query is the server-cache layer. One slice per entity gives auto-generated hooks and tag-based invalidation. Redux slices also reduce the two SSE streams into the live composition (`airsSlice`/`previewsSlice`). See [state-management.md](./state-management.md).
+**Redux Toolkit + RTK Query.** RTK Query is the server-cache layer. One slice per entity gives auto-generated hooks and tag-based invalidation. The live composition is a pure reducer (`lib/broadcast/liveReducer.ts`) run from React hooks over the two SSE streams (the etalon used `airsSlice`/`previewsSlice`). See [state-management.md](./state-management.md).
 
 **Server-Sent Events for the live composition.** One-way push, simple HTTP, works through CDNs. The stream route runs on Node so it shares the in-process bus with the Node publisher routes (the Edge/Node split otherwise breaks in-process pub/sub — see [preview-air.md](./preview-air.md#caveat-the-edgenode-runtime-split)). **WebSockets** are used for the two-way subsystems that need them — the **timer** and **heart-rate** streams.
 
@@ -48,7 +48,7 @@ Pinned in `package.json`. The versions below are minimums known to work; bump de
 - **Tailwind** — SCSS compiles to plain CSS with zero runtime and keeps overlay styling decoupled from a utility config.
 - **shadcn/ui** — MUI already gives us themed components.
 - **Prisma** — Drizzle is a better fit for the serverless driver.
-- **next-auth / Auth.js** — better-auth is simpler and supports the username + guest-user model.
+- **next-auth / Auth.js** — better-auth is simpler and fits the closed, script-provisioned account model.
 - **GraphQL** — REST under `/api/projects/[projectId]/...` is plenty for CRUD.
 
 ## Install once

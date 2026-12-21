@@ -45,19 +45,19 @@ Apply the Drizzle schema to your Neon dev branch:
 npm run db:migrate
 ```
 
-This creates `users`, `sessions`, `projects` (tournaments), the entity tables (`players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `matches`, `seatings`, `brackets`, `tags`, `themes`, `assets`, `videos`), and the content tree (`rundowns` — with a public `uuid` broadcast address — and `rundown_overlays`). Broadcast output is addressed by the rundown's `uuid`; there is no `displays` or `settings` table (the per-broadcast `rundown_overlay_data` is deferred).
+This creates `users`, `sessions`, `projects` (tournaments), the entity tables (`players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `matches`, `seatings`, `brackets`, `themes`, `assets`, `videos`), and the content tree (`rundowns` — with a public `uuid` broadcast address — and `rundown_overlays`). Broadcast output is addressed by the rundown's `uuid`; there is no `displays` or `settings` table (the per-broadcast `rundown_overlay_data` is deferred).
 
 > If you ever want to inspect the live database, `npm run db:studio` opens Drizzle Studio in your browser.
 
 ## 4. Create your first user
 
-There is no public sign-up screen. Insert a user via Drizzle Studio (`npm run db:studio`) or with a one-liner:
+There is no public sign-up screen. Create a user with:
 
 ```bash
-npx tsx scripts/create-user.ts your-username 'a-strong-password'
+npx tsx scripts/create-user.ts you@example.com 'a-strong-password'
 ```
 
-The script hashes the password and inserts a row into `users`. Login is by **username**. See [auth.md](./auth.md#bootstrapping-the-first-user) for the script source.
+The script creates the user and its password account through better-auth. Login is by **email**. See [auth.md](./auth.md#bootstrapping-the-first-user) for the script source.
 
 ## 5. Start the dev server
 

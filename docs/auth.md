@@ -1,8 +1,8 @@
 # Authentication
 
-ETS logs operators in with **username + password**, returning a **session cookie** (the etalon's identifier is `username`, not email; there are no JWTs on the client — the cookie carries the session). The monolith implements this with **better-auth** (username plugin). There is no public sign-up; the operator team creates accounts out of band with `scripts/create-user.ts`.
+ETS logs operators in with **email + password**, returning a **session cookie** (there are no JWTs on the client — the cookie carries the session). The monolith implements this with **better-auth**'s built-in `emailAndPassword` provider. *(The etalon identifies operators by `username`; the monolith uses email and has no username plugin.)* There is no public sign-up; the operator team creates accounts out of band with `scripts/create-user.ts`.
 
-**Guest users.** A user flagged `is_guest` with an assigned `rundown` is a restricted operator: on login they are sent **straight to that rundown's `/controller`**, and the workspace nav/logo are hidden. `GET /api/users/me` returns `{ username, is_guest, rundown }`; the route guard/redirect uses `is_guest && rundown` to force the controller destination.
+**Guest users — not built yet.** In the etalon, a user flagged `is_guest` with an assigned `rundown` is a restricted operator who lands **straight on that rundown's `/controller`**, with the workspace nav/logo hidden. The monolith has no `is_guest` column, no `GET /api/users/me`, and no guest redirect; this is roadmap work.
 
 > **There is no `better-auth-next` package on npm.** Everything comes from `better-auth` itself via subpath exports: `better-auth/next-js` (route handler), `better-auth/react` (client), `better-auth/cookies` (`getSessionCookie`), `better-auth/adapters/drizzle` (adapter).
 
@@ -89,20 +89,20 @@ export const { signIn, signOut, useSession } = authClient
 `/login` is the only public page in the admin surface. Per [tech-stack.md](./tech-stack.md), every admin form is **React Hook Form + `zodResolver`** — the login form is no exception.
 
 ```ts
-// app/login/schema.ts
+// app/(admin)/login/schema.ts
 import { z } from 'zod'
 
 export const loginSchema = z.object({
-  username: z.string().min(3, 'At least 3 characters'),
+  email: z.string().email('Enter a valid email'),
   password: z.string().min(8, 'At least 8 characters'),
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
 ```
 
-`app/login/page.tsx` wires that schema into `useForm({ resolver: zodResolver(loginSchema) })`, renders MUI `TextField`s with `helperText={errors.<field>?.message}`, and submits through `signIn.username(values)`. A returned `result.error` is surfaced in an `Alert`; success loads `GET /api/users/me` and routes to `/projects` (or, for a guest user, straight to their rundown's `/controller`).
+`app/(admin)/login/LoginForm.tsx` wires that schema into `useForm({ resolver: zodResolver(loginSchema) })`, renders MUI `TextField`s with `helperText={errors.<field>?.message}`, and submits through `signIn.email(values)`. A returned `result.error` is surfaced in an `Alert`; success routes to `/projects`. `app/(admin)/login/page.tsx` redirects an already-signed-in visitor straight to `/projects`.
 
-The layout is a centered card on a dark background: weplay studios logo, Username + Password fields, full-width "Sign in" button.
+The layout is a centered card on a dark background: a "weplay studios" heading, Email + Password fields, full-width "Sign in" button.
 
 ## Protecting admin routes
 
@@ -160,18 +160,25 @@ Note the asymmetry: **API paths get `401`, pages get a redirect.** A fetch shoul
 
 ## Reading the session in server code
 
-This is the authoritative check, and the pattern every protected page repeats:
+This is the authoritative check. Pages get it once, from the shared `/projects` layout, which also renders the app header for every signed-in page:
 
 ```tsx
-// app/(admin)/projects/page.tsx
+// app/(admin)/projects/layout.tsx
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/auth'
+import { AppHeader } from '@/components/admin/layout/AppHeader'
 
-export default async function ProjectsPage() {
+export default async function ProjectsLayout({ children }: { children: React.ReactNode }) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) redirect('/login')
-  // ... render, using session.user.username / session.user.id
+
+  return (
+    <>
+      <AppHeader userLabel={session.user.name || session.user.email} />
+      {children}
+    </>
+  )
 }
 ```
 
@@ -232,7 +239,7 @@ The script builds its **own** better-auth instance with `allowSignUp: true`. The
 
 ## Session shape
 
-The session returned by `auth.api.getSession` contains `user.id`, `user.username`, and `session.expiresAt`; `GET /api/users/me` returns the operator-facing `{ username, is_guest, rundown }`. `rundowns.user_id` and `settings.user_id` reference `user.id`.
+The session returned by `auth.api.getSession` contains `user.id`, `user.email`, `user.name` (set to the email by `create-user.ts`), and `session.expiresAt`. `rundowns.user_id` references `user.id`.
 
 ## Troubleshooting
 

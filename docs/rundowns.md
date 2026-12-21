@@ -44,7 +44,7 @@ The switcher is **preview → air**, a composition of many overlays (not one-at-
 | **Hide** | `POST /hide` `{ overlayId, channel }` | Publishes `hide` on the named channel. |
 | **Hide all** | `POST /hide_all` `{ channel }` | Clears a channel (the controller's master Hide fires this for both `air` and `preview`). |
 | **Update live** while on air | `POST /live_update` `{ overlayId, widget }` | Sends only `can_live_update` fields; **persists** the merge; publishes `live_update` on both channels (merged by id). |
-| **Thread-widget action** | *(deferred)* | Declared overlay actions (a timer's `start`/`stop`/`reset`, `next`) are roadmap. |
+| **Thread-widget action** | `POST /event` `{ overlayId, action }` | Fires an action the overlay **declares** in its `model.ts` (a timer's `start`/`stop`/`reset`, a listing's `next`); undeclared actions return `400`. Published on both channels. See [preview-air.md](./preview-air.md#thread-widget-actions-event). |
 
 Overlays carry an explicit **`layer` (1–7)** for z-order and a **`display_filter`** so a take routes only to the filtered browser sources that match (`?filter=N`). See [preview-air.md](./preview-air.md) for the SSE side and the full-screen-clears-air rule.
 

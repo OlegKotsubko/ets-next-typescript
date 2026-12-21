@@ -4,13 +4,13 @@
 
 The core is everything described in the rest of the docs:
 
-- **Authentication.** Username + password (session cookie) via better-auth; no public sign-up; a **guest-user** flow (a guest lands on their rundown's controller). See [auth.md](./auth.md).
+- **Authentication.** Email + password (session cookie) via better-auth; no public sign-up. See [auth.md](./auth.md). *(The etalon's **guest-user** flow — a guest lands on their rundown's controller — is not built yet.)*
 - **Tournaments.** `/projects` is a **tournament gallery** — browse/filter by status, create / edit / delete, and enter; a tournament's fields (incl. logo) are also edited on its Data overview. See [projects-system.md](./projects-system.md#projects-are-tournaments).
-- **Tournament workspace.** Links: **Data**, **Overlays**, **MIDI**, **Bluetooth**.
+- **Tournament workspace.** App-header tabs: **Data**, **Overlays**, **MIDI**, **Bluetooth** (MIDI/Bluetooth disabled until built).
 - **Data CRUD.** Players (+ typed photos), Teams (+ logos, roster with captain/stand-in), Talents, Sponsors, Matches & Brackets, Themes, Assets, Videos — all `project_id`-scoped. See [data-entities.md](./data-entities.md).
 - **Overlays (rundowns).** Build a rundown of overlays; configure each from its **widget schema** (`input_type`/`choices`/`can_live_update`); set `layer`, `color`, `display_filter`, `is_fullscreen`; reorder; delete. See [rundowns.md](./rundowns.md), [titles-system.md](./titles-system.md).
 - **Controller.** Preview → air switching with a layered composition, per-overlay hide / hide-air, live-update (only `can_live_update` fields), thread-widget actions, and the full-screen-clears-air rule. See [rundowns.md](./rundowns.md#the-controller-live).
-- **Displays & broadcast.** Output addressed by **display UUID**; `/preview/[uuid]` and `/air/[uuid]` render a set of overlays on a transparent 1920×1080 canvas with GSAP animations and stinger mixers, driven by SSE; `display_filter` routes one tournament to many displays. See [preview-air.md](./preview-air.md).
+- **Broadcast.** Output addressed by the **rundown's `uuid`** (there is no display entity); `/preview/[rundownUuid]` and `/air/[rundownUuid]` render a set of overlays on a transparent 1920×1080 canvas with GSAP animations, driven by SSE; `display_filter` + `?filter=N` routes one rundown to many browser sources. *(Stinger mixers and match/participant/sponsor payload collection are not built yet.)* See [preview-air.md](./preview-air.md).
 - **Theming.** The active tournament theme's colors become `:root` CSS variables at runtime. See [projects-system.md](./projects-system.md#theming).
 - **Deployment.** A single always-on Node server (Hetzner) behind Caddy, with Neon (or self-hosted) Postgres and object-storage media. See [deployment.md](./deployment.md).
 
