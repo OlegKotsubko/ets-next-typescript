@@ -12,6 +12,7 @@ const route = await import('@/app/api/projects/[projectId]/teams/route')
 function body(o: unknown) {
   return new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(o) })
 }
+const selectOnce = (rows: unknown[]) => ({ from: () => ({ where: () => Promise.resolve(rows) }) })
 const params = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
 
 describe('teams composite route', () => {
@@ -52,5 +53,48 @@ describe('teams composite route', () => {
     const roster = Array.from({ length: 11 }, (_, i) => ({ playerId: i + 1 }))
     const res = await route.POST(body({ name: 'Alpha', roster }), params({ projectId: '2' }))
     expect(res.status).toBe(400)
+  })
+
+  it('GET returns each team with its own logos and roster (they seed the edit form)', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.select
+      .mockReturnValueOnce(selectOnce([{ id: 4, name: 'Alpha' }, { id: 5, name: 'Beta' }]))
+      .mockReturnValueOnce(selectOnce([{ id: 1, teamId: 4, photoType: 'logo', url: '/media/2/a.png' }]))
+      .mockReturnValueOnce(selectOnce([
+        { id: 1, teamId: 4, playerId: 9, isCaptain: true, isStandIn: false },
+        { id: 2, teamId: 5, playerId: 7, isCaptain: false, isStandIn: true },
+      ]))
+    const res = await route.GET(new Request('http://localhost/x'), params({ projectId: '2' }))
+    expect(await res.json()).toEqual([
+      {
+        id: 4, name: 'Alpha',
+        logos: [{ photoType: 'logo', url: '/media/2/a.png' }],
+        roster: [{ playerId: 9, isCaptain: true, isStandIn: false }],
+      },
+      { id: 5, name: 'Beta', logos: [], roster: [{ playerId: 7, isCaptain: false, isStandIn: true }] },
+    ])
+  })
+
+  it('GET skips the child queries when the project has no teams', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.select.mockReturnValueOnce(selectOnce([]))
+    const res = await route.GET(new Request('http://localhost/x'), params({ projectId: '2' }))
+    expect(await res.json()).toEqual([])
+    expect(dbMock.select).toHaveBeenCalledTimes(1)
+  })
+
+  it('POST accepts a locally uploaded logo path (/media/…), not only absolute URLs', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    const teamValues = vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ id: 4 }]) })
+    const logoValues = vi.fn().mockResolvedValue(undefined)
+    dbMock.insert
+      .mockReturnValueOnce({ values: teamValues })
+      .mockReturnValueOnce({ values: logoValues })
+    const res = await route.POST(
+      body({ name: 'Alpha', logos: [{ photoType: 'logo', url: '/media/2/a.png' }] }),
+      params({ projectId: '2' }),
+    )
+    expect(res.status).toBe(201)
+    expect(logoValues).toHaveBeenCalledWith([{ photoType: 'logo', url: '/media/2/a.png', teamId: 4 }])
   })
 })

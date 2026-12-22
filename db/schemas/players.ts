@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaUrl } from './mediaUrl'
 import { optionalDate } from './helpers'
 
 const photoType = z.enum(['avatar', 'left', 'right', 'roster', 'left_lg', 'right_lg', 'statistics'])
@@ -13,7 +14,7 @@ export const createPlayerSchema = z.object({
   role: z.string().optional(),
   birthDate: optionalDate,
   socialLinks: z.record(z.string(), z.string()).default({}),
-  photos: z.array(z.object({ photoType, url: z.string().url() })).optional(),
+  photos: z.array(z.object({ photoType, url: mediaUrl })).optional(),
 })
 export const updatePlayerSchema = createPlayerSchema.partial()
 export type CreatePlayerInput = z.infer<typeof createPlayerSchema>

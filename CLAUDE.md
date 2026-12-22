@@ -53,7 +53,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + pa
 ## Route map
 
 - `/login` (public) — email + password. (The etalon's guest-user flow — `is_guest && rundown` lands on that rundown's `/controller` — is not built yet.)
-- `/projects` (tournament gallery), `/projects/[projectId]/{data,data/<section>,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI**, **Bluetooth** (the last two disabled — no routes yet).
+- `/projects` (tournament gallery), `/projects/[projectId]` (workspace picker: Data · Overlays · MIDI · Bluetooth tiles), `/projects/[projectId]/{data,data/<section>,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI**, **Bluetooth** (the last two disabled — no routes yet).
 - `/preview/[rundownUuid]`, `/air/[rundownUuid]` (**public** — OBS/vMix browser sources; rundown UUIDs are unguessable share-link tokens; `?filter=N` routes by `display_filter`). Transparent canvas; SSE-driven set of overlays.
 - `/api/projects/[projectId]/...` (protected REST; broadcast publishers under `…/rundowns/[id]/broadcast/…`) · `GET /api/broadcast/[rundownUuid]/stream?channel=preview|air` (public SSE, **Node**).
 - **Route groups:** admin pages under `app/(admin)/` (MUI + Redux); `/preview`, `/air` under `app/(broadcast)/` with a transparent, MUI-free root layout (OBS needs a genuinely transparent canvas; `CssBaseline` would paint `<body>`).

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mediaUrl } from './mediaUrl'
 
 export const createTeamSchema = z.object({
   name: z.string().min(2).max(120),
@@ -8,7 +9,7 @@ export const createTeamSchema = z.object({
   socialLinks: z.record(z.string(), z.string()).default({}),
   logos: z.array(z.object({
     photoType: z.enum(['logo', 'ets_logo', 'ets_graphics']),
-    url: z.string().url(),
+    url: mediaUrl,
   })).optional(),
   roster: z.array(z.object({
     playerId: z.number().int(),

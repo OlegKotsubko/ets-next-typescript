@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { mediaUrl } from './mediaUrl'
 import { optionalId } from './helpers'
 
 export const createSponsorSchema = z.object({
   name: z.string().min(1).max(120),
-  logoUrl: z.string().url().optional(),
+  logoUrl: mediaUrl.optional(),
   videoId: optionalId,
 })
 export const updateSponsorSchema = createSponsorSchema.partial()

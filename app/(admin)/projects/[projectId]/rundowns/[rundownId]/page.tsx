@@ -1,8 +1,6 @@
 'use client'
 import { use, useState } from 'react'
-import Link from 'next/link'
-import { Box, Button, Card, Typography } from '@mui/material'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import { Box, Typography } from '@mui/material'
 import { listOverlays } from '@/lib/overlays/catalog'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
@@ -11,9 +9,13 @@ import {
   useDeleteRundownOverlayMutation, useReorderRundownOverlaysMutation, type RundownOverlay,
 } from '@/store/apis/rundownOverlaysApi'
 import { RundownOverlayListing } from '@/components/admin/overlays/RundownOverlayListing'
+import { RundownOverlayHeader } from '@/components/admin/overlays/RundownOverlayHeader'
 import { OverlayTemplateGrid } from '@/components/admin/overlays/OverlayTemplateGrid'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
 
+// Port of etalon pages/rundown/Rundown.js: the overlay listing on the left,
+// the rundown header over either the template grid (nothing selected) or the
+// selected overlay's properties form on the right.
 export default function RundownEditorPage({ params }: { params: Promise<{ projectId: string; rundownId: string }> }) {
   const { projectId, rundownId } = use(params)
   const { data: project } = useGetProjectQuery(projectId)
@@ -54,46 +56,45 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
   }
 
   return (
-    <Box sx={{ p: 4 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 3 }}>
-        <Typography variant="h4"
-          noWrap>
-          {rundown?.name ?? 'Rundown'}
-        </Typography>
-        <Button component={Link}
-          href={`/projects/${projectId}/rundowns/${rundownId}/controller`}
-          variant="contained"
-          endIcon={<ChevronRightIcon />}
-          sx={{ flexShrink: 0 }}>
-          Controller
-        </Button>
-      </Box>
-      <Box sx={{
-        display: 'grid',
-        gap: 3,
-        gridTemplateColumns: { xs: '1fr', md: '440px 1fr' },
-        alignItems: 'start',
-      }}>
+    <Box sx={{
+      p: 2,
+      height: '100%',
+      display: 'grid',
+      gap: 3,
+      gridTemplateColumns: { xs: '1fr', md: '400px minmax(0, 1024px)', lg: '496px minmax(0, 1024px)' },
+    }}>
+      <Box sx={{ minHeight: 0 }}>
         <RundownOverlayListing overlays={overlays}
           activeColors={activeColors}
           selectedId={selectedId}
           onToggleColor={toggleColor}
+          onResetColors={() => setActiveColors(new Set())}
           onSelect={setSelectedId}
-          onReorder={(orderedIds) => reorderOverlays({ projectId, rundownId, orderedIds })}
-          onDelete={remove}
-          onAdd={() => setSelectedId(null)} />
-        <Card sx={{ p: 3 }}>
+          onReorder={(orderedIds) => reorderOverlays({ projectId, rundownId, orderedIds })} />
+      </Box>
+      <Box sx={{ minHeight: 0, overflowY: 'auto', pb: 10 }}>
+        {rundown ? (
+          <RundownOverlayHeader key={rundown.id}
+            rundown={rundown}
+            projectId={projectId} />
+        ) : (
+          <Typography color="text.secondary">
+            Loading rundown…
+          </Typography>
+        )}
+        <Box sx={{ py: 3 }}>
           {selected ? (
             <OverlayPropertiesForm key={selected.id}
               overlay={selected}
               onSaveSettings={(patch) => saveSettings(selected, patch)}
               onSaveWidget={(widget) => saveWidget(selected, widget)}
-              onDelete={() => remove(selected.id)} />
+              onDelete={() => remove(selected.id)}
+              onCancel={() => setSelectedId(null)} />
           ) : (
             <OverlayTemplateGrid entries={catalog}
               onPick={add} />
           )}
-        </Card>
+        </Box>
       </Box>
     </Box>
   )

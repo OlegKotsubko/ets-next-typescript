@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { RundownOverlayListing } from '@/components/admin/overlays/RundownOverlayListing'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { RundownOverlayListing, reorderIds } from '@/components/admin/overlays/RundownOverlayListing'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 
 function ov(id: number, color: number, name: string): RundownOverlay {
@@ -15,10 +15,29 @@ const overlays = [ov(1, 2, 'Alpha'), ov(2, 5, 'Beta'), ov(3, 2, 'Gamma')]
 function props(over = {}) {
   return {
     overlays, activeColors: new Set<number>(), selectedId: null,
-    onToggleColor: vi.fn(), onSelect: vi.fn(), onReorder: vi.fn(),
-    onDelete: vi.fn(), onAdd: vi.fn(), ...over,
+    onToggleColor: vi.fn(), onResetColors: vi.fn(), onSelect: vi.fn(), onReorder: vi.fn(), ...over,
   }
 }
+
+function drag(fromId: number, toId: number) {
+  const dataTransfer = { effectAllowed: '', setData: vi.fn() }
+  fireEvent.dragStart(screen.getByTestId(`overlay-row-${fromId}`), { dataTransfer })
+  fireEvent.dragOver(screen.getByTestId(`overlay-row-${toId}`), { dataTransfer })
+  fireEvent.drop(screen.getByTestId(`overlay-row-${toId}`), { dataTransfer })
+}
+
+describe('reorderIds', () => {
+  it('moves an id down into the target slot', () => {
+    expect(reorderIds([1, 2, 3], 1, 3)).toEqual([2, 3, 1])
+  })
+  it('moves an id up into the target slot', () => {
+    expect(reorderIds([1, 2, 3], 3, 1)).toEqual([3, 1, 2])
+  })
+  it('is a no-op onto itself', () => {
+    const ids = [1, 2, 3]
+    expect(reorderIds(ids, 2, 2)).toBe(ids)
+  })
+})
 
 describe('RundownOverlayListing', () => {
   it('shows all overlays when no color is active', () => {
@@ -35,17 +54,32 @@ describe('RundownOverlayListing', () => {
     expect(screen.getByText('Gamma')).toBeInTheDocument()
   })
 
-  it('add button fires onAdd', () => {
-    const p = props()
+  it('offers only the colors in use, plus a reset while filtering', () => {
+    const p = props({ activeColors: new Set([2]) })
     render(<RundownOverlayListing {...p} />)
-    screen.getByRole('button', { name: /add overlay/i }).click()
-    expect(p.onAdd).toHaveBeenCalled()
+    expect(screen.getAllByRole('button', { name: /^color \d$/i })).toHaveLength(2)
+    screen.getByRole('button', { name: 'Reset filter' }).click()
+    expect(p.onResetColors).toHaveBeenCalled()
   })
 
-  it('moving the first overlay down swaps ids 1 and 2', () => {
+  it('the settings button selects an overlay, and deselects the selected one', () => {
+    const p = props({ selectedId: 2 })
+    render(<RundownOverlayListing {...p} />)
+    screen.getByRole('button', { name: 'Edit Alpha settings' }).click()
+    expect(p.onSelect).toHaveBeenLastCalledWith(1)
+    screen.getByRole('button', { name: 'Close Beta settings' }).click()
+    expect(p.onSelect).toHaveBeenLastCalledWith(null)
+  })
+
+  it('dragging the first overlay onto the last reorders', () => {
     const p = props()
     render(<RundownOverlayListing {...p} />)
-    screen.getAllByLabelText(/move down/i)[0].click()
-    expect(p.onReorder).toHaveBeenCalledWith([2, 1, 3])
+    drag(1, 3)
+    expect(p.onReorder).toHaveBeenCalledWith([2, 3, 1])
+  })
+
+  it('does not reorder while a color filter is active', () => {
+    render(<RundownOverlayListing {...props({ activeColors: new Set([2]) })} />)
+    expect(screen.getByTestId('overlay-row-1')).toHaveAttribute('draggable', 'false')
   })
 })

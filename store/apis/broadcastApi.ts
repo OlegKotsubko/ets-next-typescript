@@ -36,11 +36,12 @@ export const broadcastApi = createApi({
         url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/live_update`, method: 'POST', body: { overlayId, widget },
       }),
     }),
-    // A declared thread-widget action (a timer's start/stop/reset). The server
-    // rejects anything the overlay's model.ts does not declare.
-    event: b.mutation<void, Ctx & { overlayId: number; action: string }>({
-      query: ({ projectId, rundownId, overlayId, action }) => ({
-        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/event`, method: 'POST', body: { overlayId, action },
+    // A declared thread-widget action (a timer's start/stop/reset), sent to the
+    // one channel whose thread list it was pressed in. The server rejects
+    // anything the overlay's model.ts does not declare.
+    event: b.mutation<void, Ctx & { overlayId: number; action: string; channel: 'preview' | 'air' }>({
+      query: ({ projectId, rundownId, overlayId, action, channel }) => ({
+        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/event`, method: 'POST', body: { overlayId, action, channel },
       }),
     }),
   }),

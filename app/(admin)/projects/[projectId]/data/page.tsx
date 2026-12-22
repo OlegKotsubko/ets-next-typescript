@@ -1,6 +1,7 @@
 'use client'
 import { use } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Alert, Box, Card, CardActionArea, CardContent, Skeleton, Typography,
 } from '@mui/material'
@@ -8,7 +9,7 @@ import Grid from '@mui/material/Grid2'
 import { DATA_SECTIONS } from '@/lib/dataSections'
 import { PageHeader } from '@/components/admin/crud/PageHeader'
 import { TournamentSettingsForm } from '@/components/admin/projects/TournamentSettingsForm'
-import { useGetProjectQuery, useUpdateProjectMutation } from '@/store/apis/projectsApi'
+import { useDeleteProjectMutation, useGetProjectQuery, useUpdateProjectMutation } from '@/store/apis/projectsApi'
 
 // Etalon card accents (primary, warning, success, secondary), cycled.
 const ACCENTS = ['primary.main', 'warning.main', 'success.main', 'secondary.main'] as const
@@ -17,6 +18,8 @@ export default function DataHubPage({ params }: { params: Promise<{ projectId: s
   const { projectId } = use(params)
   const { data: project, isError } = useGetProjectQuery(projectId)
   const [updateProject] = useUpdateProjectMutation()
+  const [deleteProject] = useDeleteProjectMutation()
+  const router = useRouter()
 
   return (
     <>
@@ -40,7 +43,11 @@ export default function DataHubPage({ params }: { params: Promise<{ projectId: s
           <TournamentSettingsForm key={project.id}
             projectId={projectId}
             initial={{ title: project.title, status: project.status, overlayPacks: project.overlayPacks, logoUrl: project.logoUrl }}
-            onSubmit={(data) => updateProject({ projectId: project.id, data }).unwrap()} />
+            onSubmit={(data) => updateProject({ projectId: project.id, data }).unwrap()}
+            onDelete={async () => {
+              await deleteProject({ projectId: project.id }).unwrap()
+              router.push('/projects')
+            }} />
         ) : (
           <Skeleton variant="rounded"
             height={88} />

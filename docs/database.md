@@ -40,7 +40,7 @@ A **project is a tournament** the operator enters, authored in-app. Absorbed fro
 export const tournamentStatus = pgEnum('tournament_status', ['draft', 'upcoming', 'ongoing', 'ended']);
 
 // The workspace calls this the "project"; the URL param is [projectId].
-// Authored in-app: create/edit/delete from the gallery; edit (incl. logo) on the Data overview.
+// Authored in-app: create from the gallery; edit (incl. logo) on the Data overview.
 export const projects = pgTable('projects', {
   id: serial('id').primaryKey(),                       // tournament id (integer)
   title: text('title').notNull(),
