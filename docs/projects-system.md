@@ -6,10 +6,10 @@
 
 A **project is a tournament** — a record from the weplay `tournament-management-service`, absorbed into the monolith as a `projects` row (see [database.md](./database.md#2-tournaments-a-project)). The operator:
 
-- **Browses** the tournament gallery at `/projects` (filterable by `status`: `draft` / `upcoming` / `ongoing` / `ended`), and
+- **Browses** the tournament gallery at `/projects` (the etalon's project cards — status-colored rail, logo, id, title — plus **Add project**; no status filter), lands on the tournament's **workspace picker** at `/projects/[projectId]` (Data · Overlays · MIDI · Bluetooth tiles; the last two inert), and
 - **Enters** one to open its **Data / Overlays / MIDI / Bluetooth** workspace.
 
-A tournament carries `title`, a `status`, **`overlayPacks`** — a `text[]` of pack (folder) names — and an optional **`logoUrl`** (shown in the app header and the gallery; initials when unset). It is **authored in-app**: create / edit / delete from the gallery (`POST`/`PATCH`/`DELETE /api/projects`), and every field including the logo is editable on the Data overview (`/projects/[projectId]/data`). There are no favourites, no `project_mode`, `project_label`, hero image, discipline, or label tags — the `tags`/`project_tags` tables were removed.
+A tournament carries `title`, a `status`, **`overlayPacks`** — a `text[]` of pack (folder) names — and an optional **`logoUrl`** (shown in the app header and the gallery; initials when unset). It is **authored in-app**: create from the gallery (`POST /api/projects`), and every field including the logo is editable on the Data overview (`/projects/[projectId]/data`, `PATCH`). The Data overview also carries a confirmed **Delete tournament** (`DELETE /api/projects/[id]`), which returns to the gallery. There are no favourites, no `project_mode`, `project_label`, hero image, discipline, or label tags — the `tags`/`project_tags` tables were removed.
 
 ## Overlays are global, organized by pack / template
 

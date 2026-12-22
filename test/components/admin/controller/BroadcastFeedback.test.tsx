@@ -4,14 +4,18 @@ import { Provider } from 'react-redux'
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import broadcastFeedback, { broadcastFailed } from '@/store/broadcastFeedbackSlice'
 import { broadcastApi } from '@/store/apis/broadcastApi'
+import { rundownOverlaysApi, type RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { BroadcastAlert } from '@/components/admin/controller/BroadcastAlert'
 import { ControllerCard } from '@/components/admin/controller/ControllerCard'
-import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 
 function makeStore() {
   return configureStore({
-    reducer: combineReducers({ broadcastFeedback, [broadcastApi.reducerPath]: broadcastApi.reducer }),
-    middleware: (gd) => gd().concat(broadcastApi.middleware),
+    reducer: combineReducers({
+      broadcastFeedback,
+      [broadcastApi.reducerPath]: broadcastApi.reducer,
+      [rundownOverlaysApi.reducerPath]: rundownOverlaysApi.reducer,
+    }),
+    middleware: (gd) => gd().concat(broadcastApi.middleware, rundownOverlaysApi.middleware),
   })
 }
 function renderWith(store: ReturnType<typeof makeStore>, ui: React.ReactElement) {

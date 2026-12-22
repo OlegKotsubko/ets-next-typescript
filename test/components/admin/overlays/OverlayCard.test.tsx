@@ -10,33 +10,28 @@ const overlay: RundownOverlay = {
   order: 0, data: { widget: { text: 'hi' } },
 }
 
-function props(over: Partial<Parameters<typeof OverlayCard>[0]> = {}) {
-  return {
-    overlay, selected: false, reorderable: true, canMoveUp: true, canMoveDown: true,
-    onSelect: vi.fn(), onMoveUp: vi.fn(), onMoveDown: vi.fn(), onDelete: vi.fn(), ...over,
-  }
-}
-
 describe('OverlayCard', () => {
-  it('shows name, layer chip, display chip, and a fallback thumbnail', () => {
-    const { container } = render(<OverlayCard {...props()} />)
+  it('shows name, category, layer, display filter, and a fallback thumbnail', () => {
+    const { container } = render(<OverlayCard overlay={overlay}
+      selected={false}
+      onSelect={vi.fn()} />)
     expect(screen.getByText('Lower Third')).toBeInTheDocument()
-    expect(screen.getByText(/L4/)).toBeInTheDocument()
-    expect(screen.getByText(/display 1/i)).toBeInTheDocument()
+    expect(screen.getByText('GENERAL')).toBeInTheDocument()
+    expect(screen.getByText('4')).toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull() // previewImg is null
   })
 
-  it('selecting fires onSelect; delete fires onDelete', () => {
-    const p = props()
-    render(<OverlayCard {...p} />)
-    screen.getByText('Lower Third').click()
-    expect(p.onSelect).toHaveBeenCalled()
-    screen.getByLabelText(/delete/i).click()
-    expect(p.onDelete).toHaveBeenCalled()
-  })
-
-  it('hides move buttons when not reorderable', () => {
-    render(<OverlayCard {...props({ reorderable: false })} />)
-    expect(screen.queryByLabelText(/move up/i)).toBeNull()
+  it('the settings button selects; while selected it is a close button', () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<OverlayCard overlay={overlay}
+      selected={false}
+      onSelect={onSelect} />)
+    screen.getByRole('button', { name: 'Edit Lower Third settings' }).click()
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    rerender(<OverlayCard overlay={overlay}
+      selected
+      onSelect={onSelect} />)
+    expect(screen.getByRole('button', { name: 'Close Lower Third settings' })).toBeInTheDocument()
   })
 })

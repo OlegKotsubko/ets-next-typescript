@@ -41,7 +41,10 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
 
   const dataHref = projectId ? `/projects/${projectId}/data` : ''
   const overlaysHref = projectId ? `/projects/${projectId}/rundowns` : ''
-  const tab = pathname.startsWith(overlaysHref) ? overlaysHref : dataHref
+  // No tab is selected on the project landing page (/projects/[id]).
+  const tab = (overlaysHref && pathname.startsWith(overlaysHref) && overlaysHref)
+    || (dataHref && pathname.startsWith(dataHref) && dataHref)
+    || false
 
   return (
     <AppBar position="sticky"

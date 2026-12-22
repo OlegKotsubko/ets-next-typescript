@@ -67,8 +67,8 @@ export function ResponsiveIframe({
         overflow: 'hidden',
         aspectRatio: '16 / 9',
         border: '2px solid',
-        borderColor: isAir ? 'error.main' : 'divider',
-        borderRadius: 1,
+        borderColor: isAir ? 'error.main' : 'background.tundora',
+        borderRadius: '4px',
       }}>
       <Box component="iframe"
         ref={iframeRef}

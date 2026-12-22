@@ -1,0 +1,108 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ControllerThread } from '@/components/admin/controller/ControllerThread'
+import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+
+// The mutations are one-line URL builders; what this block owns is WHICH
+// overlays land in which list and WHAT each press sends.
+const sendEvent = vi.fn()
+const hide = vi.fn()
+const hideAll = vi.fn()
+const airAll = vi.fn()
+vi.mock('@/store/apis/broadcastApi', () => ({
+  useEventMutation: () => [sendEvent],
+  useHideMutation: () => [hide],
+  useHideAllMutation: () => [hideAll],
+  useAirAllMutation: () => [airAll],
+}))
+
+function ov(id: number, model: string, name: string, extra: Partial<RundownOverlay> = {}): RundownOverlay {
+  return {
+    id, rundownId: 2, projectId: 3, model, category: 'general',
+    template: 'X', widgetName: name, layer: 1, color: 1, displayFilter: null,
+    previewImg: null, isFullscreen: false, hasNextButton: false, order: id, data: { widget: {} },
+    ...extra,
+  }
+}
+const timer = ov(1, 'general-opening-timer', 'Opening Timer')
+const scoreboard = ov(2, 'general-scoreboard', 'Scoreboard', { layer: 4, displayFilter: '2' })
+
+function renderThread(over: Partial<Parameters<typeof ControllerThread>[0]> = {}) {
+  return render(<ControllerThread overlays={[timer, scoreboard]}
+    projectId="3"
+    rundownId="4"
+    previewIds={new Set<number>()}
+    airIds={new Set<number>()}
+    {...over} />)
+}
+const previewList = () => within(screen.getByLabelText('Preview thread'))
+const airList = () => within(screen.getByLabelText('Air thread'))
+const actionsSent = () => sendEvent.mock.calls.map(([arg]) => arg.action)
+
+describe('ControllerThread', () => {
+  beforeEach(() => { [sendEvent, hide, hideAll, airAll].forEach((m) => m.mockReset()) })
+
+  it('lists staged overlays under preview and on-air ones under air', () => {
+    renderThread({ previewIds: new Set([1]), airIds: new Set([2]) })
+    expect(previewList().getByText('Opening Timer')).toBeInTheDocument()
+    expect(previewList().queryByText('Scoreboard')).toBeNull()
+    expect(airList().getByText('Scoreboard')).toBeInTheDocument()
+  })
+
+  it('shows layer and display filter on the widget', () => {
+    renderThread({ airIds: new Set([2]) })
+    expect(airList().getByText('4')).toBeInTheDocument()
+    expect(airList().getByText('2')).toBeInTheDocument()
+  })
+
+  it('preview × hides from preview only', async () => {
+    const user = userEvent.setup()
+    renderThread({ previewIds: new Set([1]) })
+    await user.click(screen.getByRole('button', { name: 'Hide Opening Timer from preview' }))
+    expect(hide.mock.calls.map(([a]) => a.channel)).toEqual(['preview'])
+  })
+
+  it('air × hides from air and preview', async () => {
+    const user = userEvent.setup()
+    renderThread({ airIds: new Set([2]) })
+    await user.click(screen.getByRole('button', { name: 'Hide Scoreboard from air' }))
+    expect(hide.mock.calls.map(([a]) => a.channel)).toEqual(['air', 'preview'])
+  })
+
+  it('a model without declared actions gets no action buttons', () => {
+    renderThread({ airIds: new Set([2]) })
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  it('start → stop toggles and is scoped to the overlay', async () => {
+    const user = userEvent.setup()
+    renderThread({ airIds: new Set([1]) })
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(sendEvent).toHaveBeenCalledWith({
+      projectId: '3', rundownId: '4', overlayId: 1, action: 'start', channel: 'air',
+    })
+    await user.click(await screen.findByRole('button', { name: 'Stop' }))
+    expect(actionsSent()).toEqual(['start', 'stop'])
+  })
+
+  it('reset is disabled while running (etalon) and re-arms Start after stop', async () => {
+    const user = userEvent.setup()
+    renderThread({ airIds: new Set([1]) })
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(actionsSent()).toEqual(['start', 'stop', 'reset'])
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
+  })
+
+  it('HIDE clears air then preview; AIR takes the staged set', async () => {
+    const user = userEvent.setup()
+    renderThread()
+    await user.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(hideAll.mock.calls.map(([a]) => a.channel)).toEqual(['air', 'preview'])
+    await user.click(screen.getByRole('button', { name: 'AIR' }))
+    expect(airAll).toHaveBeenCalledWith({ projectId: '3', rundownId: '4' })
+  })
+})

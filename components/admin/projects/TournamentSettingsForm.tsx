@@ -4,8 +4,8 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import {
-  Alert, Box, Button, Checkbox, Chip, FormControl, FormHelperText, InputLabel, ListItemText,
-  MenuItem, OutlinedInput, Select, TextField,
+  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  FormControl, FormHelperText, InputLabel, ListItemText, MenuItem, OutlinedInput, Select, TextField,
 } from '@mui/material'
 import { createProjectSchema, projectStatus } from '@/db/schemas/projects'
 import { listCategories } from '@/lib/overlays/catalog'
@@ -17,20 +17,38 @@ type FormIn = z.input<typeof createProjectSchema>
 export type TournamentSettingsValues = z.output<typeof createProjectSchema>
 
 // Inline editor for a tournament's own fields (title, status, overlay packs, logo),
-// shown on the Data overview. Validates with the API's own schema.
+// shown on the Data overview. Validates with the API's own schema. With
+// `onDelete`, also offers a confirmed "Delete tournament".
 export function TournamentSettingsForm({
-  projectId, initial, onSubmit,
+  projectId, initial, onSubmit, onDelete,
 }: {
   projectId: string
   initial: TournamentSettingsValues
   // Must reject on failure (pass an RTK `.unwrap()`ed promise).
   onSubmit: (values: TournamentSettingsValues) => Promise<unknown>
+  // Must reject on failure; the caller navigates away on success.
+  onDelete?: () => Promise<unknown>
 }) {
   const packs = listCategories()
   // A tournament may reference a pack folder that no longer exists; keep it
   // selectable so saving doesn't silently drop it.
   const packOptions = Array.from(new Set([...packs, ...initial.overlayPacks]))
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  async function remove() {
+    if (!onDelete) return
+    setIsDeleting(true)
+    try {
+      await onDelete()
+    } catch (err) {
+      setConfirmDelete(false)
+      setResult({ ok: false, message: getErrorMessage(err, 'Deleting the tournament failed — please try again.') })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
 
   const {
     control, handleSubmit, reset, watch, formState: { isDirty, isSubmitting },
@@ -162,6 +180,13 @@ export function TournamentSettingsForm({
         justifyContent: 'flex-end',
         gap: 2,
       }}>
+        {onDelete ? (
+          <Button color="error"
+            sx={{ mr: 'auto' }}
+            onClick={() => setConfirmDelete(true)}>
+            Delete tournament
+          </Button>
+        ) : null}
         {result && (
           <Alert severity={result.ok ? 'success' : 'error'}
             sx={{ flex: 1, py: 0 }}>
@@ -181,6 +206,30 @@ export function TournamentSettingsForm({
           {isSubmitting ? 'Saving…' : 'Save'}
         </Button>
       </Box>
+
+      <Dialog open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        slotProps={{ paper: { sx: { bgcolor: 'background.neutral', backgroundImage: 'none' } } }}>
+        <DialogTitle sx={{ bgcolor: 'background.shark' }}>
+          Delete tournament?
+        </DialogTitle>
+        <DialogContent sx={{ pt: '16px !important' }}>
+          <DialogContentText sx={{ color: 'background.porcelain' }}>
+            {`Are you sure you want to delete "${initial.title}"? This removes its rundowns and data.`}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmDelete(false)}>
+            Cancel
+          </Button>
+          <Button color="error"
+            variant="contained"
+            disabled={isDeleting}
+            onClick={remove}>
+            Yes, delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }

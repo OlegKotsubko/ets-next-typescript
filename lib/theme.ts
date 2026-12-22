@@ -7,6 +7,8 @@ declare module '@mui/material/styles' {
     shark: string
     neutral: string
     tundora: string
+    jumbo: string
+    porcelain: string
   }
 }
 
@@ -37,6 +39,8 @@ export const theme = createTheme({
       shark: '#222229',
       neutral: '#303037',
       tundora: '#414141',
+      jumbo: '#79797E',
+      porcelain: '#f5f6f7',
     },
   },
 })

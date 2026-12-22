@@ -6,6 +6,7 @@ import {
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { OverlayColorFilter } from '@/components/admin/overlays/OverlayColorFilter'
 import { ControllerCard } from './ControllerCard'
+import { PanelHeader, scrollSx } from './ControllerPrimitives'
 
 // Port of etalon ControllerListing: header (title + color filter) over a
 // scrollable list of overlay cards, filtered by the active color set.
@@ -39,28 +40,17 @@ export function ControllerListing({
   )
 
   return (
-    <Card sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <Card sx={{
+      display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'background.neutral',
+    }}>
+      <PanelHeader title="Templates">
+        <OverlayColorFilter active={active}
+          colors={availableColors}
+          onToggle={toggle}
+          onReset={() => setActive(new Set())} />
+      </PanelHeader>
       <Box sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        px: 2,
-        py: 1,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        flexShrink: 0,
-      }}>
-        <Typography variant="h6"
-          fontWeight="bold">
-          Templates
-        </Typography>
-        {availableColors.size ? (
-          <OverlayColorFilter active={active}
-            onToggle={toggle} />
-        ) : null}
-      </Box>
-      <Box sx={{
-        flex: 1, overflowY: 'auto', p: 1, display: 'flex', flexDirection: 'column', gap: 1,
+        flex: 1, minHeight: 0, p: 1, display: 'flex', flexDirection: 'column', gap: 1, ...scrollSx,
       }}>
         {filtered.map((o) => (
           <ControllerCard key={o.id}

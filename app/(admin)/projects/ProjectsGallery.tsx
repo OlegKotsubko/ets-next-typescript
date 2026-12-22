@@ -1,146 +1,68 @@
 'use client'
 import { useState } from 'react'
-import Link from 'next/link'
-import {
-  Box, Typography, Card, CardActionArea, CardContent,
-  IconButton, Chip, ToggleButtonGroup, ToggleButton, Alert, Button,
-} from '@mui/material'
-import Grid from '@mui/material/Grid2'
-import EditIcon from '@mui/icons-material/Edit'
-import DeleteIcon from '@mui/icons-material/Delete'
+import { Alert, Box, Button, Typography } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import {
-  useListProjectsQuery,
-  useCreateProjectMutation, useUpdateProjectMutation, useDeleteProjectMutation,
-  type Project,
-} from '@/store/apis/projectsApi'
-import { TournamentLogo } from '@/components/admin/projects/TournamentLogo'
+import { useListProjectsQuery, useCreateProjectMutation } from '@/store/apis/projectsApi'
+import { ProjectCard } from '@/components/admin/projects/ProjectCard'
 import { TournamentFormDialog, type TournamentFormValues } from '@/components/admin/projects/TournamentFormDialog'
 
-const STATUSES = ['all', 'draft', 'upcoming', 'ongoing', 'ended'] as const
-type StatusFilter = (typeof STATUSES)[number]
-
+// Port of etalon Projects / ProjectsWrapper, without the favourites rail and
+// the status filter: the "Projects" title with an Add button over the
+// auto-filling card grid. Editing a tournament lives on its Data page.
 export default function ProjectsGallery() {
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const { data: projects = [], isError } = useListProjectsQuery(
-    status === 'all' ? undefined : { status },
-  )
+  const { data: projects = [], isLoading, isError } = useListProjectsQuery()
   const [createProject] = useCreateProjectMutation()
-  const [updateProject] = useUpdateProjectMutation()
-  const [deleteProject] = useDeleteProjectMutation()
+  const [adding, setAdding] = useState(false)
 
-  // null = closed; { } = create; { id, … } = edit
-  const [editing, setEditing] = useState<{ id?: number; initial?: TournamentFormValues } | null>(null)
-
-  async function submitForm(data: TournamentFormValues) {
-    if (editing?.id != null) await updateProject({ projectId: editing.id, data })
-    else await createProject(data)
-    setEditing(null)
-  }
-
-  function removeProject(p: Project) {
-     
-    if (window.confirm(`Delete tournament "${p.title}"? This removes its rundowns and data.`)) {
-      deleteProject({ projectId: p.id })
-    }
+  async function create(data: TournamentFormValues) {
+    await createProject(data)
+    setAdding(false)
   }
 
   return (
-    <Box sx={{ p: 4 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4">
-          Tournaments
+    <Box sx={{ maxWidth: 1416, mx: 'auto', p: 4 }}>
+      <Box sx={{
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 2,
+      }}>
+        <Typography variant="h4"
+          gutterBottom>
+          Projects
         </Typography>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          <Button variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setEditing({})}>
-            Add tournament
-          </Button>
-        </Box>
+        <Button variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => setAdding(true)}>
+          Add project
+        </Button>
       </Box>
 
-      <ToggleButtonGroup value={status}
-        exclusive
-        size="small"
-        onChange={(_e, v) => v && setStatus(v)}
-        sx={{ mb: 3 }}>
-        {STATUSES.map((s) => (
-          <ToggleButton key={s}
-            value={s}
-            sx={{ textTransform: 'capitalize' }}>
-            {s}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-
-      {isError && (
+      {isError ? (
         <Alert severity="error"
           sx={{ mb: 2 }}>
-          Failed to load tournaments — please refresh.
+          Failed to load projects — please refresh.
         </Alert>
-      )}
-
-      {!isError && projects.length === 0 && (
+      ) : null}
+      {!isError && !isLoading && projects.length === 0 ? (
         <Typography color="text.secondary">
-          No tournaments match this filter.
+          No projects yet — add one.
         </Typography>
-      )}
+      ) : null}
 
-      <Grid container
-        spacing={2}>
+      <Box sx={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(136px, 1fr))',
+        gap: 3,
+      }}>
         {projects.map((p) => (
-          <Grid key={p.id}
-            size={{ xs: 12, sm: 6, md: 4 }}>
-            <Card>
-              <CardActionArea component={Link}
-                href={`/projects/${p.id}/data`}>
-                <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                  <TournamentLogo title={p.title}
-                    logoUrl={p.logoUrl}
-                    size={64} />
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="h6">
-                      {p.title}
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 0.5, mt: 1, flexWrap: 'wrap' }}>
-                      <Chip size="small"
-                        label={p.status}
-                        sx={{ textTransform: 'capitalize' }} />
-                      {p.overlayPacks.map((pack) => (
-                        <Chip key={pack}
-                          size="small"
-                          variant="outlined"
-                          label={pack} />
-                      ))}
-                    </Box>
-                  </Box>
-                </CardContent>
-              </CardActionArea>
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', px: 1, pb: 1 }}>
-                <IconButton size="small"
-                  aria-label="Edit"
-                  onClick={() => setEditing({ id: p.id, initial: { title: p.title, status: p.status, overlayPacks: p.overlayPacks } })}>
-                  <EditIcon fontSize="small" />
-                </IconButton>
-                <IconButton size="small"
-                  aria-label="Delete"
-                  color="error"
-                  onClick={() => removeProject(p)}>
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              </Box>
-            </Card>
-          </Grid>
+          <ProjectCard key={p.id}
+            project={p} />
         ))}
-      </Grid>
+      </Box>
 
-      {editing && (
+      {adding ? (
         <TournamentFormDialog open
-          initial={editing.initial}
-          onClose={() => setEditing(null)}
-          onSubmit={submitForm} />
-      )}
+          onClose={() => setAdding(false)}
+          onSubmit={create} />
+      ) : null}
     </Box>
   )
 }

@@ -69,7 +69,7 @@ Open <http://localhost:3000/login>, sign in with the user you created in step 4,
 
 ## 6. Enter a tournament
 
-A "project" is a **tournament** (absorbed from the weplay tournament service — see [projects-system.md](./projects-system.md#projects-are-tournaments)). Seed a couple of tournament rows into `projects` for local dev (via `npm run db:studio` or a seed script), then open the gallery at `/projects`, filter by status, and click one to open its **Data / Overlays / MIDI / Bluetooth** workspace. There is no "create project" flow.
+A "project" is a **tournament** (absorbed from the weplay tournament service — see [projects-system.md](./projects-system.md#projects-are-tournaments)). Seed a couple of tournament rows into `projects` for local dev (via `npm run db:studio` or a seed script), then open the gallery at `/projects` and click one to reach its **Data / Overlays / MIDI / Bluetooth** workspace picker. There is no "create project" flow.
 
 ## 7. (Optional) Hook up OBS
 

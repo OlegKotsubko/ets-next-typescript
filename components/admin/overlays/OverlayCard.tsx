@@ -1,87 +1,68 @@
-import {
-  Box, Card, CardContent, Chip, IconButton, Typography,
-} from '@mui/material'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
-import DeleteIcon from '@mui/icons-material/Delete'
+import { Box, Card, Typography } from '@mui/material'
+import SettingsIcon from '@mui/icons-material/Settings'
+import CloseIcon from '@mui/icons-material/Close'
+import FilterListSharpIcon from '@mui/icons-material/FilterListSharp'
+import LayersSharpIcon from '@mui/icons-material/LayersSharp'
+import ViewQuiltSharpIcon from '@mui/icons-material/ViewQuiltSharp'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { MetaItem, WidgetButton } from '@/components/admin/controller/ControllerPrimitives'
 import { overlayColor } from './overlayColors'
 import { OverlayThumbnail } from './OverlayThumbnail'
 
-export function OverlayCard({
-  overlay, selected, reorderable, canMoveUp, canMoveDown,
-  onSelect, onMoveUp, onMoveDown, onDelete,
-}: {
+// Port of etalon RundownOverlayCard: 2px color stripe, 128×72 preview, name over
+// category / layer / filter meta, and the 72px settings toggle that opens the
+// overlay in the properties form (× while it is the one being edited).
+export function OverlayCard({ overlay, selected, onSelect }: {
   overlay: RundownOverlay
   selected: boolean
-  reorderable: boolean
-  canMoveUp: boolean
-  canMoveDown: boolean
   onSelect: () => void
-  onMoveUp: () => void
-  onMoveDown: () => void
-  onDelete: () => void
 }) {
-  function stop(fn: () => void) {
-    return (e: React.MouseEvent) => {
-      e.stopPropagation()
-      fn()
-    }
-  }
+  const category = overlay.category ?? overlay.model
   return (
-    <Card onClick={onSelect}
-      sx={{
-        mb: 1,
-        cursor: 'pointer',
-        position: 'relative',
-        border: '2px solid',
-        borderColor: selected ? 'primary.main' : 'transparent',
-      }}>
+    <Card sx={{
+      p: 1, borderRadius: '2px', position: 'relative', bgcolor: 'background.default',
+    }}>
       <Box sx={{
-        position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: overlayColor(overlay.color),
+        position: 'absolute', left: 0, top: 0, bottom: 0, width: 2, bgcolor: overlayColor(overlay.color),
       }} />
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, pl: 3 }}>
-        <OverlayThumbnail src={overlay.previewImg}
-          label={overlay.category ?? overlay.model} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="subtitle1"
-            noWrap>
-            {overlay.widgetName}
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
-            <Chip size="small"
-              label={overlay.category ?? overlay.model} />
-            <Chip size="small"
-              label={`L${overlay.layer}`} />
-            {overlay.displayFilter ? (
-              <Chip size="small"
-                label={`display ${overlay.displayFilter}`} />
-            ) : null}
+      <Box sx={{ display: 'flex' }}>
+        <Box sx={{
+          display: 'flex', flexGrow: 1, gap: 2, minWidth: 0,
+        }}>
+          <Box sx={{ flexShrink: 0 }}>
+            <OverlayThumbnail src={overlay.previewImg}
+              label={category}
+              width={128}
+              height={72} />
+          </Box>
+          <Box sx={{
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minWidth: 0,
+          }}>
+            <Typography noWrap>
+              {overlay.widgetName}
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <MetaItem text={category}>
+                <ViewQuiltSharpIcon />
+              </MetaItem>
+              <MetaItem text={String(overlay.layer)}>
+                <LayersSharpIcon />
+              </MetaItem>
+              {overlay.displayFilter ? (
+                <MetaItem text={String(overlay.displayFilter)}>
+                  <FilterListSharpIcon />
+                </MetaItem>
+              ) : null}
+            </Box>
           </Box>
         </Box>
-        {reorderable ? (
-          <>
-            <IconButton size="small"
-              aria-label="Move up"
-              disabled={!canMoveUp}
-              onClick={stop(onMoveUp)}>
-              <ArrowUpwardIcon fontSize="small" />
-            </IconButton>
-            <IconButton size="small"
-              aria-label="Move down"
-              disabled={!canMoveDown}
-              onClick={stop(onMoveDown)}>
-              <ArrowDownwardIcon fontSize="small" />
-            </IconButton>
-          </>
-        ) : null}
-        <IconButton size="small"
-          aria-label="Delete"
-          color="error"
-          onClick={stop(onDelete)}>
-          <DeleteIcon fontSize="small" />
-        </IconButton>
-      </CardContent>
+        <WidgetButton aria-label={selected ? `Close ${overlay.widgetName} settings` : `Edit ${overlay.widgetName} settings`}
+          isActive={selected}
+          activeColor="background.neutral"
+          onClick={onSelect}>
+          {selected ? <CloseIcon fontSize="large" /> : <SettingsIcon fontSize="large" />}
+        </WidgetButton>
+      </Box>
     </Card>
   )
 }

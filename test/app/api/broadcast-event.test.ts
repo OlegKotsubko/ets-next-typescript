@@ -30,27 +30,44 @@ const commandOn = (channel: 'preview' | 'air') => getSnapshot('rd-uuid', channel
 describe('broadcast event (thread-widget action) route', () => {
   beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
 
-  it('publishes a declared action onto BOTH channels', async () => {
+  it('publishes an air press onto air only — the staged copy keeps its own clock', async () => {
     stage('preview')
     stage('air')
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
-    const res = await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'start', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(200)
-    expect(commandOn('preview')).toMatchObject({ action: 'start' })
     expect(commandOn('air')).toMatchObject({ action: 'start' })
+    expect(commandOn('preview')).toBeUndefined()
+  })
+
+  it('publishes a preview press onto preview only', async () => {
+    stage('preview')
+    stage('air')
+    mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
+    await event.POST(body({ overlayId: 9, action: 'start', channel: 'preview' }), P({ projectId: '3', id: '4' }))
+    expect(commandOn('preview')).toMatchObject({ action: 'start' })
+    expect(commandOn('air')).toBeUndefined()
+  })
+
+  it('rejects a missing or unknown channel', async () => {
+    stage('air')
+    // No db lookups queued: the channel is checked before the db is touched.
+    const res = await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    expect(res.status).toBe(400)
+    expect(commandOn('air')).toBeUndefined()
   })
 
   it('stamps the publish time so a repeated action re-fires', async () => {
     stage('air')
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
-    await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    await event.POST(body({ overlayId: 9, action: 'start', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(commandOn('air')!.at).toBeGreaterThan(0)
   })
 
   it('rejects an action the overlay does not declare', async () => {
     stage('air')
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
-    const res = await event.POST(body({ overlayId: 9, action: 'explode' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'explode', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(400)
     expect(commandOn('air')).toBeUndefined()
   })
@@ -58,25 +75,25 @@ describe('broadcast event (thread-widget action) route', () => {
   it('rejects the universal actions (air/update are not thread-widget commands)', async () => {
     stage('air')
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
-    const res = await event.POST(body({ overlayId: 9, action: 'air' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'air', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(400)
   })
 
   it('404s when the rundown is missing', async () => {
     dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([undefined]) }) })
-    const res = await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'start', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(404)
   })
 
   it('404s when the overlay is missing', async () => {
     mockLookups({ id: 4, uuid: 'rd-uuid' }, undefined)
-    const res = await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'start', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(404)
   })
 
   it('401s without a session', async () => {
     getSessionMock.mockResolvedValue(null)
-    const res = await event.POST(body({ overlayId: 9, action: 'start' }), P({ projectId: '3', id: '4' }))
+    const res = await event.POST(body({ overlayId: 9, action: 'start', channel: 'air' }), P({ projectId: '3', id: '4' }))
     expect(res.status).toBe(401)
   })
 })

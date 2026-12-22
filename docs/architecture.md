@@ -45,7 +45,8 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 | Route | Auth | Purpose |
 |---|---|---|
 | `/login` | public | Email + password sign-in (session cookie). See [auth.md](./auth.md). |
-| `/projects` | protected | **Tournament gallery** — list/filter by status and **create / edit / delete** tournaments (title, status, `overlayPacks`; the logo is edited on the Data overview). |
+| `/projects` | protected | **Tournament gallery** — the project cards and **Add project** (title, status, `overlayPacks`; everything incl. the logo is edited — and the tournament deleted — on the Data overview). |
+| `/projects/[projectId]` | protected | **Workspace picker** (etalon `Navigation`) — Data · Overlays · MIDI · Bluetooth tiles; MIDI / Bluetooth inert until built. |
 | `/projects/[projectId]/data` | protected | **Data overview** — the tournament's own settings form (title, status, overlay packs, logo) and links to each section. |
 | `/projects/[projectId]/data/<section>` | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Themes, Matches, Brackets, Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
