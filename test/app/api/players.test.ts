@@ -13,6 +13,7 @@ const idRoute = await import('@/app/api/projects/[projectId]/players/[id]/route'
 function body(o: unknown) {
   return new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(o) })
 }
+const selectOnce = (rows: unknown[]) => ({ from: () => ({ where: () => Promise.resolve(rows) }) })
 const params = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
 
 describe('players composite route', () => {
@@ -70,5 +71,17 @@ describe('players composite route', () => {
     const res = await idRoute.PATCH(body({ nickname: 'y' }), params({ projectId: '3', id: '7' }))
     expect(res.status).toBe(200)
     expect(dbMock.delete).not.toHaveBeenCalled()
+  })
+
+  it('GET returns each player with its own photos (they seed the edit form)', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.select
+      .mockReturnValueOnce(selectOnce([{ id: 9, nickname: 'Kaash' }, { id: 7, nickname: 'Sunny' }]))
+      .mockReturnValueOnce(selectOnce([{ id: 1, playerId: 9, photoType: 'avatar', url: '/media/2/k.png' }]))
+    const res = await route.GET(new Request('http://localhost/x'), params({ projectId: '2' }))
+    expect(await res.json()).toEqual([
+      { id: 9, nickname: 'Kaash', photos: [{ photoType: 'avatar', url: '/media/2/k.png' }] },
+      { id: 7, nickname: 'Sunny', photos: [] },
+    ])
   })
 })

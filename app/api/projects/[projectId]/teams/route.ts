@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { createTeamSchema } from '@/db/schemas/teams'
@@ -11,7 +11,22 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   if (unauthorized) return unauthorized
   const { projectId } = await params
   const rows = await db.select().from(teams).where(eq(teams.projectId, Number(projectId)))
-  return Response.json(rows)
+  // The edit dialog is seeded from this list, so each team carries its child
+  // rows. Without them it reopens with an empty roster — and saving that would
+  // replace the stored roster (PATCH rewrites a child list wholesale).
+  const ids = rows.map((t) => t.id)
+  const [logos, roster] = ids.length
+    ? await Promise.all([
+      db.select().from(teamLogos).where(inArray(teamLogos.teamId, ids)),
+      db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, ids)),
+    ])
+    : [[], []]
+  return Response.json(rows.map((t) => ({
+    ...t,
+    logos: logos.filter((l) => l.teamId === t.id).map(({ photoType, url }) => ({ photoType, url })),
+    roster: roster.filter((r) => r.teamId === t.id)
+      .map(({ playerId, isCaptain, isStandIn }) => ({ playerId, isCaptain, isStandIn })),
+  })))
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
