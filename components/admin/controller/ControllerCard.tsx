@@ -25,6 +25,7 @@ import { overlayColor } from '@/components/admin/overlays/overlayColors'
 import { OverlayThumbnail } from '@/components/admin/overlays/OverlayThumbnail'
 import { OverlayWidgetFields } from '@/components/admin/overlays/OverlayWidgetFields'
 import { MetaItem, WidgetButton } from './ControllerPrimitives'
+import { useControllerStinger } from './StingerContext'
 
 // Port of etalon ControllerCard (+ Body / AllButtons / Form) and useWidget.
 // Live state (staged / on-air) is derived from the rundown's SSE sets, not a
@@ -48,6 +49,7 @@ export function ControllerCard({
     ? 'This overlay was deleted — refresh the page'
     : (isPreview ? 'Hide from preview' : 'Stage to preview')
   const [preview] = usePreviewMutation()
+  const { activeStinger } = useControllerStinger()
   const [hide] = useHideMutation()
   const [liveUpdate] = useLiveUpdateMutation()
   const [deleteOverlay] = useDeleteRundownOverlayMutation()
@@ -67,7 +69,7 @@ export function ControllerCard({
   // An invalid form opens the fields so the operator sees why nothing staged
   // (etalon ControllerCardForm: `!isValid && isSubmitting → toggleSettings(true)`).
   const stage = handleSubmit(
-    (values) => { preview({ ...ctx, overlayId: overlay.id, widget: values as Record<string, unknown> }) },
+    (values) => { preview({ ...ctx, overlayId: overlay.id, widget: values as Record<string, unknown>, stinger: activeStinger }) },
     () => setOpen(true),
   )
   // Etalon toggle: staging when idle, hiding from preview when already staged.

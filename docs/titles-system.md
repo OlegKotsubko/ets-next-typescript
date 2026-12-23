@@ -101,7 +101,7 @@ Thumbnails render at 128×72 — ship a file sized for that, not the 1920×1080 
 
 ### Animations & mixers
 
-Each overlay ships **GSAP** enter/exit timelines (`animationIn.ts` / `animationOut.ts`) keyed off the render's `onShow` flag: enter on show, exit-then-clear on hide. Video **stinger mixers** (`in_mixer` / `out_mixer` + cut points on the `rundown_overlays` row) are played by the canvas host around the reveal — overlays need no code for them. A background bed (`background_video` / `background_image`) arrives as `data.background`; an overlay that wants it places `<TitleBackground background={data.background} />` inside its root (with `isolation: isolate` on that root). `inner_mixer` (a slide-transition stinger) and the `play_mixer` global stinger are not built yet. See [preview-air.md](./preview-air.md#stingers--mixers).
+Each overlay ships **GSAP** enter/exit timelines (`animationIn.ts` / `animationOut.ts`) keyed off the render's `onShow` flag: enter on show, exit-then-clear on hide. Video **stinger mixers** (`in_mixer` / `out_mixer` + cut points on the `rundown_overlays` row) are played by the canvas host around the reveal — overlays need no code for them. A background bed (`background_video` / `background_image`) arrives as `data.background`; an overlay that wants it places `<TitleBackground background={data.background} />` inside its root (with `isolation: isolate` on that root). The controller's global stinger (`play_mixer`) covers fullscreen takes and suppresses those per-template mixers. `inner_mixer` (a slide-transition stinger) is not built yet. See [preview-air.md](./preview-air.md#stingers--mixers).
 
 ## Styling rules
 

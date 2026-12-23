@@ -23,9 +23,11 @@ function fileName(url: string) {
 // list (the video was deleted) stays selectable, labelled by its file name,
 // so opening and saving the form never silently drops it.
 export function MediaSelect({
-  label, value, options, kind, onChange,
+  label, value, options, kind, onChange, disabled = false, size,
 }: {
   label: string
+  disabled?: boolean
+  size?: 'small' | 'medium'
   value: string | null
   options: MediaOption[]
   kind: 'video' | 'image'
@@ -41,6 +43,8 @@ export function MediaSelect({
       <TextField select
         fullWidth
         id={id}
+        disabled={disabled}
+        size={size}
         variant="filled"
         label={label}
         value={value ?? NONE}
@@ -56,7 +60,7 @@ export function MediaSelect({
         ))}
       </TextField>
       <IconButton aria-label={`Preview ${label}`}
-        disabled={value === null}
+        disabled={disabled || value === null}
         onClick={() => setPreviewing(true)}>
         <PlayCircleOutlineIcon fontSize="large" />
       </IconButton>

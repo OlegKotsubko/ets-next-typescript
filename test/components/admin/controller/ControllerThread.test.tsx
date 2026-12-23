@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { ControllerThread } from '@/components/admin/controller/ControllerThread'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { noMedia } from '@/test/fixtures/rundownOverlay'
+import { StingerProvider } from '@/components/admin/controller/StingerContext'
 
 // The mutations are one-line URL builders; what this block owns is WHICH
 // overlays land in which list and WHAT each press sends.
@@ -106,5 +107,36 @@ describe('ControllerThread', () => {
     expect(hideAll.mock.calls.map(([a]) => a.channel)).toEqual(['air', 'preview'])
     await user.click(screen.getByRole('button', { name: 'AIR' }))
     expect(airAll).toHaveBeenCalledWith({ projectId: '3', rundownId: '4' })
+  })
+
+  describe('stinger', () => {
+    beforeEach(() => { localStorage.clear() })
+    const mixers = [{ name: 'Whoosh', url: '/m/whoosh.webm' }]
+    const renderWithStinger = () => render(<StingerProvider rundownId="4">
+      <ControllerThread overlays={[timer, scoreboard]}
+        projectId="3"
+        rundownId="4"
+        previewIds={new Set<number>()}
+        airIds={new Set<number>()}
+        mixers={mixers} />
+    </StingerProvider>)
+
+    it('AIR without the stinger on sends no stinger', async () => {
+      const user = userEvent.setup()
+      renderWithStinger()
+      await user.click(screen.getByRole('button', { name: 'AIR' }))
+      expect(airAll.mock.calls[0][0].stinger).toBeUndefined()
+    })
+
+    it('turning the stinger on with a picked mixer makes AIR send it', async () => {
+      const user = userEvent.setup()
+      renderWithStinger()
+      await user.click(screen.getByRole('checkbox', { name: 'Stinger' }))
+      expect(screen.getByText('Stinger on')).toBeInTheDocument()
+      await user.click(screen.getByRole('combobox', { name: 'Stinger video' }))
+      await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Whoosh' }))
+      await user.click(screen.getByRole('button', { name: 'AIR' }))
+      expect(airAll.mock.calls[0][0].stinger).toBe('/m/whoosh.webm')
+    })
   })
 })

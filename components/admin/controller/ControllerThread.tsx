@@ -1,21 +1,24 @@
 'use client'
 import {
-  Box, Button, Card, IconButton, MenuItem, Switch, TextField, Tooltip, Typography,
+  Box, Button, Card, Switch, Typography,
 } from '@mui/material'
-import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline'
 import { useAirAllMutation, useHideAllMutation } from '@/store/apis/broadcastApi'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { ControllerThreadWidget } from './ControllerThreadWidget'
 import { scrollSx } from './ControllerPrimitives'
+import { useControllerStinger } from './StingerContext'
+import { MediaSelect, type MediaOption } from '@/components/admin/overlays/MediaSelect'
 
 // Port of etalon ControllerThread: the stinger settings row over a
 // `1fr 64px 1fr` stack — what is staged on preview, the master HIDE / AIR
 // switcher, and what is on air. Each live overlay is a ControllerThreadWidget
 // (layer, filter, name, × and its declared thread-widget actions).
 export function ControllerThread({
-  overlays, projectId, rundownId, previewIds, airIds,
+  overlays, projectId, rundownId, previewIds, airIds, mixers = [],
 }: {
   overlays: RundownOverlay[]
+  /** The tournament's mixer videos, for the stinger picker. */
+  mixers?: MediaOption[]
   projectId: string
   rundownId: string | number
   previewIds: Set<number>
@@ -29,7 +32,7 @@ export function ControllerThread({
       sx={{
         display: 'grid', gridTemplateRows: 'auto 1fr', px: 1, pb: 1, height: '100%', minHeight: 0,
       }}>
-      <ThreadSettings />
+      <ThreadSettings mixers={mixers} />
       <Box sx={{
         display: 'grid', gridTemplateRows: 'minmax(0, 1fr) 64px minmax(0, 1fr)', gap: 1, minHeight: 0,
       }}>
@@ -50,42 +53,33 @@ export function ControllerThread({
   )
 }
 
-// Etalon ControllerThreadSettings. Stinger mixers are not built yet (see
-// docs/roadmap.md), so the row is drawn for layout parity but inert.
-function ThreadSettings() {
+// Etalon ControllerThreadSettings: the global stinger. When on, a fullscreen
+// take (stage, or AIR) plays the picked video over the whole canvas and cuts
+// to the new picture at its midpoint.
+function ThreadSettings({ mixers }: { mixers: MediaOption[] }) {
+  const { setting, update } = useControllerStinger()
   return (
-    <Tooltip title="Stinger mixers are not built yet"
-      placement="top">
-      <Box sx={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 1, gap: 2,
-      }}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Switch checked={false}
-            disabled
-            slotProps={{ input: { 'aria-label': 'Stinger' } }} />
-          <Typography color="text.secondary">
-Stinger off
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexGrow: 1, maxWidth: 200 }}>
-          <TextField select
-            fullWidth
-            disabled
-            size="small"
-            variant="filled"
-            label="Inner Mixer"
-            value="">
-            <MenuItem value="">
-—
-            </MenuItem>
-          </TextField>
-          <IconButton disabled
-            aria-label="Play mixer">
-            <PlayCircleOutlineIcon fontSize="large" />
-          </IconButton>
-        </Box>
+    <Box sx={{
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 1, gap: 2,
+    }}>
+      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Switch checked={setting.enabled}
+          onChange={(e) => update({ enabled: e.target.checked })}
+          slotProps={{ input: { 'aria-label': 'Stinger' } }} />
+        <Typography color={setting.enabled ? 'text.primary' : 'text.secondary'}>
+          {setting.enabled ? 'Stinger on' : 'Stinger off'}
+        </Typography>
       </Box>
-    </Tooltip>
+      <Box sx={{ flexGrow: 1, maxWidth: 260 }}>
+        <MediaSelect label="Stinger video"
+          kind="video"
+          size="small"
+          disabled={!setting.enabled}
+          value={setting.url}
+          options={mixers}
+          onChange={(url) => update({ url })} />
+      </Box>
+    </Box>
   )
 }
 
@@ -121,6 +115,7 @@ function ThreadList({
 // whole staged preview set to air.
 function ThreadButtons({ projectId, rundownId }: { projectId: string; rundownId: string | number }) {
   const [airAll] = useAirAllMutation()
+  const { activeStinger } = useControllerStinger()
   const [hideAll] = useHideAllMutation()
 
   async function hideEverything() {
@@ -146,7 +141,7 @@ function ThreadButtons({ projectId, rundownId }: { projectId: string; rundownId:
           variant="contained"
           size="large"
           sx={big}
-          onClick={() => airAll({ projectId, rundownId })}>
+          onClick={() => airAll({ projectId, rundownId, stinger: activeStinger })}>
           AIR
         </Button>
       </Box>
