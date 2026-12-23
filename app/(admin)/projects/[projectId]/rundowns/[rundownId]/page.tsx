@@ -44,11 +44,15 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
     const created = await createOverlay({ projectId, rundownId, data: { model } }).unwrap()
     setSelectedId(created.id)
   }
-  function saveSettings(o: RundownOverlay, patch: Partial<RundownOverlay>) {
-    updateOverlay({ projectId, rundownId, overlayId: o.id, data: patch as Record<string, unknown> })
-  }
-  function saveWidget(o: RundownOverlay, widget: Record<string, unknown>) {
-    updateOverlay({ projectId, rundownId, overlayId: o.id, data: { widget } })
+  // Save closes the form and returns to the template listing (etalon
+  // behaviour); on a failed save the form stays open.
+  async function save(o: RundownOverlay, patch: Partial<RundownOverlay>) {
+    try {
+      await updateOverlay({ projectId, rundownId, overlayId: o.id, data: patch as Record<string, unknown> }).unwrap()
+      setSelectedId(null)
+    } catch {
+      // keep the form open so the operator can retry
+    }
   }
   async function remove(id: number) {
     await deleteOverlay({ projectId, rundownId, overlayId: id })
@@ -86,8 +90,7 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
           {selected ? (
             <OverlayPropertiesForm key={selected.id}
               overlay={selected}
-              onSaveSettings={(patch) => saveSettings(selected, patch)}
-              onSaveWidget={(widget) => saveWidget(selected, widget)}
+              onSave={(patch) => save(selected, patch)}
               onDelete={() => remove(selected.id)}
               onCancel={() => setSelectedId(null)} />
           ) : (

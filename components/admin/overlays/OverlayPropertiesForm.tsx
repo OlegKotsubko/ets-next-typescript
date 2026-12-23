@@ -1,15 +1,11 @@
 'use client'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useState, type FormEvent } from 'react'
 import {
   Accordion, AccordionDetails, AccordionSummary, Box, Button, Dialog, DialogActions,
   DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Switch, TextField, Typography,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
-import { describeModel, getOverlayModel } from '@/lib/overlays/catalog'
-import { OverlayWidgetFields } from './OverlayWidgetFields'
 import { OverlayThumbnail } from './OverlayThumbnail'
 import { OVERLAY_COLOR_OPTIONS } from './overlayColors'
 
@@ -25,15 +21,13 @@ const sectionSx = {
 
 // Port of etalon PropertyChoiceForm: name / layer / color beside the preview,
 // collapsible sections below, then Delete · Cancel · SAVE centered.
-// One SAVE persists both the settings and the widget fields; the widget
-// fields are validated against the overlay's model first, so an invalid field
-// blocks the save and is shown inline.
+// Like the etalon, the editor holds only the template's settings — the
+// widget fields (`data.widget`) are edited live from the controller card.
 export function OverlayPropertiesForm({
-  overlay, onSaveSettings, onSaveWidget, onDelete, onCancel,
+  overlay, onSave, onDelete, onCancel,
 }: {
   overlay: RundownOverlay
-  onSaveSettings: (patch: Partial<RundownOverlay>) => void
-  onSaveWidget: (widget: Record<string, unknown>) => void
+  onSave: (patch: Partial<RundownOverlay>) => void
   onDelete: () => void
   onCancel: () => void
 }) {
@@ -44,19 +38,12 @@ export function OverlayPropertiesForm({
   const [isFullscreen, setIsFullscreen] = useState(overlay.isFullscreen)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const zodModel = getOverlayModel(overlay.model)
-  const hasFields = describeModel(overlay.model).length > 0
-  const { control, handleSubmit } = useForm({
-    resolver: zodModel ? zodResolver(zodModel as never) : undefined,
-    defaultValues: overlay.data.widget,
-  })
-
-  const save = handleSubmit((widget) => {
-    onSaveSettings({
+  function save(e: FormEvent) {
+    e.preventDefault()
+    onSave({
       widgetName, layer, color, displayFilter, isFullscreen,
     })
-    onSaveWidget(widget as Record<string, unknown>)
-  })
+  }
 
   return (
     <Box component="form"
@@ -106,21 +93,6 @@ export function OverlayPropertiesForm({
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, my: 3 }}>
-        {hasFields ? (
-          <Accordion defaultExpanded
-            disableGutters
-            sx={sectionSx}>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="h5">
-                Fields
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <OverlayWidgetFields model={overlay.model}
-                control={control} />
-            </AccordionDetails>
-          </Accordion>
-        ) : null}
         <Accordion disableGutters
           sx={sectionSx}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>

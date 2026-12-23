@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
@@ -13,27 +13,27 @@ const overlay: RundownOverlay = {
 
 function renderForm(over: Partial<Parameters<typeof OverlayPropertiesForm>[0]> = {}) {
   const p = {
-    overlay, onSaveSettings: vi.fn(), onSaveWidget: vi.fn(), onDelete: vi.fn(), onCancel: vi.fn(), ...over,
+    overlay, onSave: vi.fn(), onDelete: vi.fn(), onCancel: vi.fn(), ...over,
   }
   render(<OverlayPropertiesForm {...p} />)
   return p
 }
 
 describe('OverlayPropertiesForm', () => {
-  it('renders the widget name and a widget field', () => {
+  it('renders the widget name but no widget fields section', () => {
     renderForm()
     expect(screen.getByDisplayValue('Lower Third')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('hi')).toBeInTheDocument()
+    expect(screen.queryByText('Fields')).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('hi')).not.toBeInTheDocument()
   })
 
-  it('one SAVE persists the settings and the widget fields', async () => {
+  it('SAVE persists only the settings', async () => {
     const user = userEvent.setup()
     const p = renderForm()
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(p.onSaveWidget).toHaveBeenCalledWith(expect.objectContaining({ text: 'hi' })))
-    expect(p.onSaveSettings).toHaveBeenCalledWith(expect.objectContaining({
-      widgetName: 'Lower Third', layer: 4, color: 2,
-    }))
+    expect(p.onSave).toHaveBeenCalledWith({
+      widgetName: 'Lower Third', layer: 4, color: 2, displayFilter: '', isFullscreen: false,
+    })
   })
 
   it('delete asks for confirmation first', async () => {
