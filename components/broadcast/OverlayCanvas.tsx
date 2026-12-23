@@ -44,6 +44,13 @@ function OverlayHost({
     const t = setTimeout(() => setRevealed(true), resolveCutPoint(inCutPoint, inDuration))
     return () => clearTimeout(t)
   }, [revealed, inDuration, inCutPoint])
+  // A stinger that stalls never fires `ended`; don't leave its frozen frame
+  // over air — unmount it at its length + a margin, like the out-stinger.
+  useEffect(() => {
+    if (inOver || inDuration === null) return undefined
+    const t = setTimeout(() => setInOver(true), inDuration * 1000 + OUT_STINGER_CLEAR_MARGIN_MS)
+    return () => clearTimeout(t)
+  }, [inOver, inDuration])
 
   // ── Out-stinger state, reset when the overlay is re-taken mid-exit.
   const [outDuration, setOutDuration] = useState<number | null>(null)
@@ -51,6 +58,10 @@ function OverlayHost({
   const [prevLeaving, setPrevLeaving] = useState(leaving)
   if (prevLeaving !== leaving) {
     setPrevLeaving(leaving)
+    // A hide after the reveal interrupts the in-stinger for good: a re-take
+    // must not replay it over content that is already visible. (Before the
+    // reveal the host is dropped anyway, and must keep its stinger to reveal.)
+    if (leaving && revealed) setInOver(true)
     if (!leaving) {
       setOutDuration(null)
       setOutFailed(false)

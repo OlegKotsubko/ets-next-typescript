@@ -266,6 +266,26 @@ describe('OverlayCanvas stingers', () => {
     expect(screen.queryByText('Hello')).toBeNull()
   })
 
+  it('an in-stinger that stalls (never ends) is unmounted at duration + 500 ms', () => {
+    render(<OverlayCanvas overlays={[withIn()]} />)
+    loadMeta(stingers()[0], 2)
+    tick(2499)
+    expect(stingers()).toHaveLength(1)
+    tick(1)
+    expect(stingers()).toHaveLength(0)
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+  })
+
+  it('re-taken after its reveal, the in-stinger does not replay over the visible content', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[withIn()]} />)
+    loadMeta(stingers()[0], 2)
+    tick(1000) // revealed, stinger still running
+    rerender(<OverlayCanvas overlays={[]} />)
+    rerender(<OverlayCanvas overlays={[withIn()]} />)
+    expect(stingers()).toHaveLength(0)
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+  })
+
   it('re-taken mid-out-stinger: the stinger goes and the overlay is fully visible again', () => {
     const { rerender } = render(<OverlayCanvas overlays={[withOut({ outCutPoint: 100 })]} />)
     rerender(<OverlayCanvas overlays={[]} />)
