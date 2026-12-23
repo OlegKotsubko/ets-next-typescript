@@ -1,0 +1,13 @@
+// Fills the overlay element it is placed in. The overlay gives that element
+// `isolation: isolate`, so z-index -1 sits under its content but never slips
+// behind overlays on lower layers.
+.image,
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -1;
+}

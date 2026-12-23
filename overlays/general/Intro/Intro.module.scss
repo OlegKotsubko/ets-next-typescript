@@ -1,5 +1,7 @@
 // Full-screen splash — covers the whole 1920x1080 canvas.
 .root {
+  // Keeps the TitleBackground bed (z-index -1) inside this overlay.
+  isolation: isolate;
   position: fixed;
   inset: 0;
   display: flex;

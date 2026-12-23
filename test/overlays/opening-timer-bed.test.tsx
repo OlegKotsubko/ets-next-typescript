@@ -29,6 +29,19 @@ const bgAsset = (url: string) => ({
 describe('OpeningTimer background bed', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('a template background overrides the tournament bed', async () => {
+    mockManifest([{ id: 1, name: 'bed', url: '/media/1/tournament-bed.mp4', videoType: 'background' }])
+    const r = getOverlayRender('general-opening-timer')!
+    const { container } = mount(<MediaProvider rundownUuid="rd">
+      <r.Component data={{ widget, background: { video: '/m/own.webm', image: null } }} />
+    </MediaProvider>)
+    await waitFor(() => expect(container.querySelector('video')).not.toBeNull())
+    // Give the manifest a chance to land; the tournament bed must still not appear.
+    await new Promise((res) => { setTimeout(res, 20) })
+    const srcs = Array.from(container.querySelectorAll('video')).map((v) => v.getAttribute('src'))
+    expect(srcs).toEqual(['/m/own.webm'])
+  })
+
   it('renders no video at all when the project has no background loop', () => {
     mockManifest([])
     const { container } = mount(<MediaProvider rundownUuid="rd">
