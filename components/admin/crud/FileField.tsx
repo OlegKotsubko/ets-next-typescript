@@ -12,6 +12,10 @@ function isImage(url: string): boolean {
   return /\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(url)
 }
 
+function isVideo(url: string): boolean {
+  return /\.(webm|mp4|mov|m4v|ogv)(\?|#|$)/i.test(url)
+}
+
 export type UploadedMeta = { url: string; name: string; mimeType: string; sizeBytes: number }
 
 /**
@@ -89,6 +93,19 @@ export function FileField({
             src={value}
             alt=""
             sx={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 1 }} />
+        )}
+        {value && isVideo(value) && (
+          // First frame as the thumbnail (#t= makes Safari paint one too);
+          // hovering plays it, so a stinger can be checked without leaving the form.
+          <Box component="video"
+            src={`${value}#t=0.1`}
+            muted
+            playsInline
+            loop
+            preload="metadata"
+            onMouseEnter={(e) => { e.currentTarget.play().catch(() => {}) }}
+            onMouseLeave={(e) => { e.currentTarget.pause() }}
+            sx={{ width: 128, height: 72, objectFit: 'cover', borderRadius: 1, bgcolor: 'common.black', flexShrink: 0 }} />
         )}
         {value && (
           <Box sx={{ minWidth: 0 }}>
