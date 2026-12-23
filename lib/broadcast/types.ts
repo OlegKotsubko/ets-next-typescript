@@ -31,3 +31,6 @@ export type BroadcastEvent =
   | { type: 'hide_all' }
   | { type: 'live_update'; data: { id: number; widget: Record<string, unknown> } }
   | { type: 'event'; data: { id: number; action: string; at: number } }
+  // The controller's global stinger: play `mixer` over the canvas and swap to
+  // the set that follows at its midpoint. Transient — never in the snapshot.
+  | { type: 'play_mixer'; data: { mixer: string } }

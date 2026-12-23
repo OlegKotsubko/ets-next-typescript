@@ -6,6 +6,7 @@ import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
 import { toOverlayPayload } from '@/lib/broadcast/payload'
 import { getOverlayModel } from '@/lib/overlays/catalog'
+import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinger'
 
 export const runtime = 'nodejs'
 
@@ -17,7 +18,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
   const { id } = await params
-  const { overlayId, widget } = await req.json() as { overlayId: number; widget?: Record<string, unknown> }
+  const body = await req.json() as { overlayId: number; widget?: Record<string, unknown>; stinger?: unknown }
+  const { overlayId, widget } = body
+  const parsedStinger = parseStinger(body.stinger)
+  if (!parsedStinger.ok) return Response.json({ error: 'stinger must be a URL string' }, { status: 400 })
 
   const [rundown] = await db.select().from(rundowns).where(eq(rundowns.id, Number(id)))
   if (!rundown) return Response.json({ error: 'Rundown not found' }, { status: 404 })
@@ -39,7 +43,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
       }
       next = parsed.data as Record<string, unknown>
     }
-    payload.data = { widget: next }
+    // Keep the rest of data (the template background) — only the widget is edited.
+    payload.data = { ...payload.data, widget: next }
     // Persist the edited values so a later hide → re-stage re-reads them
     // (edits must survive, not just live on the transient bus).
     await db.update(rundownOverlays)
@@ -47,7 +52,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
       .where(eq(rundownOverlays.id, overlay.id))
   }
 
-  const set = upsertById(getSnapshot(rundown.uuid, 'preview'), payload)
+  // A fullscreen take under the controller's stinger (etalon: preview with
+  // user.settings.mixer): the stinger plays first and covers the change.
+  const stinger = payload.isFullscreen ? parsedStinger.stinger : undefined
+  if (stinger) playStinger(rundown.uuid, 'preview', stinger)
+  const set = upsertById(getSnapshot(rundown.uuid, 'preview'), stinger ? withoutMixers(payload) : payload)
   publish(rundown.uuid, 'preview', { type: 'preview', data: set })
   return new Response(null, { status: 200 })
 }

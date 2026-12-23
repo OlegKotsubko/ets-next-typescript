@@ -19,7 +19,7 @@ type Row = {
 
 // innerMixer is not sent: it is stored only until slide transitions are built.
 export function toOverlayPayload(row: Row): OverlayPayload {
-  const hasBackground = row.backgroundVideo !== null || row.backgroundImage !== null
+  const hasBackground = Boolean(row.backgroundVideo || row.backgroundImage)
   return {
     id: row.id,
     model: row.model,
