@@ -1,5 +1,5 @@
 'use client'
-import { use, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { listOverlays } from '@/lib/overlays/catalog'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
@@ -12,6 +12,11 @@ import { RundownOverlayListing } from '@/components/admin/overlays/RundownOverla
 import { RundownOverlayHeader } from '@/components/admin/overlays/RundownOverlayHeader'
 import { OverlayTemplateGrid } from '@/components/admin/overlays/OverlayTemplateGrid'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
+import type { MediaOptions } from '@/components/admin/overlays/MediaSelect'
+import { useListVideosQuery } from '@/store/apis/videosApi'
+import { useListAssetsQuery } from '@/store/apis/assetsApi'
+import type { Video } from '@/lib/entities/videos'
+import type { Asset } from '@/lib/entities/assets'
 
 // Port of etalon pages/rundown/Rundown.js: the overlay listing on the left,
 // the rundown header over either the template grid (nothing selected) or the
@@ -26,7 +31,19 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
   const [deleteOverlay] = useDeleteRundownOverlayMutation()
   const [reorderOverlays] = useReorderRundownOverlaysMutation()
 
+  const { data: videos = [] } = useListVideosQuery(projectId) as { data?: Video[] }
+  const { data: assets = [] } = useListAssetsQuery(projectId) as { data?: Asset[] }
+
   const catalog = listOverlays(project?.overlayPacks ?? [])
+  // The tournament's media, split the way the More-settings pickers need it.
+  const media = useMemo<MediaOptions>(() => {
+    const pick = (rows: { name: string; url: string }[]) => rows.map(({ name, url }) => ({ name, url }))
+    return {
+      mixers: pick(videos.filter((v) => v.videoType === 'mixer')),
+      backgroundVideos: pick(videos.filter((v) => v.videoType === 'background')),
+      backgroundImages: pick(assets.filter((a) => a.assetType === 'background')),
+    }
+  }, [videos, assets])
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [activeColors, setActiveColors] = useState<Set<number>>(new Set())
@@ -90,6 +107,7 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
           {selected ? (
             <OverlayPropertiesForm key={selected.id}
               overlay={selected}
+              media={media}
               onSave={(patch) => save(selected, patch)}
               onDelete={() => remove(selected.id)}
               onCancel={() => setSelectedId(null)} />
