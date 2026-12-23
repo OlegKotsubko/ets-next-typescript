@@ -5,6 +5,7 @@ import styles from './TitleBackground.module.scss'
 // bed, chosen in the rundown editor's More settings. Overlays opt in by placing
 // it inside their own root, so it animates with them. The video sits over the
 // image (DOM order), so a template carrying both reads as one bed.
+// `data-anim="bed"` lets an overlay that animates parts (not its root) fade it.
 export function TitleBackground({ background }: { background?: OverlayBackground }) {
   if (!background?.video && !background?.image) return null
   return (
@@ -14,7 +15,8 @@ export function TitleBackground({ background }: { background?: OverlayBackground
         <img className={styles.image}
           src={background.image}
           alt=""
-          aria-hidden="true" />
+          aria-hidden="true"
+          data-anim="bed" />
       ) : null}
       {background.video ? (
         <video className={styles.video}
@@ -23,7 +25,8 @@ export function TitleBackground({ background }: { background?: OverlayBackground
           muted
           loop
           playsInline
-          aria-hidden="true" />
+          aria-hidden="true"
+          data-anim="bed" />
       ) : null}
     </>
   )

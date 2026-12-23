@@ -38,7 +38,8 @@ export default function OpeningTimer({ data }: { data: { widget: Data; command?:
         <img className={styles.still}
           src={still.url}
           alt=""
-          aria-hidden="true" />
+          aria-hidden="true"
+          data-anim="bed" />
       )}
       {!own && bed && (
         // muted is what makes autoplay legal; loop keeps the bed running for as
@@ -49,7 +50,8 @@ export default function OpeningTimer({ data }: { data: { widget: Data; command?:
           muted
           loop
           playsInline
-          aria-hidden="true" />
+          aria-hidden="true"
+          data-anim="bed" />
       )}
       {/* data-anim marks the animation targets: animationIn/Out receive only
           the root, and these survive class-name refactors. */}
