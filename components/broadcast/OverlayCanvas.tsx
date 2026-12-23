@@ -157,7 +157,9 @@ function OverlayHost({
   )
 }
 
-export function OverlayCanvas({ overlays }: { overlays: OverlayPayload[] }) {
+// `cut`: the change happens under a full-canvas stinger (play_mixer), so
+// departing overlays are dropped at once instead of animating out.
+export function OverlayCanvas({ overlays, cut = false }: { overlays: OverlayPayload[]; cut?: boolean }) {
   const [leaving, setLeaving] = useState<OverlayPayload[]>([])
   // The incoming array is rebuilt on every render (it is sorted/filtered
   // upstream), so track the SET of ids rather than array identity.
@@ -170,7 +172,7 @@ export function OverlayCanvas({ overlays }: { overlays: OverlayPayload[] }) {
     const liveIds = new Set(overlays.map((o) => o.id))
     const departed = seen.list.filter((o) => !liveIds.has(o.id))
     setSeen({ key, list: overlays })
-    setLeaving((prev) => [...prev.filter((o) => !liveIds.has(o.id)), ...departed])
+    setLeaving((prev) => (cut ? [] : [...prev.filter((o) => !liveIds.has(o.id)), ...departed]))
   }
 
   const onExited = useCallback((id: number) => {

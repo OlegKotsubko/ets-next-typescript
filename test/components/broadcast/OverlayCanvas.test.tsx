@@ -127,6 +127,15 @@ describe('OverlayCanvas exit animations', () => {
     expect(inTimelines[0].revert).toHaveBeenCalled()
   })
 
+  it('with cut, a departing overlay is dropped at once — no exit animation', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    rerender(<OverlayCanvas overlays={[text(2, 'World')]}
+      cut />)
+    expect(screen.queryByText('Hello')).toBeNull()
+    expect(animationOut).not.toHaveBeenCalled()
+    expect(screen.getByText('World')).toBeInTheDocument()
+  })
+
   it('drops an unknown model without blocking the rest of the set', () => {
     render(<OverlayCanvas overlays={[
       { ...text(1, 'Hello'), model: 'unknown-model' },

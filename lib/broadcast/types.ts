@@ -34,3 +34,6 @@ export type BroadcastEvent =
   // The controller's global stinger: play `mixer` over the canvas and swap to
   // the set that follows at its midpoint. Transient — never in the snapshot.
   | { type: 'play_mixer'; data: { mixer: string } }
+
+// One `play_mixer` cue as the renderer sees it; `seq` tells repeated cues apart.
+export type StingerCue = { src: string; seq: number }

@@ -1,10 +1,15 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { applyEvent, filterByDisplay, sortByLayer } from './liveReducer'
-import type { BroadcastEvent, Channel, OverlayPayload } from './types'
+import type { BroadcastEvent, Channel, OverlayPayload, StingerCue } from './types'
 
-export function useBroadcastChannel(uuid: string, channel: Channel, filter: string | null): OverlayPayload[] {
+export function useBroadcastChannel(
+  uuid: string,
+  channel: Channel,
+  filter: string | null,
+): { overlays: OverlayPayload[]; stinger: StingerCue | null } {
   const [set, setSet] = useState<OverlayPayload[]>([])
+  const [stinger, setStinger] = useState<StingerCue | null>(null)
   const ref = useRef<OverlayPayload[]>([])
 
   useEffect(() => {
@@ -22,8 +27,14 @@ export function useBroadcastChannel(uuid: string, channel: Channel, filter: stri
     // Thread-widget actions (timer start/stop/reset): stamped onto the overlay's
     // data as `command`, which the overlay component reacts to.
     sse.addEventListener('event', (ev) => apply({ type: 'event', data: JSON.parse((ev as MessageEvent).data) }))
+    // The controller's global stinger: each cue is new (seq), even for the same
+    // video, so StingerCanvas replays it. It arrives just before the set it covers.
+    sse.addEventListener('play_mixer', (ev) => {
+      const { mixer } = JSON.parse((ev as MessageEvent).data) as { mixer: string }
+      setStinger((prev) => ({ src: mixer, seq: (prev?.seq ?? 0) + 1 }))
+    })
     return () => sse.close()
   }, [uuid, channel])
 
-  return sortByLayer(filterByDisplay(set, filter))
+  return { overlays: sortByLayer(filterByDisplay(set, filter)), stinger }
 }
