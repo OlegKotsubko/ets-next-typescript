@@ -15,6 +15,13 @@ export type RundownOverlay = {
   isFullscreen: boolean
   hasNextButton: boolean
   order: number
+  inMixer: string | null
+  outMixer: string | null
+  innerMixer: string | null
+  inTransitionCutPoint: number | null
+  outTransitionCutPoint: number | null
+  backgroundVideo: string | null
+  backgroundImage: string | null
   data: { widget: Record<string, unknown> }
 }
 

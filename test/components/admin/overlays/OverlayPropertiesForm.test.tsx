@@ -8,6 +8,7 @@ const overlay: RundownOverlay = {
   id: 5, rundownId: 2, projectId: 3, model: 'general-text', category: 'general',
   template: 'Text', widgetName: 'Lower Third', layer: 4, color: 2, displayFilter: '',
   previewImg: null, isFullscreen: false, hasNextButton: false, order: 0,
+  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null,
   data: { widget: { text: 'hi' } },
 }
 

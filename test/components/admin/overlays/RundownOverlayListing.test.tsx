@@ -7,7 +7,8 @@ function ov(id: number, color: number, name: string): RundownOverlay {
   return {
     id, rundownId: 2, projectId: 3, model: 'general-text', category: 'general',
     template: 'Text', widgetName: name, layer: 1, color, displayFilter: null,
-    previewImg: null, isFullscreen: false, hasNextButton: false, order: id, data: { widget: {} },
+    previewImg: null, isFullscreen: false, hasNextButton: false, order: id,
+  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null, data: { widget: {} },
   }
 }
 const overlays = [ov(1, 2, 'Alpha'), ov(2, 5, 'Beta'), ov(3, 2, 'Gamma')]

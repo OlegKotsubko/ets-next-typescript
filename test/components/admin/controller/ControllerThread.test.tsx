@@ -21,7 +21,8 @@ function ov(id: number, model: string, name: string, extra: Partial<RundownOverl
   return {
     id, rundownId: 2, projectId: 3, model, category: 'general',
     template: 'X', widgetName: name, layer: 1, color: 1, displayFilter: null,
-    previewImg: null, isFullscreen: false, hasNextButton: false, order: id, data: { widget: {} },
+    previewImg: null, isFullscreen: false, hasNextButton: false, order: id,
+  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null, data: { widget: {} },
     ...extra,
   }
 }

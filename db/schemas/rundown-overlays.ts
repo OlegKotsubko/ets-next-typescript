@@ -10,12 +10,24 @@ export const createRundownOverlaySchema = z.object({
 })
 export type CreateRundownOverlayInput = z.infer<typeof createRundownOverlaySchema>
 
+// More-settings fields: the form sends '' for "none", which clears the column.
+const emptyToNull = (v: unknown) => (v === '' ? null : v)
+const mediaUrl = z.preprocess(emptyToNull, z.string().min(1).nullable()).optional()
+const cutPoint = z.preprocess(emptyToNull, z.coerce.number().min(0).nullable()).optional() // ms
+
 export const updateRundownOverlaySchema = z.object({
   widgetName: z.string().min(1).optional(),
   layer: z.coerce.number().int().min(1).max(7).optional(),
   color: z.coerce.number().int().min(1).max(7).optional(),
   displayFilter: z.string().nullish(),
   isFullscreen: z.boolean().optional(),
+  inMixer: mediaUrl,
+  outMixer: mediaUrl,
+  innerMixer: mediaUrl,
+  inTransitionCutPoint: cutPoint,
+  outTransitionCutPoint: cutPoint,
+  backgroundVideo: mediaUrl,
+  backgroundImage: mediaUrl,
   // Validated against the overlay's model.ts in the route.
   widget: z.record(z.string(), z.unknown()).optional(),
 })

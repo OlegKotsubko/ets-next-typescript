@@ -28,6 +28,7 @@ const overlay: RundownOverlay = {
   id: 5, rundownId: 1, projectId: 1, model: 'general-opening-timer', category: 'general',
   template: 'OpeningTimer', widgetName: 'Opening Timer', layer: 1, color: 1, displayFilter: null,
   previewImg: null, isFullscreen: false, hasNextButton: false, order: 1,
+  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null,
   data: { widget: { hours: 0, minutes: 5, seconds: 0, label: 'STARTS IN' } },
 }
 const card = (
