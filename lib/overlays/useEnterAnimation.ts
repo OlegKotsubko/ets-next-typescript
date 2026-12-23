@@ -1,5 +1,6 @@
 'use client'
 import { useLayoutEffect, type RefObject } from 'react'
+import { gsap } from 'gsap'
 import { getOverlayRender } from './render'
 
 // The one way to play an overlay's enter animation. Both callers — the
@@ -9,11 +10,17 @@ import { getOverlayRender } from './render'
 //   * useLayoutEffect, never useEffect. An effect runs AFTER paint, so the
 //     browser shows one frame of the element at its natural opacity before GSAP
 //     hides it: a visible blink on every mount.
-//   * revert() on cleanup. Enter animations are gsap.from(), which records the
-//     element's CURRENT values as its destination — so a replay while the first
-//     timeline is still running would animate 0 -> 0 and flicker. React also
-//     double-invokes layout effects under StrictMode in dev, which makes every
-//     mount a replay.
+//   * A clean slate before every entrance. Enter animations are gsap.from(),
+//     which records the element's CURRENT values as its destination: an
+//     entrance that starts while anything left the overlay half-faded (an
+//     interrupted enter or exit, a StrictMode replay) would "finish" at that
+//     half-faded value and stay there. So the overlay's own tweens are killed
+//     and their inline styles cleared first — from() then always measures the
+//     real resting values. (Overlays style through SCSS only, never inline.)
+//   * kill() — not revert() — on cleanup. A hide mid-entrance stops the
+//     entrance where it is and the exit carries on from there, instead of the
+//     overlay snapping to fully visible first. The clean slate above makes
+//     that safe for a quick re-take.
 //
 // It animates the container's FIRST CHILD: the overlay's own root, not the
 // wrapper the caller renders around it.
@@ -27,10 +34,19 @@ export function useEnterAnimation(
     const el = containerRef.current?.firstElementChild as HTMLElement | null
     const render = getOverlayRender(model)
     if (!el || !render) return undefined
+    resetAnimatedState(el)
     const timeline = render.animationIn(el)
-    return () => {
-      if (timeline.revert) timeline.revert()
-      else if (timeline.kill) timeline.kill()
-    }
+    return () => { timeline.kill?.() }
   }, [containerRef, model, skip, replayKey])
+}
+
+/**
+ * Kills every tween on an overlay (its root and its `data-anim` parts) and
+ * clears the inline styles GSAP left behind, returning it to its SCSS resting
+ * state.
+ */
+export function resetAnimatedState(root: HTMLElement) {
+  const targets = [root, ...Array.from(root.querySelectorAll<HTMLElement>('[data-anim]'))]
+  gsap.killTweensOf(targets)
+  gsap.set(targets, { clearProps: 'all' })
 }

@@ -116,15 +116,15 @@ describe('OverlayCanvas exit animations', () => {
     expect(animationIn).toHaveBeenCalledTimes(2)
   })
 
-  it('reverts the enter timeline when the effect re-runs, so a replayed from() is not stacked', () => {
+  it('kills the enter timeline when the effect re-runs, so a replayed from() is not stacked', () => {
     // React double-invokes layout effects under StrictMode in dev. A from()
-    // tween records the element's CURRENT values as its destination, so without
-    // a revert the second run would animate 0 -> 0 and flicker.
+    // tween records the element's CURRENT values as its destination; the first
+    // run is killed and the second starts from a clean slate (interrupt.test).
     render(<StrictMode>
       <OverlayCanvas overlays={[text(1, 'Hello')]} />
     </StrictMode>)
     expect(animationIn).toHaveBeenCalledTimes(2)
-    expect(inTimelines[0].revert).toHaveBeenCalled()
+    expect(inTimelines[0].kill).toHaveBeenCalled()
   })
 
   it('with cut, a departing overlay is dropped at once — no exit animation', () => {

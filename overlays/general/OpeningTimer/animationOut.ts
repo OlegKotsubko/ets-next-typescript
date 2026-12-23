@@ -10,7 +10,7 @@ export default function animationOut(root: HTMLElement) {
   const tl = gsap.timeline()
     .to(time, { x: -100, opacity: 0, duration: 0.3, ease: 'power2.in' })
     .to(label, { x: -100, opacity: 0, duration: 0.3, ease: 'power2.in' })
-  // The bed fades out across the whole exit, ending with the label.
-  if (beds.length) tl.to(beds, { opacity: 0, duration: 0.6, ease: 'power1.in' }, 0)
+  // Mirror of the entrance: the bed goes last, once the text has left.
+  if (beds.length) tl.to(beds, { opacity: 0, duration: 0.3, ease: 'power1.in' })
   return tl
 }

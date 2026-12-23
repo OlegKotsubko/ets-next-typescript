@@ -42,20 +42,27 @@ describe('OpeningTimer animations', () => {
     type Tl = { getChildren: () => { targets: () => Element[]; startTime: () => number }[]; duration: () => number }
     const bedTween = (tl: Tl) => tl.getChildren().find((c) => c.targets().every((t) => t.getAttribute('data-anim') === 'bed'))
 
-    it('fades the bed in alongside the content, from the start', () => {
+    const textStart = (tl: Tl) => Math.min(...tl.getChildren()
+      .filter((c) => c.targets().every((t) => t.getAttribute('data-anim') !== 'bed'))
+      .map((c) => c.startTime()))
+
+    it('shows the bed first, then plays the text', () => {
       const { r, root } = mountTimer({ video: '/m/bed.webm', image: '/m/bg.png' })
       const tl = r.animationIn(root) as unknown as Tl
       const bed = bedTween(tl)
       expect(bed?.targets()).toHaveLength(2)
       expect(bed?.startTime()).toBe(0)
-      expect(tl.duration()).toBeCloseTo(0.6, 5)
+      expect(textStart(tl)).toBeCloseTo(0.3, 5)
+      expect(tl.duration()).toBeCloseTo(0.9, 5)
     })
 
-    it('fades the bed out with the content', () => {
+    it('exits the text first, then fades the bed', () => {
       const { r, root } = mountTimer({ video: '/m/bed.webm', image: null })
       const tl = r.animationOut(root) as unknown as Tl
-      expect(bedTween(tl)?.targets()).toHaveLength(1)
-      expect(tl.duration()).toBeCloseTo(0.6, 5)
+      const bed = bedTween(tl)
+      expect(bed?.targets()).toHaveLength(1)
+      expect(bed?.startTime()).toBeCloseTo(0.6, 5)
+      expect(tl.duration()).toBeCloseTo(0.9, 5)
     })
 
     it('adds no bed tween when there is no bed', () => {

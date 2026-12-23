@@ -102,10 +102,9 @@ function OverlayHost({
     const fallback = setTimeout(finish, EXIT_TIMEOUT_MS)
     return () => {
       clearTimeout(fallback)
-      // revert() restores the pre-exit visual state, so an overlay re-taken
-      // mid-exit doesn't replay its enter animation from a half-faded snapshot.
-      if (timeline.revert) timeline.revert()
-      else if (timeline.kill) timeline.kill()
+      // A re-take mid-exit stops the exit here; the entrance that follows
+      // starts from a clean slate (useEnterAnimation), so nothing half-faded sticks.
+      timeline.kill?.()
     }
     // revealed is read once at the start of the exit on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
