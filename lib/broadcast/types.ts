@@ -5,6 +5,9 @@ export type Channel = 'preview' | 'air'
 // which keeps the component contract a single `data` prop.
 export type OverlayCommand = { action: string; at: number }
 
+// A template's background bed; overlays opt in via <TitleBackground>.
+export type OverlayBackground = { video: string | null; image: string | null }
+
 export type OverlayPayload = {
   id: number
   model: string
@@ -13,7 +16,12 @@ export type OverlayPayload = {
   layer: number
   displayFilter: string | null
   isFullscreen: boolean
-  data: { widget: Record<string, unknown>; command?: OverlayCommand }
+  // Stinger mixers, played by the renderer host around show/hide (cut points in ms).
+  inMixer?: string | null
+  outMixer?: string | null
+  inCutPoint?: number | null
+  outCutPoint?: number | null
+  data: { widget: Record<string, unknown>; command?: OverlayCommand; background?: OverlayBackground }
 }
 
 export type BroadcastEvent =
