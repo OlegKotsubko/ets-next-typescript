@@ -3,12 +3,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { noMedia } from '@/test/fixtures/rundownOverlay'
 
 const overlay: RundownOverlay = {
   id: 5, rundownId: 2, projectId: 3, model: 'general-text', category: 'general',
   template: 'Text', widgetName: 'Lower Third', layer: 4, color: 2, displayFilter: '',
   previewImg: null, isFullscreen: false, hasNextButton: false, order: 0,
-  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null,
+  ...noMedia,
   data: { widget: { text: 'hi' } },
 }
 

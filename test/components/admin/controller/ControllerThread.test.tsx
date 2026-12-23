@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ControllerThread } from '@/components/admin/controller/ControllerThread'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { noMedia } from '@/test/fixtures/rundownOverlay'
 
 // The mutations are one-line URL builders; what this block owns is WHICH
 // overlays land in which list and WHAT each press sends.
@@ -22,7 +23,7 @@ function ov(id: number, model: string, name: string, extra: Partial<RundownOverl
     id, rundownId: 2, projectId: 3, model, category: 'general',
     template: 'X', widgetName: name, layer: 1, color: 1, displayFilter: null,
     previewImg: null, isFullscreen: false, hasNextButton: false, order: id,
-  inMixer: null, outMixer: null, innerMixer: null, inTransitionCutPoint: null, outTransitionCutPoint: null, backgroundVideo: null, backgroundImage: null, data: { widget: {} },
+    ...noMedia, data: { widget: {} },
     ...extra,
   }
 }
