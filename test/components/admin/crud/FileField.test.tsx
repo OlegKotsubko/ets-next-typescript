@@ -74,11 +74,22 @@ describe('FileField', () => {
     expect(img).toHaveAttribute('src', '/media/1/existing.png')
   })
 
-  it('renders no thumbnail for a video value', () => {
+  it('shows a muted video thumbnail (no <img>) for a video value', () => {
     render(<FileField label="File"
       projectId="1"
-      value="/media/1/clip.mp4"
+      value="/media/1/clip.webm"
       onChange={vi.fn()} />)
     expect(document.querySelector('img')).toBeNull()
+    const video = document.querySelector('video') as HTMLVideoElement
+    expect(video.getAttribute('src')).toMatch(/^\/media\/1\/clip\.webm/)
+    expect(video.muted).toBe(true)
+  })
+
+  it('renders no thumbnail for a value that is neither image nor video', () => {
+    render(<FileField label="File"
+      projectId="1"
+      value="/media/1/notes.pdf"
+      onChange={vi.fn()} />)
+    expect(document.querySelector('img, video')).toBeNull()
   })
 })
