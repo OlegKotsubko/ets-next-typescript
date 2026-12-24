@@ -10,7 +10,7 @@ This is a **monolith consolidation** of three legacy projects into one Next.js +
 - **`ets-react-poc`** (React 18) — the **etalon**: authoritative for features, routes, and data shapes.
 - **`react-backoffice`** (React 16) — the CRUD admin for the shared weplay entity microservices, **absorbed into the monolith as local `project_id`-scoped tables**.
 
-The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, and the `/preview` + `/air` renderers. **Not built yet:** MIDI, Bluetooth, the guest-user flow, stinger mixers, match/participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
+The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, the `/preview` + `/air` renderers, stinger mixers (per-template in/out with cut points, and the controller's global stinger), and background beds. **Not built yet:** MIDI, Bluetooth, the guest-user flow, inner-mixer playback, match/participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
 
 ## What ETS is
 
