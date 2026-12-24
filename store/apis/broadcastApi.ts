@@ -6,19 +6,21 @@ export const broadcastApi = createApi({
   reducerPath: 'broadcastApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   endpoints: (b) => ({
-    preview: b.mutation<void, Ctx & { overlayId: number; widget?: Record<string, unknown> }>({
-      query: ({ projectId, rundownId, overlayId, widget }) => ({
-        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/preview`, method: 'POST', body: { overlayId, widget },
+    // `stinger`: the controller's global stinger URL when it is on; the server
+    // plays it only for fullscreen takes.
+    preview: b.mutation<void, Ctx & { overlayId: number; widget?: Record<string, unknown>; stinger?: string }>({
+      query: ({ projectId, rundownId, overlayId, widget, stinger }) => ({
+        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/preview`, method: 'POST', body: { overlayId, widget, stinger },
       }),
     }),
-    air: b.mutation<void, Ctx & { overlayId: number }>({
-      query: ({ projectId, rundownId, overlayId }) => ({
-        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/air`, method: 'POST', body: { overlayId },
+    air: b.mutation<void, Ctx & { overlayId: number; stinger?: string }>({
+      query: ({ projectId, rundownId, overlayId, stinger }) => ({
+        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/air`, method: 'POST', body: { overlayId, stinger },
       }),
     }),
-    airAll: b.mutation<void, Ctx>({
-      query: ({ projectId, rundownId }) => ({
-        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/air_all`, method: 'POST', body: {},
+    airAll: b.mutation<void, Ctx & { stinger?: string }>({
+      query: ({ projectId, rundownId, stinger }) => ({
+        url: `/projects/${projectId}/rundowns/${rundownId}/broadcast/air_all`, method: 'POST', body: { stinger },
       }),
     }),
     hide: b.mutation<void, Ctx & { overlayId: number; channel: 'preview' | 'air' }>({

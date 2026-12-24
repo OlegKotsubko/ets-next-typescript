@@ -2,12 +2,14 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { RundownOverlayListing, reorderIds } from '@/components/admin/overlays/RundownOverlayListing'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { noMedia } from '@/test/fixtures/rundownOverlay'
 
 function ov(id: number, color: number, name: string): RundownOverlay {
   return {
     id, rundownId: 2, projectId: 3, model: 'general-text', category: 'general',
     template: 'Text', widgetName: name, layer: 1, color, displayFilter: null,
-    previewImg: null, isFullscreen: false, hasNextButton: false, order: id, data: { widget: {} },
+    previewImg: null, isFullscreen: false, hasNextButton: false, order: id,
+    ...noMedia, data: { widget: {} },
   }
 }
 const overlays = [ov(1, 2, 'Alpha'), ov(2, 5, 'Beta'), ov(3, 2, 'Gamma')]

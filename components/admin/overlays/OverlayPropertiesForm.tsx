@@ -1,16 +1,13 @@
 'use client'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useState, type FormEvent } from 'react'
 import {
   Accordion, AccordionDetails, AccordionSummary, Box, Button, Dialog, DialogActions,
   DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Switch, TextField, Typography,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
-import { describeModel, getOverlayModel } from '@/lib/overlays/catalog'
-import { OverlayWidgetFields } from './OverlayWidgetFields'
 import { OverlayThumbnail } from './OverlayThumbnail'
+import { MediaSelect, type MediaOptions } from './MediaSelect'
 import { OVERLAY_COLOR_OPTIONS } from './overlayColors'
 
 const LAYERS = [1, 2, 3, 4, 5, 6, 7]
@@ -23,17 +20,23 @@ const sectionSx = {
   borderRadius: '4px',
 } as const
 
+type MediaKey = 'inMixer' | 'outMixer' | 'innerMixer' | 'backgroundVideo' | 'backgroundImage'
+type CutKey = 'inTransitionCutPoint' | 'outTransitionCutPoint'
+
+// Cut points are edited as text (so the field can be empty) and saved as ms.
+const cutToText = (v: number | null) => (v === null ? '' : String(v))
+const textToCut = (v: string) => (v.trim() === '' ? null : Number(v))
+
 // Port of etalon PropertyChoiceForm: name / layer / color beside the preview,
 // collapsible sections below, then Delete · Cancel · SAVE centered.
-// One SAVE persists both the settings and the widget fields; the widget
-// fields are validated against the overlay's model first, so an invalid field
-// blocks the save and is shown inline.
+// Like the etalon, the editor holds only the template's settings — the
+// widget fields (`data.widget`) are edited live from the controller card.
 export function OverlayPropertiesForm({
-  overlay, onSaveSettings, onSaveWidget, onDelete, onCancel,
+  overlay, media, onSave, onDelete, onCancel,
 }: {
   overlay: RundownOverlay
-  onSaveSettings: (patch: Partial<RundownOverlay>) => void
-  onSaveWidget: (widget: Record<string, unknown>) => void
+  media: MediaOptions
+  onSave: (patch: Partial<RundownOverlay>) => void
   onDelete: () => void
   onCancel: () => void
 }) {
@@ -42,21 +45,48 @@ export function OverlayPropertiesForm({
   const [color, setColor] = useState(overlay.color)
   const [displayFilter, setDisplayFilter] = useState(overlay.displayFilter ?? '')
   const [isFullscreen, setIsFullscreen] = useState(overlay.isFullscreen)
+  const [urls, setUrls] = useState<Record<MediaKey, string | null>>({
+    inMixer: overlay.inMixer,
+    outMixer: overlay.outMixer,
+    innerMixer: overlay.innerMixer,
+    backgroundVideo: overlay.backgroundVideo,
+    backgroundImage: overlay.backgroundImage,
+  })
+  const [cuts, setCuts] = useState<Record<CutKey, string>>({
+    inTransitionCutPoint: cutToText(overlay.inTransitionCutPoint),
+    outTransitionCutPoint: cutToText(overlay.outTransitionCutPoint),
+  })
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const zodModel = getOverlayModel(overlay.model)
-  const hasFields = describeModel(overlay.model).length > 0
-  const { control, handleSubmit } = useForm({
-    resolver: zodModel ? zodResolver(zodModel as never) : undefined,
-    defaultValues: overlay.data.widget,
-  })
-
-  const save = handleSubmit((widget) => {
-    onSaveSettings({
-      widgetName, layer, color, displayFilter, isFullscreen,
+  function save(e: FormEvent) {
+    e.preventDefault()
+    onSave({
+      widgetName,
+      layer,
+      color,
+      displayFilter,
+      isFullscreen,
+      ...urls,
+      inTransitionCutPoint: textToCut(cuts.inTransitionCutPoint),
+      outTransitionCutPoint: textToCut(cuts.outTransitionCutPoint),
     })
-    onSaveWidget(widget as Record<string, unknown>)
-  })
+  }
+
+  const mediaSelect = (key: MediaKey, label: string, options: MediaOptions[keyof MediaOptions], kind: 'video' | 'image' = 'video') => (
+    <MediaSelect label={label}
+      kind={kind}
+      value={urls[key]}
+      options={options}
+      onChange={(url) => setUrls((prev) => ({ ...prev, [key]: url }))} />
+  )
+  const cutField = (key: CutKey, label: string) => (
+    <TextField variant="filled"
+      type="number"
+      label={label}
+      value={cuts[key]}
+      slotProps={{ htmlInput: { min: 0, step: 1 } }}
+      onChange={(e) => setCuts((prev) => ({ ...prev, [key]: e.target.value }))} />
+  )
 
   return (
     <Box component="form"
@@ -106,21 +136,6 @@ export function OverlayPropertiesForm({
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, my: 3 }}>
-        {hasFields ? (
-          <Accordion defaultExpanded
-            disableGutters
-            sx={sectionSx}>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="h5">
-                Fields
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <OverlayWidgetFields model={overlay.model}
-                control={control} />
-            </AccordionDetails>
-          </Accordion>
-        ) : null}
         <Accordion disableGutters
           sx={sectionSx}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -128,26 +143,42 @@ export function OverlayPropertiesForm({
               More settings
             </Typography>
           </AccordionSummary>
+          {/* Etalon AdditionalSettings: stingers + cut points on the left,
+              background beds and routing on the right. */}
           <AccordionDetails sx={{
-            display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, alignItems: 'center',
+            display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, alignItems: 'start',
           }}>
-            <TextField select
-              variant="filled"
-              label="Display filter"
-              value={displayFilter}
-              onChange={(e) => setDisplayFilter(e.target.value)}>
-              {DISPLAY_FILTERS.map((v) => (
-                <MenuItem key={v || 'default'}
-                  value={v}>
-                  {v || 'default'}
-                </MenuItem>
-              ))}
-            </TextField>
-            <FormControlLabel label="Is fullscreen"
-              labelPlacement="start"
-              sx={{ justifySelf: 'start', ml: 0, gap: 1 }}
-              control={<Switch checked={isFullscreen}
-                onChange={(e) => setIsFullscreen(e.target.checked)} />} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 2 }}>
+                {cutField('inTransitionCutPoint', 'In Cut Point')}
+                {mediaSelect('inMixer', 'Mixer In', media.mixers)}
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 2 }}>
+                {cutField('outTransitionCutPoint', 'Out Cut Point')}
+                {mediaSelect('outMixer', 'Out Mixer', media.mixers)}
+              </Box>
+              {mediaSelect('innerMixer', 'Inner Mixer', media.mixers)}
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {mediaSelect('backgroundVideo', 'Background Video', media.backgroundVideos)}
+              {mediaSelect('backgroundImage', 'Background Image', media.backgroundImages, 'image')}
+              <TextField select
+                variant="filled"
+                label="Display filter"
+                value={displayFilter}
+                onChange={(e) => setDisplayFilter(e.target.value)}>
+                {DISPLAY_FILTERS.map((v) => (
+                  <MenuItem key={v || 'default'}
+                    value={v}>
+                    {v || 'default'}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <FormControlLabel label="Is fullscreen"
+                sx={{ ml: 0, gap: 1 }}
+                control={<Switch checked={isFullscreen}
+                  onChange={(e) => setIsFullscreen(e.target.checked)} />} />
+            </Box>
           </AccordionDetails>
         </Accordion>
       </Box>

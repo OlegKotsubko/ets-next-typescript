@@ -2,7 +2,7 @@
 
 `/preview/[rundownUuid]` and `/air/[rundownUuid]` are the **broadcast-output pages** — what OBS/vMix load as browser sources. They render a **transparent 1920×1080 canvas**, are **unauthenticated** (the rundown UUID is the token), and are driven entirely by **Server-Sent Events** — never a `data` prop, never Redux on the page.
 
-> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter/exit, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). **Deferred:** video **stinger mixers** / `play_mixer`, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
+> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter/exit, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). Per-template **in/out stinger mixers** with cut points and **background beds** are in (see [Stingers & mixers](#stingers--mixers)). The controller's global stinger (`play_mixer`) is in too. **Deferred:** inner-mixer playback, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
 
 ## Addressing: the rundown
 
@@ -48,11 +48,11 @@ Each overlay ships `animationIn.ts` / `animationOut.ts` — a function taking th
 Exits need the overlay to outlive its removal from the set. When an id disappears from the incoming set, the canvas keeps that overlay mounted, plays `animationOut`, and unmounts it on the timeline's `onComplete`. Two rules keep this safe on air:
 
 - **A stuck animation still clears.** If the timeline never completes, a `EXIT_TIMEOUT_MS` (2s) fallback removes the overlay anyway — the operator pressed hide, so it goes.
-- **Re-taking mid-exit is coherent.** The exit timeline is `revert()`ed and the enter animation replays, so the overlay doesn't resume from a half-faded snapshot.
+- **A take that lands mid-animation fades the title out in 0.3 s.** A hide while the entrance is still running kills it and fades the whole title out (`INTERRUPT_FADE_MS`, no `animationOut`, no out-stinger). A re-take while the exit is running kills the exit (and its out-stinger), fades the copy out the same way, then mounts a **fresh** copy under a new key that enters from scratch (its in-stinger, if any, plays again). An entrance therefore only ever runs on new DOM, never over a half-finished exit. A hide after the entrance has finished plays `animationOut` (+ out-stinger) as normal.
 
 `live_update` re-renders without re-entering: the enter effect keys on the overlay's model, not its data.
 
-> **Divergence from the etalon.** `ets-react-poc` passes animations a **ref array of inner nodes** (`({ elementsRef }) => timeline`) so a title can stagger its own pieces, and gates visibility on an `onShow` flag rather than mount/unmount — its `Animation` component plays the exit and then dispatches `clearStore`, i.e. the overlay removes *itself* from the store when its animation ends. The monolith keeps the simpler single-root contract and centralises the hold-until-complete in the canvas. Stinger mixers, which the etalon threads through the same timeline (content appears at the in-stinger's midpoint), remain deferred.
+> **Divergence from the etalon.** `ets-react-poc` passes animations a **ref array of inner nodes** (`({ elementsRef }) => timeline`) so a title can stagger its own pieces, and gates visibility on an `onShow` flag rather than mount/unmount — its `Animation` component plays the exit and then dispatches `clearStore`, i.e. the overlay removes *itself* from the store when its animation ends. The monolith keeps the simpler single-root contract and centralises the hold-until-complete in the canvas. In/out stinger mixers, which the etalon threads through the same timeline, are handled by the canvas host too (`OverlayHost`, below).
 
 ### Thread-widget actions (`event`)
 
@@ -70,10 +70,13 @@ Taking a **full-screen** overlay (`is_fullscreen`) first hides everything curren
 
 Overlays reveal through **GSAP** enter/exit timelines and optional video **stinger mixers**:
 
-- `in_mixer` / `out_mixer` — enter/exit stinger webms, timed so the overlay appears at the stinger's midpoint (the etalon's `VideoMixer` + `Animation` components).
-- `inner_mixer` — a looping bed behind the overlay content.
-- `play_mixer` event — a full-screen stinger played over the whole canvas between compositions.
-- `background_video` / `background_image` — per-overlay background bed (`TitleBackground`).
+- `in_mixer` / `out_mixer` + `in/out_transition_cut_point` (ms) — **built.** Set per template in the rundown editor's *More settings*; sent on the payload as `inMixer` / `outMixer` / `inCutPoint` / `outCutPoint`. `OverlayHost` (`components/broadcast/OverlayCanvas.tsx`) plays them full-canvas via `StingerVideo` (the etalon's `VideoMixer` + `Animation`):
+  - **show** — the content mounts at the cut point (`resolveCutPoint`: unset → the stinger's midpoint, capped at its length, `0` = at once), then its enter animation runs;
+  - **hide** — the exit animation and the out-stinger start together; the overlay goes transparent at the cut point and is removed on the video's `ended` (fallback: length + 0.5 s). Hidden before its reveal → removed at once.
+  - **Fails clear:** a stinger that errors or reports no metadata within 1 s is skipped — the overlay shows / leaves on the normal path.
+- `background_video` / `background_image` — **built.** Sent as `data.background = { video, image }`; overlays opt in with `<TitleBackground>` inside their own root (Intro; OpeningTimer prefers it over the tournament bed). Scoreboard is never fullscreen, so it has none.
+- `inner_mixer` — **stored only.** Not a looping bed: in the etalon it is a slide-transition stinger played on a `next` event (the content advances at its midpoint), used by slide overlays (Schedule). Playback arrives with those overlays.
+- `play_mixer` event — **built.** The controller's global *Stinger* (switch + mixer picker over the thread; remembered per rundown in the operator's browser, `components/admin/controller/StingerContext.tsx`) is sent as `stinger` with each stage (`preview`) and AIR (`air`, `air_all`) request. When the take includes a fullscreen template, the route publishes `play_mixer { mixer }` first and strips the templates' own `inMixer`/`outMixer`. The renderer (`StingerCanvas`) holds the current picture, plays the stinger full-canvas, cuts to the new set at its midpoint (departing overlays drop at once — no exit animation under the stinger) and removes the video on `ended` (fallback: length + 0.5 s). A stinger that fails to load cuts at once. `play_mixer` is transient: never in the snapshot.
 
 Theme colors/fonts come from the active tournament theme as CSS variables written to `:root` at runtime — see **Project media & prefetch** below for the mechanism ([projects-system.md](./projects-system.md#theming)).
 
@@ -87,7 +90,7 @@ A broadcast page knows only its **rundown uuid**; it has no project context and 
 
 **Public**, like the SSE stream beside it — an OBS browser source cannot carry a session cookie, so the unguessable uuid is the bearer token, granting exactly what `/air/[uuid]` already grants. Served `no-store`: an operator who adds an asset and refreshes the source must get the new manifest.
 
-`overlayMedia` is the distinct, non-null set of `in_mixer` / `out_mixer` / `inner_mixer` / `background_video` / `background_image` values on this rundown's overlay rows. Nothing renders them yet (the stinger pass is deferred, above) but they are files the show will pull, so they are warmed.
+`overlayMedia` is the distinct, non-null set of `in_mixer` / `out_mixer` / `inner_mixer` / `background_video` / `background_image` values on this rundown's overlay rows. They are the files the show pulls at take time, so they are warmed.
 
 **Scope.** Project `assets` + `videos` + the active theme's assets. **Not** player photos, team logos, or sponsor/talent images — those are per-entity and unbounded, and warming hundreds of player photos costs more than the stutter it prevents. Revisit when a match-payload pass makes it knowable which players a rundown will show.
 

@@ -6,7 +6,7 @@ import DevOverlaysPage from '@/app/(admin)/dev/overlays/page'
 // The harness is where an overlay's animation gets eyeballed, so it must play
 // them exactly the way the broadcast canvas does — that divergence is what made
 // it blink (useEffect ran after paint, and replays stacked from() tweens).
-const timelines: { revert: ReturnType<typeof vi.fn> }[] = []
+const timelines: { revert: ReturnType<typeof vi.fn>; kill: ReturnType<typeof vi.fn> }[] = []
 const targets: HTMLElement[] = []
 const animationIn = vi.fn((root: HTMLElement) => {
   targets.push(root)
@@ -34,12 +34,12 @@ describe('dev overlay harness', () => {
     expect(targets[0]).toBe(screen.getByTestId('overlay-root'))
   })
 
-  it('reverts the previous timeline when replayed, so from() is not stacked', async () => {
+  it('kills the previous timeline when replayed, so from() is not stacked', async () => {
     const user = userEvent.setup()
     render(<DevOverlaysPage />)
     const before = timelines.length
     await user.click(screen.getByRole('button', { name: /replay|play in/i }))
     expect(timelines.length).toBeGreaterThan(before)
-    expect(timelines[before - 1].revert).toHaveBeenCalled()
+    expect(timelines[before - 1].kill).toHaveBeenCalled()
   })
 })

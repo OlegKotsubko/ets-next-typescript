@@ -2,12 +2,14 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { OverlayCard } from '@/components/admin/overlays/OverlayCard'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { noMedia } from '@/test/fixtures/rundownOverlay'
 
 const overlay: RundownOverlay = {
   id: 5, rundownId: 2, projectId: 3, model: 'general-text', category: 'general',
   template: 'Text', widgetName: 'Lower Third', layer: 4, color: 2,
   displayFilter: '1', previewImg: null, isFullscreen: false, hasNextButton: false,
-  order: 0, data: { widget: { text: 'hi' } },
+  order: 0,
+  ...noMedia, data: { widget: { text: 'hi' } },
 }
 
 describe('OverlayCard', () => {

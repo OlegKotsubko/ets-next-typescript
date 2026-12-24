@@ -8,10 +8,18 @@ type Row = {
   layer: number
   displayFilter: string | null
   isFullscreen: boolean
+  inMixer: string | null
+  outMixer: string | null
+  inTransitionCutPoint: number | null
+  outTransitionCutPoint: number | null
+  backgroundVideo: string | null
+  backgroundImage: string | null
   data: { widget: Record<string, unknown> }
 }
 
+// innerMixer is not sent: it is stored only until slide transitions are built.
 export function toOverlayPayload(row: Row): OverlayPayload {
+  const hasBackground = Boolean(row.backgroundVideo || row.backgroundImage)
   return {
     id: row.id,
     model: row.model,
@@ -20,6 +28,13 @@ export function toOverlayPayload(row: Row): OverlayPayload {
     layer: row.layer,
     displayFilter: row.displayFilter,
     isFullscreen: row.isFullscreen,
-    data: { widget: row.data?.widget ?? {} },
+    inMixer: row.inMixer,
+    outMixer: row.outMixer,
+    inCutPoint: row.inTransitionCutPoint,
+    outCutPoint: row.outTransitionCutPoint,
+    data: {
+      widget: row.data?.widget ?? {},
+      ...(hasBackground ? { background: { video: row.backgroundVideo, image: row.backgroundImage } } : {}),
+    },
   }
 }
