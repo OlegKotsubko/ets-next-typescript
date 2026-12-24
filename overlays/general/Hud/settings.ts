@@ -1,9 +1,9 @@
 import type { OverlaySettings } from '@/lib/overlays/types'
 
 const settings: OverlaySettings = {
-  model: 'general-scoreboard',
+  model: 'general-hud',
   color: 3,
   isFullscreen: false,
-  widgetName: 'Scoreboard',
+  widgetName: 'Hud',
 }
 export default settings

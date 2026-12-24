@@ -32,7 +32,7 @@ Each field carries the widget-schema attributes the real system exposes at `GET 
 ```ts
 // the descriptor each field serializes to
 type FieldDescriptor = {
-  input_type: 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object';
+  input_type: 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object' | 'team';
   label: string;
   required: boolean;
   default?: unknown;
@@ -58,6 +58,12 @@ export const actions = ['next'] as const;
 
 export type Data = z.infer<typeof model>;
 ```
+
+**Team fields.** `team()` (`input_type: 'team'`) picks one of the tournament's teams (Data → Teams). The controller card renders it as a select fed by the teams list; the widget stores only the **team id**. On every take, `prepareTake` (`lib/broadcast/take.ts`) validates the widget against the model and resolves each team field to `{ id, name, logo }` (`lib/broadcast/teams.ts`; the logo is the team's `ets_logo`, else its `logo`), delivered as **`data.teams[<field name>]`**. A required team that is empty fails with *Choose a team*; an id that no longer belongs to the tournament fails with *Team not found — pick it again*. Either way the take is refused (400 `field_mapping`) and the card opens on the error, so the title never reaches the canvas. A renamed team shows its new name on the next take.
+
+**Hud** (`overlays/general/Hud/model.ts`, key `general-hud`; formerly the general Scoreboard, renamed by migration `0007`) is the first model built this way: `left_team` / `right_team` (required, not live-updatable) and `left_score` / `right_score` (whole numbers ≥ 0, default 0, live-updatable so the score changes while on air).
+
+**New overlays start from declared defaults.** Placing an overlay in a rundown stores `defaultWidget(model)` (every field's `default`), not `model.parse({})`: a model with required fields, like Hud's teams, is not valid until the operator fills it in on the controller.
 
 **Shared field/action contracts** live once in top-level `models/<Type>.ts` — e.g. `models/Timer.ts` exports `TimerFields` (`hours` 0–24 / `minutes` 0–59 / `seconds` 0–59 / `label`, all live-updatable) and `TimerActions = ['start','stop','reset']`; an overlay's `model.ts` composes them with `.omit()`/`.extend()` and re-exports `actions`. Declared actions become the controller's thread-widget buttons and the `/broadcast/event` allow-list — see [preview-air.md](./preview-air.md#thread-widget-actions-event).
 

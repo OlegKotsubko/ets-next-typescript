@@ -92,6 +92,17 @@ describe('OverlayCanvas exit animations', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument() // still mounted
   })
 
+  it('the exiting copy keeps the values of the last live update, not the original take', () => {
+    // Stage at 1, live-update the same overlay to 2, then hide: the score must
+    // not jump back to 1 while the title animates out.
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'score 1')]} />)
+    rerender(<OverlayCanvas overlays={[text(1, 'score 2')]} />)
+    expect(screen.getByText('score 2')).toBeInTheDocument()
+    rerender(<OverlayCanvas overlays={[]} />)
+    expect(screen.getByText('score 2')).toBeInTheDocument()
+    expect(screen.queryByText('score 1')).toBeNull()
+  })
+
   it('unmounts it once the exit timeline completes', () => {
     const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
     rerender(<OverlayCanvas overlays={[]} />)

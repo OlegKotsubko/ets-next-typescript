@@ -56,4 +56,69 @@ describe('preview/air publisher routes', () => {
     expect(dbMock.update).toHaveBeenCalled()
     expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ data: { widget: { text: 'Home' } } }))
   })
+
+  describe('a HUD (team fields)', () => {
+    const board = {
+      ...overlayRow, id: 12, model: 'general-hud', template: 'Hud',
+      data: { widget: { left_score: 0, right_score: 0 } },
+    }
+    // After the rundown + overlay lookups, resolveTeams reads teams then logos.
+    const teamRows = (found: unknown[], logos: unknown[] = []) => dbMock.select
+      .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(found) }) })
+      .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(logos) }) })
+
+    it('preview without both teams is refused with a field error and stages nothing', async () => {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
+      const widget = { left_team: 1, left_score: 2, right_score: 0 }
+      const res = await preview.POST(body({ overlayId: 12, widget }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error.field_mapping).toEqual([{ field: 'right_team', message: 'Choose a team' }])
+      expect(getSnapshot('rd-uuid', 'preview')).toEqual([])
+      expect(dbMock.update).not.toHaveBeenCalled()
+    })
+    it('preview of the stored widget (no edits sent) is refused too while the teams are empty', async () => {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
+      const res = await preview.POST(body({ overlayId: 12 }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(400)
+      expect(getSnapshot('rd-uuid', 'preview')).toEqual([])
+    })
+    it('preview with both teams stages their names and logos under data.teams', async () => {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
+      teamRows([{ id: 1, name: 'Alpha' }, { id: 2, name: 'Bravo' }], [{ teamId: 2, photoType: 'ets_logo', url: '/b.png' }])
+      const widget = { left_team: 1, right_team: 2, left_score: 2, right_score: 1 }
+      const res = await preview.POST(body({ overlayId: 12, widget }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(200)
+      const [staged] = getSnapshot('rd-uuid', 'preview')
+      expect(staged.data.widget).toEqual(widget)
+      expect(staged.data.teams).toEqual({
+        left_team: { id: 1, name: 'Alpha', logo: null },
+        right_team: { id: 2, name: 'Bravo', logo: '/b.png' },
+      })
+      // Only the ids are stored on the row — names are looked up on every take.
+      expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ data: { widget } }))
+    })
+    it('preview with a team that is not in this tournament is refused', async () => {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
+      teamRows([{ id: 1, name: 'Alpha' }])
+      const widget = { left_team: 1, right_team: 99, left_score: 0, right_score: 0 }
+      const res = await preview.POST(body({ overlayId: 12, widget }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error.field_mapping).toEqual([{ field: 'right_team', message: 'Team not found — pick it again' }])
+      expect(getSnapshot('rd-uuid', 'preview')).toEqual([])
+    })
+    it('air straight from the row is refused while the teams are empty', async () => {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
+      const res = await air.POST(body({ overlayId: 12 }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(400)
+      expect(getSnapshot('rd-uuid', 'air')).toEqual([])
+    })
+    it('air straight from the row resolves the stored teams', async () => {
+      const stored = { left_team: 1, right_team: 2, left_score: 0, right_score: 0 }
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, { ...board, data: { widget: stored } })
+      teamRows([{ id: 1, name: 'Alpha' }, { id: 2, name: 'Bravo' }])
+      const res = await air.POST(body({ overlayId: 12 }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(200)
+      expect(getSnapshot('rd-uuid', 'air')[0].data.teams?.right_team.name).toBe('Bravo')
+    })
+  })
 })

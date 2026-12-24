@@ -184,6 +184,7 @@ export function ControllerCard({
           sx={{ bgcolor: 'background.shark' }}>
           <Box sx={{ px: 1, pt: 1 }}>
             <OverlayWidgetFields model={overlay.model}
+              projectId={projectId}
               control={control}
               locked={isLive} />
           </Box>

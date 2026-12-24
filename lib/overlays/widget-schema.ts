@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-export type InputType = 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object'
+// `team` picks one of the tournament's teams (Data → Teams); it stores the team
+// id, and the take routes resolve it to the team's name and logo.
+export type InputType = 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object' | 'team'
 
 export type FieldDescriptor = {
   name: string
@@ -37,10 +39,11 @@ function withPresence(zod: z.ZodTypeAny, o: Common & { default?: unknown }): z.Z
 export function text(o: Common & { default?: string } = {}): FieldSpec {
   return { zod: withPresence(z.string(), o), descriptor: base('text', o, { default: o.default }) }
 }
-export function number(o: Common & { default?: number; min?: number; max?: number } = {}): FieldSpec {
+export function number(o: Common & { default?: number; min?: number; max?: number; int?: boolean } = {}): FieldSpec {
   // Bounds go on the coerced number, BEFORE withPresence wraps it in
   // .default()/.optional() — a wrapper has no .min()/.max().
   let zod = z.coerce.number()
+  if (o.int) zod = zod.int('Must be a whole number')
   if (o.min !== undefined) zod = zod.min(o.min)
   if (o.max !== undefined) zod = zod.max(o.max)
   return {
@@ -59,6 +62,14 @@ export function select(o: Common & { choices: [string, string][]; default?: stri
 export function selectMulti(o: Common & { choices: [string, string][]; default?: string[] }): FieldSpec {
   const values = o.choices.map((c) => c[0]) as [string, ...string[]]
   return { zod: withPresence(z.array(z.enum(values)), o), descriptor: base('selectmulti', o, { default: o.default, choices: o.choices }) }
+}
+export function team(o: Common = {}): FieldSpec {
+  // An empty picker sends '' or null; treat both as "nothing picked" so a
+  // required team fails with one clear message instead of a type error.
+  const id = z.number({ required_error: 'Choose a team', invalid_type_error: 'Choose a team' })
+    .int().positive('Choose a team')
+  const zod = z.preprocess((v) => (v === '' || v === null ? undefined : v), o.required ? id : id.optional())
+  return { zod, descriptor: base('team', o) }
 }
 export function listObject(o: Common & { fields: Record<string, FieldSpec>; default?: unknown[] }): FieldSpec {
   const shape = Object.fromEntries(Object.entries(o.fields).map(([k, v]) => [k, v.zod]))

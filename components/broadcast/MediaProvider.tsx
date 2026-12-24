@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { useProjectMedia } from '@/lib/broadcast/useProjectMedia'
 import { themeCssVars } from '@/lib/media/cssVars'
-import type { ManifestAsset, ManifestVideo, MediaManifest } from '@/lib/media/manifest'
+import type { ManifestAsset, MediaManifest } from '@/lib/media/manifest'
 
 const MediaContext = createContext<MediaManifest | null>(null)
 
@@ -48,22 +48,5 @@ export function useProjectAsset(name: string): ManifestAsset | undefined {
   return useMemo(
     () => manifest?.assets.find((a) => a.name.trim().toLowerCase() === wanted),
     [manifest, wanted],
-  )
-}
-
-/** The project's assets of one kind (`decor` | `background`), in insertion order. */
-export function useProjectAssets(assetType: ManifestAsset['assetType']): ManifestAsset[] {
-  const manifest = useProjectManifest()
-  return useMemo(
-    () => manifest?.assets.filter((a) => a.assetType === assetType) ?? [],
-    [manifest, assetType],
-  )
-}
-
-export function useProjectVideos(videoType: ManifestVideo['videoType']): ManifestVideo[] {
-  const manifest = useProjectManifest()
-  return useMemo(
-    () => manifest?.videos.filter((v) => v.videoType === videoType) ?? [],
-    [manifest, videoType],
   )
 }

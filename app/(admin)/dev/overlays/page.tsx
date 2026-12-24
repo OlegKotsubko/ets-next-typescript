@@ -1,15 +1,16 @@
 'use client'
 import { useRef, useState } from 'react'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
-import { listOverlays, listCategories, getOverlayModel } from '@/lib/overlays/catalog'
+import { listOverlays, listCategories, defaultWidget } from '@/lib/overlays/catalog'
 import { getOverlayRender } from '@/lib/overlays/render'
 import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 
 // Dev-only harness to eyeball overlays with sample data + GSAP. The real
 // /preview·/air SSE pages arrive with the broadcast pass.
-const sampleMatch = {
-  participant_left: { name: 'Team Alpha', score: 1 },
-  participant_right: { name: 'Team Omega', score: 2 },
+// What the take routes resolve a HUD's team fields to (data.teams).
+const sampleTeams = {
+  left_team: { id: 1, name: 'Team Alpha', logo: null },
+  right_team: { id: 2, name: 'Team Omega', logo: null },
 }
 
 // Placeholder theme variables (the active tournament theme supplies these on air).
@@ -28,7 +29,7 @@ export default function DevOverlaysPage() {
   const stageRef = useRef<HTMLDivElement>(null)
 
   const render = getOverlayRender(model)
-  const widget = (model ? getOverlayModel(model)?.parse({}) : {}) as Record<string, unknown>
+  const widget = model ? defaultWidget(model) : {}
 
   // Replay on nonce. Shared with the broadcast canvas so the harness shows what
   // actually airs — animating here by hand is what made this page blink.
@@ -92,7 +93,7 @@ export default function DevOverlaysPage() {
         >
           <div ref={stageRef}
             key={`${model}-${nonce}`}>
-            {render ? <render.Component data={{ widget, match: sampleMatch }} /> : null}
+            {render ? <render.Component data={{ widget, teams: sampleTeams }} /> : null}
           </div>
         </div>
       </Box>

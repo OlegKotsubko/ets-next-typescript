@@ -26,81 +26,18 @@ const bgAsset = (url: string) => ({
   id: 1, name: 'bg', url, assetType: 'background', mimeType: 'image/png', sizeBytes: 10,
 })
 
-describe('OpeningTimer background bed', () => {
+describe('OpeningTimer background and logo', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('a template background overrides the tournament bed', async () => {
-    mockManifest([{ id: 1, name: 'bed', url: '/media/1/tournament-bed.mp4', videoType: 'background' }])
+  it('renders the template background through TitleBackground', () => {
     const r = getOverlayRender('general-opening-timer')!
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <r.Component data={{ widget, background: { video: '/m/own.webm', image: null } }} />
-    </MediaProvider>)
-    await waitFor(() => expect(container.querySelector('video')).not.toBeNull())
-    // Give the manifest a chance to land; the tournament bed must still not appear.
-    await new Promise((res) => { setTimeout(res, 20) })
-    const srcs = Array.from(container.querySelectorAll('video')).map((v) => v.getAttribute('src'))
-    expect(srcs).toEqual(['/m/own.webm'])
-  })
-
-  it('renders no video at all when the project has no background loop', () => {
-    mockManifest([])
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <Timer />
-    </MediaProvider>)
-    // A missing bed must be an absent element, never a <video> with no src.
-    expect(container.querySelector('video')).toBeNull()
+    const { container } = mount(<r.Component data={{ widget, background: { video: '/m/own.webm', image: '/m/own.png' } }} />)
+    expect(container.querySelector('video')).toHaveAttribute('src', '/m/own.webm')
+    expect(container.querySelector('img')).toHaveAttribute('src', '/m/own.png')
     expect(screen.getByText('STARTS IN')).toBeInTheDocument()
   })
 
-  it('renders the project background loop behind the clock', async () => {
-    mockManifest([{ id: 1, name: 'bed', url: '/media/1/player-score-bed.mp4', videoType: 'background' }])
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <Timer />
-    </MediaProvider>)
-    await waitFor(() => expect(container.querySelector('video')).not.toBeNull())
-    const video = container.querySelector('video')!
-    expect(video).toHaveAttribute('src', '/media/1/player-score-bed.mp4')
-    // muted is what makes autoplay legal in a browser source; loop keeps the
-    // bed alive for as long as the operator holds the timer up.
-    expect(video).toHaveAttribute('loop')
-    expect((video as HTMLVideoElement).muted).toBe(true)
-  })
-
-  it('ignores mixer videos — only the background loop becomes a bed', async () => {
-    mockManifest([{ id: 2, name: 'stinger', url: '/media/1/s.mp4', videoType: 'mixer' }])
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <Timer />
-    </MediaProvider>)
-    await new Promise((r) => setTimeout(r, 0))
-    expect(container.querySelector('video')).toBeNull()
-  })
-
-  it('renders standalone, outside any MediaProvider', () => {
-    // The /dev/overlays harness mounts overlays bare; it must not throw.
-    const { container } = mount(<Timer />)
-    expect(screen.getByText('STARTS IN')).toBeInTheDocument()
-    expect(container.querySelector('video')).toBeNull()
-  })
-
-  it('renders an uploaded background image as a still bed', async () => {
-    mockManifest([], [bgAsset('/media/1/uploaded-bg.png')])
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <Timer />
-    </MediaProvider>)
-    await waitFor(() => expect(container.querySelector('img')).not.toBeNull())
-    expect(container.querySelector('img')).toHaveAttribute('src', '/media/1/uploaded-bg.png')
-  })
-
-  it('ignores decor assets — only background ones become a bed', async () => {
-    mockManifest([], [{ ...bgAsset('/media/1/decor.png'), assetType: 'decor' }])
-    const { container } = mount(<MediaProvider rundownUuid="rd">
-      <Timer />
-    </MediaProvider>)
-    await new Promise((r) => setTimeout(r, 0))
-    expect(container.querySelector('img')).toBeNull()
-  })
-
-  it('layers a video bed over a still when the project has both', async () => {
+  it('the tournament background media is never a bed — only the template background is', async () => {
     mockManifest(
       [{ id: 1, name: 'bed', url: '/media/1/bed.mp4', videoType: 'background' }],
       [bgAsset('/media/1/still.png')],
@@ -108,9 +45,17 @@ describe('OpeningTimer background bed', () => {
     const { container } = mount(<MediaProvider rundownUuid="rd">
       <Timer />
     </MediaProvider>)
-    await waitFor(() => expect(container.querySelector('video')).not.toBeNull())
-    expect(container.querySelector('img')).toHaveAttribute('src', '/media/1/still.png')
-    expect(container.querySelector('video')).toHaveAttribute('src', '/media/1/bed.mp4')
+    // Give the manifest a chance to land.
+    await new Promise((res) => { setTimeout(res, 20) })
+    expect(container.querySelector('video')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('renders standalone, outside any MediaProvider', () => {
+    // The /dev/overlays harness mounts overlays bare; it must not throw.
+    const { container } = mount(<Timer />)
+    expect(screen.getByText('STARTS IN')).toBeInTheDocument()
+    expect(container.querySelector('video')).toBeNull()
   })
 
   it('fills the logo slot from the asset named "logo", whatever its type', async () => {

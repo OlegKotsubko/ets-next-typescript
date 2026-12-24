@@ -2,7 +2,7 @@ import { asc, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundownOverlays } from '@/db/schema'
 import { createRundownOverlaySchema } from '@/db/schemas/rundown-overlays'
-import { getCatalogEntry, getOverlayModel } from '@/lib/overlays/catalog'
+import { defaultWidget, getCatalogEntry } from '@/lib/overlays/catalog'
 import { requireSession } from '@/lib/crud/requireSession'
 
 // [id] = rundownId. Overlay config is derived from the registry (category/
@@ -29,7 +29,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const rundownId = Number(id)
   const existing = await db.select({ id: rundownOverlays.id }).from(rundownOverlays)
     .where(eq(rundownOverlays.rundownId, rundownId))
-  const widget = getOverlayModel(entry.model)!.parse({}) as Record<string, unknown>
+  // Declared defaults, not model.parse({}): a HUD's required teams are
+  // empty until the operator picks them on the controller.
+  const widget = defaultWidget(entry.model)
 
   const [row] = await db.insert(rundownOverlays).values({
     rundownId,

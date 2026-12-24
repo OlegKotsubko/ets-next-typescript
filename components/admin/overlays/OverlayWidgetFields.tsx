@@ -4,6 +4,8 @@ import {
   Autocomplete, Box, Checkbox, Chip, FormControlLabel, MenuItem, TextField,
 } from '@mui/material'
 import { describeModel } from '@/lib/overlays/catalog'
+import { useListTeamsQuery } from '@/store/apis/teamsApi'
+import type { Team } from '@/lib/entities/teams'
 import type { FieldDescriptor } from '@/lib/overlays/widget-schema'
 
 const TIMER_FIELDS = ['hours', 'minutes', 'seconds']
@@ -34,9 +36,11 @@ function spanOf(f: FieldDescriptor): number {
 // directly — so staging always uses what the operator just typed.
 // `locked` (the overlay is live) disables every field that cannot live-update.
 export function OverlayWidgetFields({
-  model, control, locked = false,
+  model, projectId, control, locked = false,
 }: {
   model: string
+  /** The tournament whose teams a `team` field picks from. */
+  projectId: string
   // Third generic (transformed values) is `unknown` when a zod resolver is set.
   control: Control<Record<string, unknown>, unknown, unknown>
   locked?: boolean
@@ -47,7 +51,7 @@ export function OverlayWidgetFields({
       display: 'grid',
       gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
       columnGap: 1,
-      rowGap: 0.5,
+      rowGap: 1,
       width: '100%',
     }}>
       {fields.map((f) => {
@@ -58,8 +62,9 @@ export function OverlayWidgetFields({
             <Controller name={f.name}
               control={control}
               render={({ field, fieldState }) => {
-                // Reserve the error line (etalon InputError) so rows don't jump.
-                const helperText = fieldState.error?.message ?? ' '
+                // The error line appears only with an error, keeping the rows
+                // tight; a failed stage opens the fields, so the shift is expected.
+                const helperText = fieldState.error?.message
                 if (f.input_type === 'checkbox') {
                   return (
                     <FormControlLabel label={f.label}
@@ -88,6 +93,16 @@ export function OverlayWidgetFields({
                         </MenuItem>
                       ))}
                     </TextField>
+                  )
+                }
+                if (f.input_type === 'team') {
+                  return (
+                    <TeamSelect projectId={projectId}
+                      label={f.label}
+                      disabled={disabled}
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={fieldState.error?.message} />
                   )
                 }
                 if (f.input_type === 'selectmulti') {
@@ -158,5 +173,41 @@ export function OverlayWidgetFields({
         )
       })}
     </Box>
+  )
+}
+
+// A `team` field: one of the tournament's teams (Data → Teams), stored by id.
+function TeamSelect({
+  projectId, label, disabled, value, onChange, error,
+}: {
+  projectId: string
+  label: string
+  disabled: boolean
+  value: unknown
+  onChange: (id: number) => void
+  error?: string
+}) {
+  const { data: teams = [] } = useListTeamsQuery(projectId) as { data?: Team[] }
+  // Show the stored id only once it is a known team, so MUI never warns about
+  // an out-of-range value while the list loads (or after a team is deleted).
+  const known = teams.some((t) => t.id === value)
+  return (
+    <TextField select
+      fullWidth
+      variant="filled"
+      size="small"
+      label={label}
+      disabled={disabled}
+      value={known ? value : ''}
+      onChange={(e) => onChange(Number(e.target.value))}
+      error={!!error}
+      helperText={error ?? (teams.length ? undefined : 'No teams yet — add them in Data → Teams')}>
+      {teams.map((t) => (
+        <MenuItem key={t.id}
+          value={t.id}>
+          {t.name}
+        </MenuItem>
+      ))}
+    </TextField>
   )
 }

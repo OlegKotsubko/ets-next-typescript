@@ -29,10 +29,10 @@ function ov(id: number, model: string, name: string, extra: Partial<RundownOverl
   }
 }
 const timer = ov(1, 'general-opening-timer', 'Opening Timer')
-const scoreboard = ov(2, 'general-scoreboard', 'Scoreboard', { layer: 4, displayFilter: '2' })
+const hud = ov(2, 'general-hud', 'Hud', { layer: 4, displayFilter: '2' })
 
 function renderThread(over: Partial<Parameters<typeof ControllerThread>[0]> = {}) {
-  return render(<ControllerThread overlays={[timer, scoreboard]}
+  return render(<ControllerThread overlays={[timer, hud]}
     projectId="3"
     rundownId="4"
     previewIds={new Set<number>()}
@@ -49,8 +49,8 @@ describe('ControllerThread', () => {
   it('lists staged overlays under preview and on-air ones under air', () => {
     renderThread({ previewIds: new Set([1]), airIds: new Set([2]) })
     expect(previewList().getByText('Opening Timer')).toBeInTheDocument()
-    expect(previewList().queryByText('Scoreboard')).toBeNull()
-    expect(airList().getByText('Scoreboard')).toBeInTheDocument()
+    expect(previewList().queryByText('Hud')).toBeNull()
+    expect(airList().getByText('Hud')).toBeInTheDocument()
   })
 
   it('shows layer and display filter on the widget', () => {
@@ -69,7 +69,7 @@ describe('ControllerThread', () => {
   it('air × hides from air and preview', async () => {
     const user = userEvent.setup()
     renderThread({ airIds: new Set([2]) })
-    await user.click(screen.getByRole('button', { name: 'Hide Scoreboard from air' }))
+    await user.click(screen.getByRole('button', { name: 'Hide Hud from air' }))
     expect(hide.mock.calls.map(([a]) => a.channel)).toEqual(['air', 'preview'])
   })
 
@@ -113,7 +113,7 @@ describe('ControllerThread', () => {
     beforeEach(() => { localStorage.clear() })
     const mixers = [{ name: 'Whoosh', url: '/m/whoosh.webm' }]
     const renderWithStinger = () => render(<StingerProvider rundownId="4">
-      <ControllerThread overlays={[timer, scoreboard]}
+      <ControllerThread overlays={[timer, hud]}
         projectId="3"
         rundownId="4"
         previewIds={new Set<number>()}

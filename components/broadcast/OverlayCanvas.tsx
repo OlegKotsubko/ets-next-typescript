@@ -201,6 +201,11 @@ export function OverlayCanvas({ overlays, cut = false }: { overlays: OverlayPayl
         return next
       })
     }
+  } else if (seen.list.some((o, i) => o !== overlays[i])) {
+    // Same ids, new payloads (a live_update: a score typed while on screen).
+    // Remember them, so a later hide animates out what is on screen now
+    // rather than the values of the original take.
+    setSeen({ key, list: overlays })
   }
 
   const onExited = useCallback((id: number) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { defineWidget, text, number, select, checkbox } from '@/lib/overlays/widget-schema'
+import { defineWidget, text, number, select, checkbox, team } from '@/lib/overlays/widget-schema'
 
 describe('widget-schema DSL', () => {
   const { model, fields } = defineWidget({
@@ -52,5 +52,27 @@ describe('number bounds', () => {
   it('carries min/max on the descriptor (the admin input clamps with them)', () => {
     expect(byName.hours).toMatchObject({ input_type: 'number', min: 0, max: 24 })
     expect(byName.minutes).toMatchObject({ min: 0, max: 59 })
+  })
+})
+
+describe('team()', () => {
+  const { model, fields } = defineWidget({ left_team: team({ required: true }), right_team: team() })
+
+  it('describes a team picker with no static choices', () => {
+    expect(fields[0]).toMatchObject({ name: 'left_team', input_type: 'team', label: 'Left team', required: true })
+    expect(fields[0].choices).toBeUndefined()
+  })
+  it('stores a team id', () => {
+    expect(model.parse({ left_team: 7 })).toEqual({ left_team: 7 })
+  })
+  it('a required team with nothing picked fails with "Choose a team"', () => {
+    for (const left_team of [undefined, '', null]) {
+      const r = model.safeParse({ left_team })
+      expect(r.success).toBe(false)
+      expect(r.error?.issues[0].message).toBe('Choose a team')
+    }
+  })
+  it('an optional team may be left empty', () => {
+    expect(model.safeParse({ left_team: 1 }).success).toBe(true)
   })
 })
