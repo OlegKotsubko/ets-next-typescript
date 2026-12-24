@@ -12,7 +12,8 @@ The core is everything described in the rest of the docs:
 - **Controller.** Preview → air switching with a layered composition, per-overlay hide / hide-air, live-update (only `can_live_update` fields), thread-widget actions, and the full-screen-clears-air rule. The thread's **global stinger** (a switch and a mixer picker) is the operator's choice per rundown, kept in this browser. It is sent with stage and **AIR**, and plays over the whole canvas on fullscreen takes. See [rundowns.md](./rundowns.md#the-controller-live).
 - **Broadcast.** Output addressed by the **rundown's `uuid`** (there is no display entity); `/preview/[rundownUuid]` and `/air/[rundownUuid]` render a set of overlays on a transparent 1920×1080 canvas with GSAP animations, driven by SSE; `display_filter` + `?filter=N` routes one rundown to many browser sources. Built:
   - **Per-template stingers.** In/out stinger mixers with cut points: the content mounts at the in cut point, and fades out at the out cut point. A stinger that fails to load never holds the picture back.
-  - **Background beds.** An overlay opts in with `<TitleBackground>`: Intro and OpeningTimer do; Scoreboard is never fullscreen, so it has none.
+  - **Hud model** (formerly Scoreboard). Left/right team pickers (from Data → Teams, resolved to name + logo on each take) and manual left/right scores that update live. A Hud without both teams is refused on preview/air.
+  - **Background beds.** An overlay opts in with `<TitleBackground>`: Intro and OpeningTimer do; Hud is never fullscreen, so it has none.
   - **The controller's global stinger** (`play_mixer`). It covers the whole canvas and cuts to the new set at its midpoint.
   - **Interrupted takes.** A take that lands mid-animation kills that animation and fades the title out in 0.3 s. A hide during the entrance skips `animationOut` and the out-stinger. A re-take during the exit then mounts a fresh copy, which enters again.
 

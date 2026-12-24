@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
-import { MediaProvider, useProjectAsset, useProjectVideos } from '@/components/broadcast/MediaProvider'
+import { MediaProvider, useProjectAsset } from '@/components/broadcast/MediaProvider'
 
 const manifest = {
   projectId: 3,
@@ -24,9 +24,8 @@ function mockFetch(impl: () => Promise<unknown>) {
 
 function Probe() {
   const asset = useProjectAsset('Ring Decor')
-  const mixers = useProjectVideos('mixer')
   return <div data-testid="probe">
-    {`${asset?.url ?? 'none'}|${mixers.map((v) => v.name).join(',')}`}
+    {asset?.url ?? 'none'}
   </div>
 }
 
@@ -86,16 +85,16 @@ x
     expect(root().style.getPropertyValue('--color-primary')).toBe('')
   })
 
-  it('exposes assets by name and videos by type to overlays', async () => {
+  it('exposes assets by name to overlays', async () => {
     mockFetch(async () => manifest)
     render(<MediaProvider rundownUuid="rd">
       <Probe />
     </MediaProvider>)
-    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('/media/3/ring.png|stinger'))
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('/media/3/ring.png'))
   })
 
   it('gives overlays empty media rather than throwing when used with no provider', () => {
     render(<Probe />)
-    expect(screen.getByTestId('probe')).toHaveTextContent('none|')
+    expect(screen.getByTestId('probe')).toHaveTextContent('none')
   })
 })

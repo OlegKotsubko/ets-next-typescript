@@ -1,17 +1,20 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { getOverlayRender } from '@/lib/overlays/render'
-import { getOverlayModel } from '@/lib/overlays/catalog'
+import { defaultWidget } from '@/lib/overlays/catalog'
 
-const MODELS = ['general-text', 'general-scoreboard', 'general-opening-timer', 'general-intro']
-const sampleMatch = { participant_left: { name: 'Team A', score: 1 }, participant_right: { name: 'Team B', score: 2 } }
+const MODELS = ['general-text', 'general-hud', 'general-opening-timer', 'general-intro']
+const sampleTeams = {
+  left_team: { id: 1, name: 'Team A', logo: '/a.png' },
+  right_team: { id: 2, name: 'Team B', logo: null },
+}
 
 describe('overlay render', () => {
   for (const model of MODELS) {
     it(`${model} mounts with default widget + sample data`, () => {
       const r = getOverlayRender(model)!
-      const widget = getOverlayModel(model)!.parse({}) as Record<string, unknown>
-      const { container } = render(<r.Component data={{ widget, match: sampleMatch }} />)
+      const widget = defaultWidget(model)
+      const { container } = render(<r.Component data={{ widget, teams: sampleTeams }} />)
       expect(container.firstChild).toBeTruthy()
     })
   }
@@ -22,13 +25,19 @@ describe('overlay render', () => {
     expect(screen.getByText('Hello world')).toBeInTheDocument()
   })
 
-  it('scoreboard renders participant names from match data', () => {
-    const r = getOverlayRender('general-scoreboard')!
-    const widget = getOverlayModel('general-scoreboard')!.parse({}) as Record<string, unknown>
-    render(<r.Component data={{ widget, match: sampleMatch }} />)
+  it('HUD renders the resolved team names and the widget scores', () => {
+    const r = getOverlayRender('general-hud')!
+    const widget = { left_team: 1, right_team: 2, left_score: 1, right_score: 2 }
+    render(<r.Component data={{ widget, teams: sampleTeams }} />)
     expect(screen.getByText('Team A')).toBeInTheDocument()
     expect(screen.getByText('Team B')).toBeInTheDocument()
     expect(screen.getByText('1 : 2')).toBeInTheDocument()
+  })
+
+  it('HUD shows a team logo only when the team has one', () => {
+    const r = getOverlayRender('general-hud')!
+    render(<r.Component data={{ widget: { left_score: 0, right_score: 0 }, teams: sampleTeams }} />)
+    expect(screen.getAllByRole('img').map((i) => i.getAttribute('src'))).toEqual(['/a.png'])
   })
 
   it('opening timer renders the authored hours/minutes/seconds', () => {

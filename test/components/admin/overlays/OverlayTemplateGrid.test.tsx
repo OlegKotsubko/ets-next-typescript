@@ -9,7 +9,7 @@ const entries = [
     color: 1, isFullscreen: false, zodModel: {} as never, fields: [], actions: [],
   },
   {
-    model: 'general-scoreboard', category: 'general', template: 'Scoreboard', widgetName: 'Scoreboard',
+    model: 'general-hud', category: 'general', template: 'Hud', widgetName: 'Hud',
     color: 2, isFullscreen: false, zodModel: {} as never, fields: [], actions: [],
   },
 ] as CatalogEntry[]
@@ -19,7 +19,7 @@ describe('OverlayTemplateGrid', () => {
     const onPick = vi.fn()
     render(<OverlayTemplateGrid entries={entries}
       onPick={onPick} />)
-    expect(screen.getByText('Scoreboard')).toBeInTheDocument()
+    expect(screen.getByText('Hud')).toBeInTheDocument()
     screen.getByText('Text').click()
     expect(onPick).toHaveBeenCalledWith('general-text')
   })

@@ -38,6 +38,16 @@ describe('rundown_overlays routes', () => {
     }))
   })
 
+  it('POST places a HUD before its teams are picked (required fields start empty)', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([]) }) })
+    const values = vi.fn().mockReturnValue({ returning: () => Promise.resolve([{ id: 1 }]) })
+    dbMock.insert.mockReturnValue({ values })
+    const res = await overlays.POST(body({ model: 'general-hud' }), P({ projectId: '3', id: '2' }))
+    expect(res.status).toBe(201)
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ data: { widget: { left_score: 0, right_score: 0 } } }))
+  })
+
   it('PATCH rejects an invalid widget field', async () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ model: 'general-text' }]) }) })

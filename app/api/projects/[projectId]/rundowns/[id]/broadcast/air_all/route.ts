@@ -3,13 +3,16 @@ import { db } from '@/db'
 import { rundowns } from '@/db/schema'
 import { requireSession } from '@/lib/crud/requireSession'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
+import { upsertById } from '@/lib/broadcast/liveReducer'
 import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinger'
 
 export const runtime = 'nodejs'
 
-// Take the whole staged preview set to air at once (etalon: the AIR button).
-// Air becomes exactly the current preview composition, replacing whatever was
-// on air — which is the full-screen-clears-air rule applied to the whole set.
+// Take the whole staged preview set to air at once (the AIR button). The
+// full-screen-clears-air rule decides what stays: a staged set with a
+// fullscreen title replaces air; one without is added on top of what is
+// already on air (a title already there is updated, not doubled). The etalon
+// replaced air on every take; keeping air under non-fullscreen takes is ours.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
@@ -23,8 +26,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
   const staged = getSnapshot(rundown.uuid, 'preview')
   // etalon for_air_is_fullscreen: any fullscreen template in the take.
-  const stinger = staged.some((o) => o.isFullscreen) ? parsedStinger.stinger : undefined
+  const fullscreen = staged.some((o) => o.isFullscreen)
+  const stinger = fullscreen ? parsedStinger.stinger : undefined
   if (stinger) playStinger(rundown.uuid, 'air', stinger)
-  publish(rundown.uuid, 'air', { type: 'air', data: stinger ? staged.map(withoutMixers) : staged })
+  const taken = stinger ? staged.map(withoutMixers) : staged
+  const base = fullscreen ? [] : getSnapshot(rundown.uuid, 'air')
+  publish(rundown.uuid, 'air', { type: 'air', data: taken.reduce(upsertById, base) })
   return new Response(null, { status: 200 })
 }

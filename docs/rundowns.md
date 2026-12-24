@@ -43,7 +43,7 @@ The switcher is **preview → air**, a composition of many overlays (not one-at-
 | Action | Route (`…/rundowns/[id]/broadcast/…`) | Effect |
 |---|---|---|
 | **Stage** an overlay to preview | `POST /preview` `{ overlayId, widget? }` | Validates the submitted `widget` against the overlay model, **persists** it to `rundown_overlays.data.widget`, publishes `preview`. Field errors return as `field_mapping[]`. |
-| **AIR** (take the staged set) | `POST /air_all` | Publishes the whole current **preview** snapshot to `air` at once (replacing the prior air set). |
+| **AIR** (take the staged set) | `POST /air_all` | Publishes the whole current **preview** snapshot to `air` at once. A set with a fullscreen title replaces air; one without is added to what is on air ([the take rule](./preview-air.md#the-full-screen-clears-air-rule-the-take)). |
 | **Take** one overlay | `POST /air` `{ overlayId }` | Publishes `air` for a single overlay; a full-screen take first clears the air set. |
 | **Hide** | `POST /hide` `{ overlayId, channel }` | Publishes `hide` on the named channel. |
 | **Hide all** | `POST /hide_all` `{ channel }` | Clears a channel (the controller's master Hide fires this for both `air` and `preview`). |

@@ -14,9 +14,18 @@
 }
 
 .team {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   font-size: 44px;
   min-width: 320px;
-  text-align: center;
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
 }
 
 .score {

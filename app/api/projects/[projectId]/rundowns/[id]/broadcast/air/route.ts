@@ -4,7 +4,7 @@ import { rundowns, rundownOverlays } from '@/db/schema'
 import { requireSession } from '@/lib/crud/requireSession'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
-import { toOverlayPayload } from '@/lib/broadcast/payload'
+import { prepareTake } from '@/lib/broadcast/take'
 import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinger'
 
 export const runtime = 'nodejs'
@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
-  const { id } = await params
+  const { projectId, id } = await params
   const body = await req.json() as { overlayId: number; stinger?: unknown }
   const { overlayId } = body
   const parsedStinger = parseStinger(body.stinger)
@@ -23,7 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const [overlay] = await db.select().from(rundownOverlays).where(eq(rundownOverlays.id, Number(overlayId)))
   if (!overlay) return Response.json({ error: 'Overlay not found' }, { status: 404 })
 
-  const payload = toOverlayPayload(overlay)
+  const take = await prepareTake(Number(projectId), overlay)
+  if (!take.ok) return take.response
+  const { payload } = take
   // Full-screen take clears the current air set first (the take rule).
   const base = payload.isFullscreen ? [] : getSnapshot(rundown.uuid, 'air')
   const stinger = payload.isFullscreen ? parsedStinger.stinger : undefined

@@ -40,6 +40,14 @@ export function getOverlayModel(model: string): ZodTypeAny | undefined {
 export function describeModel(model: string): FieldDescriptor[] {
   return byModel.get(model)?.fields ?? []
 }
+// The widget a newly placed overlay starts with: every field's declared
+// default. Unlike model.parse({}), this works while required fields (a
+// HUD's teams) are still empty — those are filled on the controller.
+export function defaultWidget(model: string): Record<string, unknown> {
+  return Object.fromEntries(describeModel(model)
+    .filter((f) => f.default !== undefined)
+    .map((f) => [f.name, f.default]))
+}
 export function isDeclaredAction(model: string, action: string): boolean {
   return byModel.get(model)?.actions.includes(action) ?? false
 }

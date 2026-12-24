@@ -8,6 +8,9 @@ export type OverlayCommand = { action: string; at: number }
 // A template's background bed; overlays opt in via <TitleBackground>.
 export type OverlayBackground = { video: string | null; image: string | null }
 
+// A `team` widget field resolved server-side at take time (lib/broadcast/teams.ts).
+export type TeamInfo = { id: number; name: string; logo: string | null }
+
 export type OverlayPayload = {
   id: number
   model: string
@@ -21,7 +24,13 @@ export type OverlayPayload = {
   outMixer?: string | null
   inCutPoint?: number | null
   outCutPoint?: number | null
-  data: { widget: Record<string, unknown>; command?: OverlayCommand; background?: OverlayBackground }
+  data: {
+    widget: Record<string, unknown>
+    command?: OverlayCommand
+    background?: OverlayBackground
+    // Keyed by the widget field name (e.g. `left_team`).
+    teams?: Record<string, TeamInfo>
+  }
 }
 
 export type BroadcastEvent =

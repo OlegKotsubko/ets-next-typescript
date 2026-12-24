@@ -4,7 +4,7 @@ export default function animationIn(root: HTMLElement) {
   const label = root.querySelector('[data-anim="label"]')
   const time = root.querySelector('[data-anim="time"]')
 
-  // Background first: the bed (tournament or template) fades in, then the
+  // Background first: the template bed fades in, then the
   // label and the clock play over it.
   const beds = root.querySelectorAll('[data-anim="bed"]')
 

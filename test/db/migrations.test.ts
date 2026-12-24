@@ -32,6 +32,9 @@ describe('committed migrations (corrected baseline)', () => {
       expect(sql).toMatch(new RegExp(`drop table (if exists )?"${t}"`))
     }
   })
+  it('re-point placed Scoreboard overlays at the Hud key', () => {
+    expect(sql).toMatch(/update "rundown_overlays" set "model" = 'general-hud', "template" = 'hud' where "model" = 'general-scoreboard'/)
+  })
   it('does not seed a singleton project', () => {
     expect(sql).not.toContain('insert into "projects"')
   })
