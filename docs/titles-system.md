@@ -1,6 +1,6 @@
 # Titles / Overlays System
 
-An **overlay** (historically "title") is a React component that renders one broadcast graphic — a lower-third, scoreboard, player card, sponsor bug, timer, bracket. Overlays are **global**, organized by **pack (a top-level `overlays/` folder = `category`) / template (widget)** (see [projects-system.md](./projects-system.md#overlays-are-global-organized-by-pack--template)); the same component renders in the operator preview (`/preview`) and on air (`/air`). The etalon ships **277 overlays across 27 packs**.
+An **overlay** (historically "title") is a React component that renders one broadcast graphic — a lower-third, scoreboard, player card, sponsor bug, timer. Overlays are **global**, organized by **pack (a top-level `overlays/` folder = `category`) / template (widget)** (see [projects-system.md](./projects-system.md#overlays-are-global-organized-by-pack--template)); the same component renders in the operator preview (`/preview`) and on air (`/air`). The etalon ships **277 overlays across 27 packs**.
 
 > **Terminology.** "Overlay" and "title" are the same thing. Each overlay's registry key is its kebab-cased **`model`** string (e.g. `ggl-scoreboard`), stored on `rundown_overlays.model` and used to look the component up at render time.
 
@@ -68,13 +68,13 @@ export type Data = z.infer<typeof model>;
 import styles from './Scoreboard.module.scss';
 
 export default function Scoreboard({ data }: { data: ScoreboardData }) {
-  // data.widget = operator-edited fields; data.match / data.participants / data.sponsors = collected payload
+  // data.widget = operator-edited fields; data.participants / data.sponsors = collected payload
   return <div className={styles.root}>{data.widget.title_text}</div>;
 }
 ```
 
 An overlay:
-- Receives a single `data` prop = `{ widget, …collected }` (its edited fields plus the server-collected render context — match, participants, sponsors, tournament logo).
+- Receives a single `data` prop = `{ widget, …collected }` (its edited fields plus the server-collected render context — participants, sponsors, tournament logo).
 - Renders absolutely-positioned content onto a transparent 1920×1080 canvas.
 - Uses **only SCSS modules + CSS variables** — never raw hex, never MUI. Theme colors come from the active tournament theme at runtime ([projects-system.md](./projects-system.md#theming)).
 

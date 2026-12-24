@@ -9,8 +9,6 @@ import { talentsApi } from './apis/talentsApi'
 import { teamsApi } from './apis/teamsApi'
 import { sponsorsApi } from './apis/sponsorsApi'
 import { videosApi } from './apis/videosApi'
-import { bracketsApi } from './apis/bracketsApi'
-import { matchesApi } from './apis/matchesApi'
 import { projectsApi } from './apis/projectsApi'
 import { rundownsApi } from './apis/rundownsApi'
 import { themesApi } from './apis/themesApi'
@@ -26,8 +24,6 @@ const rootReducer = combineReducers({
   [teamsApi.reducerPath]: teamsApi.reducer,
   [sponsorsApi.reducerPath]: sponsorsApi.reducer,
   [videosApi.reducerPath]: videosApi.reducer,
-  [bracketsApi.reducerPath]: bracketsApi.reducer,
-  [matchesApi.reducerPath]: matchesApi.reducer,
   [projectsApi.reducerPath]: projectsApi.reducer,
   [rundownsApi.reducerPath]: rundownsApi.reducer,
   [themesApi.reducerPath]: themesApi.reducer,
@@ -42,8 +38,6 @@ const entityMiddleware = [
   teamsApi.middleware,
   sponsorsApi.middleware,
   videosApi.middleware,
-  bracketsApi.middleware,
-  matchesApi.middleware,
   projectsApi.middleware,
   rundownsApi.middleware,
   themesApi.middleware,

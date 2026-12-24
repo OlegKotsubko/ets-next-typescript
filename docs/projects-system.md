@@ -6,8 +6,8 @@
 
 A **project is a tournament** — a record from the weplay `tournament-management-service`, absorbed into the monolith as a `projects` row (see [database.md](./database.md#2-tournaments-a-project)). The operator:
 
-- **Browses** the tournament gallery at `/projects` (the etalon's project cards — status-colored rail, logo, id, title — plus **Add project**; no status filter), lands on the tournament's **workspace picker** at `/projects/[projectId]` (Data · Overlays · MIDI · Bluetooth tiles; the last two inert), and
-- **Enters** one to open its **Data / Overlays / MIDI / Bluetooth** workspace.
+- **Browses** the tournament gallery at `/projects` (the etalon's project cards — status-colored rail, logo, id, title — plus **Add project**; no status filter), lands on the tournament's **workspace picker** at `/projects/[projectId]` (Data · Overlays · MIDI tiles; MIDI inert), and
+- **Enters** one to open its **Data / Overlays / MIDI** workspace.
 
 A tournament carries `title`, a `status`, **`overlayPacks`** — a `text[]` of pack (folder) names — and an optional **`logoUrl`** (shown in the app header and the gallery; initials when unset). It is **authored in-app**: create from the gallery (`POST /api/projects`), and every field including the logo is editable on the Data overview (`/projects/[projectId]/data`, `PATCH`). The Data overview also carries a confirmed **Delete tournament** (`DELETE /api/projects/[id]`), which returns to the gallery. There are no favourites, no `project_mode`, `project_label`, hero image, discipline, or label tags — the `tags`/`project_tags` tables were removed.
 
@@ -49,7 +49,7 @@ Brand look comes from the tournament's **active theme** (from `tournament-themes
 ```scss
 // overlays/GGL/Scoreboard/Scoreboard.module.scss
 .score {
-  font-family: var(--font-display);
+  font-family: var(--font-display),serif;
   color: var(--color-primary);   /* from the active theme, written to :root at runtime */
 }
 ```
@@ -67,7 +67,7 @@ Per-tournament media — decor/background images, background loops, and stinger 
 | Overlay components (React + widget model + settings + GSAP + SCSS) | File-system (`overlays/<category>/<template>/`) | Code; built and bundled |
 | Fonts, static overlay assets | File-system (`public/`) | Static assets |
 | Tournament (title, status, `overlayPacks[]`) | Database (`projects`) | Authored in-app (CRUD) |
-| Players, teams, talents, sponsors, matches, themes, assets | Database, `project_id`-scoped | Absorbed entity services; edited in the Data section |
+| Players, teams, talents, sponsors, themes, assets | Database, `project_id`-scoped | Absorbed entity services; edited in the Data section |
 | Rundowns, overlays, and their per-instance data | Database | Edited in the Overlays editor; `data.widget` is JSONB. The rundown's public `uuid` is its broadcast address |
 | Live on-air / preview state | In-process bus (transient) | Broadcast is addressed by the rundown `uuid`; no display entity. On-air state is never persisted |
 

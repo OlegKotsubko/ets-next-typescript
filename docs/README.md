@@ -14,7 +14,7 @@ This folder is the single source of truth for ETS architecture, conventions, and
 
 - [auth.md](./auth.md) — email + password session cookie, login flow, protected routes (guest users: not built yet).
 - [database.md](./database.md) — Drizzle schema, tournaments, the `project_id` isolation pattern, rundown broadcast addressing (the rundown `uuid`), the rundown→overlay→data tree.
-- [data-entities.md](./data-entities.md) — CRUD entity reference (Players, Teams, Talents, Sponsors, Matches/Brackets, Themes, Assets, Videos).
+- [data-entities.md](./data-entities.md) — CRUD entity reference (Players, Teams, Talents, Sponsors, Themes, Assets, Videos).
 - [rundowns.md](./rundowns.md) — the **Overlays** section: rundown/overlay data model, the editor, and the live controller.
 - [preview-air.md](./preview-air.md) — the SSE contract for `/preview` and `/air` (addressed by the rundown's `uuid`); OBS/vMix browser-source setup.
 - [state-management.md](./state-management.md) — Redux Toolkit + RTK Query patterns.
@@ -22,4 +22,4 @@ This folder is the single source of truth for ETS architecture, conventions, and
 ## Operations
 
 - [deployment.md](./deployment.md) — a single always-on Node server on Hetzner behind Caddy; Neon (or self-hosted) Postgres; object-storage media; the single-instance SSE/bus model.
-- [roadmap.md](./roadmap.md) — MVP scope and Beta items (MIDI, Bluetooth).
+- [roadmap.md](./roadmap.md) — MVP scope and Beta items (MIDI), and what was dropped.

@@ -7,13 +7,12 @@ type Tile = { label: string; color: string; href?: string }
 
 // Port of etalon pages/navigation/Navigation.js — the workspace picker you land
 // on after entering a project. The monolith adds a Data tile (the etalon kept
-// entity data in a separate backoffice). MIDI and Bluetooth have no routes yet.
+// entity data in a separate backoffice). MIDI has no route yet.
 export function ProjectNavigation({ projectId }: { projectId: string }) {
   const tiles: Tile[] = [
     { label: 'Data', color: '#5566FA', href: `/projects/${projectId}/data` },
     { label: 'Overlays', color: '#55D2FA', href: `/projects/${projectId}/rundowns` },
     { label: 'MIDI', color: STATUS_COLOR.draft },
-    { label: 'Bluetooth', color: STATUS_COLOR.ongoing },
   ]
 
   return (

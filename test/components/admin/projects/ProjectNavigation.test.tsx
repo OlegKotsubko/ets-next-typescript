@@ -18,11 +18,11 @@ describe('ProjectCard', () => {
 })
 
 describe('project landing page', () => {
-  it('links Data to the data page and Overlays to the rundowns; MIDI / Bluetooth are inert', () => {
+  it('links Data to the data page and Overlays to the rundowns; MIDI is inert; no Bluetooth tile', () => {
     render(<ProjectNavigation projectId="7" />)
     expect(screen.getByRole('link', { name: 'Data' })).toHaveAttribute('href', '/projects/7/data')
     expect(screen.getByRole('link', { name: 'Overlays' })).toHaveAttribute('href', '/projects/7/rundowns')
     expect(screen.queryByRole('link', { name: /midi/i })).toBeNull()
-    expect(screen.queryByRole('link', { name: /bluetooth/i })).toBeNull()
+    expect(screen.queryByText(/bluetooth/i)).toBeNull()
   })
 })

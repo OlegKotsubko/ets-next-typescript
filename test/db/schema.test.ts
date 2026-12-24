@@ -5,9 +5,12 @@ describe('schema', () => {
   it('exposes the corrected tournament + entity tables', () => {
     for (const t of ['projects', 'players',
       'playerPhotos', 'teams', 'teamLogos', 'teamPlayers', 'talents', 'sponsors', 'videos',
-      'assets', 'themes', 'brackets', 'matches', 'seatings', 'rundowns']) {
+      'assets', 'themes', 'rundowns']) {
       expect(schema).toHaveProperty(t)
     }
+  })
+  it('drops matches, brackets and seatings', () => {
+    for (const t of ['brackets', 'matches', 'seatings']) expect(schema).not.toHaveProperty(t)
   })
   it('drops the tags/disciplines model', () => {
     expect(schema).not.toHaveProperty('tags')

@@ -1,9 +1,0 @@
-import { brackets } from '@/db/schema'
-import { createBracketSchema, updateBracketSchema } from '@/db/schemas/brackets'
-import { createCrudHandlers } from '@/lib/crud/createCrudHandlers'
-
-export const { GET, POST } = createCrudHandlers({
-  table: brackets,
-  createSchema: createBracketSchema,
-  updateSchema: updateBracketSchema,
-})

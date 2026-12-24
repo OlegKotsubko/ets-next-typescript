@@ -27,6 +27,11 @@ describe('committed migrations (corrected baseline)', () => {
     expect(sql).toMatch(/drop table (if exists )?"project_favourites"/)
     expect(sql).toMatch(/alter table "projects" add column "logo_url" text/)
   })
+  it('drop matches, brackets and seatings', () => {
+    for (const t of ['seatings', 'matches', 'brackets']) {
+      expect(sql).toMatch(new RegExp(`drop table (if exists )?"${t}"`))
+    }
+  })
   it('does not seed a singleton project', () => {
     expect(sql).not.toContain('insert into "projects"')
   })

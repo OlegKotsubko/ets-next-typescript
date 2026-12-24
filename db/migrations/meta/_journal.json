@@ -43,6 +43,13 @@
       "when": 1797860973914,
       "tag": "0005_majestic_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798122175765,
+      "tag": "0006_overjoyed_surge",
+      "breakpoints": true
     }
   ]
 }
