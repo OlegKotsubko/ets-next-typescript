@@ -29,9 +29,23 @@ type FakeTimeline = { eventCallback: (t: string, cb: () => void) => void; kill: 
 const completions = new Map<string, () => void>()
 const inTimelines: { revert: ReturnType<typeof vi.fn>; kill: ReturnType<typeof vi.fn> }[] = []
 const inTargets: HTMLElement[] = []
+// By default an entrance finishes the moment it starts, so a hide meets a
+// settled title; `holdEntrances()` keeps them running until finishEnter().
+let enterRunning = false
+const pendingEnters: (() => void)[] = []
+const holdEntrances = () => { enterRunning = true }
+const finishEnter = () => act(() => { pendingEnters.splice(0).forEach((cb) => cb()) })
 const animationIn = vi.fn((root: HTMLElement) => {
   inTargets.push(root)
-  const tl = { eventCallback: vi.fn(), revert: vi.fn(), kill: vi.fn() }
+  const tl = {
+    eventCallback: vi.fn((type: string, cb: () => void) => {
+      if (type !== 'onComplete') return
+      if (enterRunning) pendingEnters.push(cb)
+      else cb()
+    }),
+    revert: vi.fn(),
+    kill: vi.fn(),
+  }
   inTimelines.push(tl)
   return tl
 })
@@ -39,12 +53,17 @@ const animationOut = vi.fn((root: HTMLElement): FakeTimeline => ({
   eventCallback: (type, cb) => { if (type === 'onComplete') completions.set(root.textContent ?? '', cb) },
   kill: vi.fn(),
 }))
+// One stable component type, like the real registry — an inline one would be
+// a new type per render and remount the content every time.
+function TextStub({ data }: { data: { widget: Record<string, unknown> } }) {
+  return <div>
+    {String(data.widget.text)}
+  </div>
+}
 vi.mock('@/lib/overlays/render', () => ({
   getOverlayRender: (model: string) => (model === 'unknown-model' ? undefined : {
     model,
-    Component: ({ data }: { data: { widget: Record<string, unknown> } }) => <div>
-      {String(data.widget.text)}
-    </div>,
+    Component: TextStub,
     animationIn,
     animationOut,
   }),
@@ -52,7 +71,8 @@ vi.mock('@/lib/overlays/render', () => ({
 const finishExit = (label: string) => act(() => { completions.get(label)?.() })
 
 describe('OverlayCanvas exit animations', () => {
-  beforeEach(() => { vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0 })
+  beforeEach(() => { vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0
+    enterRunning = false; pendingEnters.length = 0 })
   afterEach(() => { vi.useRealTimers() })
 
   it('plays animationIn on the overlay own root, not the host wrapper', () => {
@@ -100,20 +120,120 @@ describe('OverlayCanvas exit animations', () => {
     expect(screen.getByText('Changed')).toBeInTheDocument()
   })
 
-  it('re-taking an overlay mid-exit shows the live copy, not a duplicate', () => {
+})
+
+// A take that lands while a title is still animating stops that animation
+// and fades the title out over 0.3 s (INTERRUPT_FADE_MS); a re-taken title
+// then mounts fresh and enters again.
+const wrapperOf = (el: HTMLElement) => el.parentElement as HTMLElement
+describe('OverlayCanvas interrupted animations', () => {
+  beforeEach(() => {
+    vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0
+    enterRunning = false; pendingEnters.length = 0
+    vi.useFakeTimers()
+  })
+  afterEach(() => { vi.useRealTimers() })
+  const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+  it('a hide while the entrance runs stops it and fades the title out in 0.3 s — no animationOut', () => {
+    holdEntrances()
     const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
     rerender(<OverlayCanvas overlays={[]} />)
-    rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
-    expect(screen.getAllByText('Hello')).toHaveLength(1)
+    expect(inTimelines[0].kill).toHaveBeenCalled()
+    expect(animationOut).not.toHaveBeenCalled()
+    const wrapper = wrapperOf(screen.getByText('Hello'))
+    expect(wrapper.style.opacity).toBe('0')
+    expect(wrapper.style.transition).toBe('opacity 300ms linear')
+    tick(299)
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+    tick(1)
+    expect(screen.queryByText('Hello')).toBeNull()
   })
 
-  it('replays the enter animation when an overlay is re-taken mid-exit', () => {
+  it('a hide after the entrance finished still plays animationOut', () => {
+    holdEntrances()
     const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    finishEnter()
+    rerender(<OverlayCanvas overlays={[]} />)
+    expect(animationOut).toHaveBeenCalledTimes(1)
+    expect(wrapperOf(screen.getByText('Hello')).style.opacity).toBe('')
+  })
+
+  it('a hide mid-entrance does not play the out-stinger', () => {
+    holdEntrances()
+    const { rerender } = render(<OverlayCanvas overlays={[{ ...text(1, 'Hello'), outMixer: '/m/out.webm' }]} />)
+    rerender(<OverlayCanvas overlays={[]} />)
+    expect(screen.queryAllByTestId('stinger')).toHaveLength(0)
+    tick(300)
+    expect(screen.queryByText('Hello')).toBeNull()
+  })
+
+  it('a re-take while the exit runs stops it, fades 0.3 s, then mounts fresh and enters again', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    const first = screen.getByText('Hello')
+    rerender(<OverlayCanvas overlays={[]} />)
+    const exit = animationOut.mock.results[0].value as FakeTimeline
+    rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    expect(exit.kill).toHaveBeenCalled()
+    // only the fading copy until the fade is over — never two at once
+    expect(screen.getAllByText('Hello')).toEqual([first])
+    expect(wrapperOf(first).style.opacity).toBe('0')
     expect(animationIn).toHaveBeenCalledTimes(1)
+    tick(300)
+    const second = screen.getByText('Hello')
+    expect(second).not.toBe(first)
+    expect(screen.getAllByText('Hello')).toHaveLength(1)
+    expect(animationIn).toHaveBeenCalledTimes(2)
+    expect(inTargets[1]).toBe(second)
+    expect(wrapperOf(second).style.opacity).toBe('')
+  })
+
+  it('the re-taken copy shows the latest data', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    rerender(<OverlayCanvas overlays={[]} />)
+    rerender(<OverlayCanvas overlays={[text(1, 'Edited')]} />)
+    tick(300)
+    expect(screen.getByText('Edited')).toBeInTheDocument()
+    expect(screen.queryByText('Hello')).toBeNull()
+  })
+
+  it('the fresh copy stays once the cut copy would have finished exiting', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
     rerender(<OverlayCanvas overlays={[]} />)
     rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
-    // otherwise it would sit at whatever opacity the exit had reached
-    expect(animationIn).toHaveBeenCalledTimes(2)
+    tick(300)
+    finishExit('Hello')
+    tick(5000)
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+  })
+
+  it('hidden again during the re-take fade: it just goes, nothing flashes in', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    rerender(<OverlayCanvas overlays={[]} />)
+    rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    rerender(<OverlayCanvas overlays={[]} />)
+    expect(screen.getAllByText('Hello')).toHaveLength(1)
+    tick(300)
+    expect(screen.queryByText('Hello')).toBeNull()
+    expect(animationIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('a hide-mid-entrance fade that is re-taken mounts fresh after the fade', () => {
+    holdEntrances()
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    const first = screen.getByText('Hello')
+    rerender(<OverlayCanvas overlays={[]} />)
+    tick(100)
+    rerender(<OverlayCanvas overlays={[text(1, 'Hello')]} />)
+    tick(200) // the fade keeps its original 300 ms; it is not restarted
+    expect(screen.getByText('Hello')).not.toBe(first)
+  })
+})
+
+describe('OverlayCanvas exit animations (cont.)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0
+    enterRunning = false; pendingEnters.length = 0
   })
 
   it('kills the enter timeline when the effect re-runs, so a replayed from() is not stacked', () => {
@@ -159,6 +279,7 @@ const host = (label: string) => screen.getByText(label).parentElement as HTMLEle
 describe('OverlayCanvas stingers', () => {
   beforeEach(() => {
     vi.clearAllMocks(); completions.clear(); inTimelines.length = 0; inTargets.length = 0
+    enterRunning = false; pendingEnters.length = 0
     vi.useFakeTimers()
   })
   afterEach(() => { vi.useRealTimers() })
@@ -285,24 +406,32 @@ describe('OverlayCanvas stingers', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
-  it('re-taken after its reveal, the in-stinger does not replay over the visible content', () => {
+  it('re-taken mid-exit, an overlay with an inMixer is a fresh take: after the fade its in-stinger plays again', () => {
     const { rerender } = render(<OverlayCanvas overlays={[withIn()]} />)
     loadMeta(stingers()[0], 2)
     tick(1000) // revealed, stinger still running
     rerender(<OverlayCanvas overlays={[]} />)
     rerender(<OverlayCanvas overlays={[withIn()]} />)
-    expect(stingers()).toHaveLength(0)
+    expect(stingers()).toHaveLength(0) // the old copy's in-stinger went with the hide
+    tick(300)
+    expect(screen.queryByText('Hello')).toBeNull()
+    expect(stingers()).toHaveLength(1)
+    loadMeta(stingers()[0], 2)
+    tick(1000)
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
-  it('re-taken mid-out-stinger: the stinger goes and the overlay is fully visible again', () => {
+  it('re-taken mid-out-stinger: the stinger is killed, and after the fade the overlay is back, fully visible', () => {
     const { rerender } = render(<OverlayCanvas overlays={[withOut({ outCutPoint: 100 })]} />)
     rerender(<OverlayCanvas overlays={[]} />)
     loadMeta(stingers()[0], 2)
     tick(150)
     expect(host('Hello').style.opacity).toBe('0')
+    const cutCopy = screen.getByText('Hello')
     rerender(<OverlayCanvas overlays={[withOut({ outCutPoint: 100 })]} />)
     expect(stingers()).toHaveLength(0)
+    tick(300)
+    expect(screen.getByText('Hello')).not.toBe(cutCopy)
     expect(host('Hello').style.opacity).toBe('')
     tick(5000)
     expect(screen.getByText('Hello')).toBeInTheDocument()

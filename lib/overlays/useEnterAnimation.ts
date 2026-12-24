@@ -1,5 +1,5 @@
 'use client'
-import { useLayoutEffect, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { gsap } from 'gsap'
 import { getOverlayRender } from './render'
 
@@ -23,12 +23,16 @@ import { getOverlayRender } from './render'
 //     that safe for a quick re-take.
 //
 // It animates the container's FIRST CHILD: the overlay's own root, not the
-// wrapper the caller renders around it.
+// wrapper the caller renders around it. `onComplete` fires when the entrance
+// has played to its end (not when it is killed), so the caller knows whether
+// a hide meets a settled title or one still entering.
 export function useEnterAnimation(
   containerRef: RefObject<HTMLElement | null>,
   model: string,
-  { skip = false, replayKey }: { skip?: boolean; replayKey?: unknown } = {},
+  { skip = false, replayKey, onComplete }: { skip?: boolean; replayKey?: unknown; onComplete?: () => void } = {},
 ) {
+  const onCompleteRef = useRef(onComplete)
+  useLayoutEffect(() => { onCompleteRef.current = onComplete })
   useLayoutEffect(() => {
     if (skip) return undefined
     const el = containerRef.current?.firstElementChild as HTMLElement | null
@@ -36,6 +40,7 @@ export function useEnterAnimation(
     if (!el || !render) return undefined
     resetAnimatedState(el)
     const timeline = render.animationIn(el)
+    timeline.eventCallback('onComplete', () => onCompleteRef.current?.())
     return () => { timeline.kill?.() }
   }, [containerRef, model, skip, replayKey])
 }

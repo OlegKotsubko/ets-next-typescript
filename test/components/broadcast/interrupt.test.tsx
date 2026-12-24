@@ -24,7 +24,10 @@ describe('interrupted entrances', () => {
     rerender(<OverlayCanvas overlays={[]} />)
     label(container).style.opacity = '0.4'
     rerender(<OverlayCanvas overlays={[timer]} />)
-    await wait(1500)
+    // The cut copy fades for 0.3 s, then a fresh copy mounts and enters. Two
+    // waits: act() holds back the fresh mount until its scope ends.
+    await wait(400)
+    await wait(1200)
     expect(opacity(label(container))).toBe(1)
   }, 10000)
 

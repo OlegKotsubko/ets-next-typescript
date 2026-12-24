@@ -98,8 +98,7 @@ export function ControllerCard({
         pl: 1.5,
         pr: 1,
         transition: 'background 0.3s ease-in-out',
-        bgcolor: open ? 'background.default' : 'background.shark',
-        '&:hover': { bgcolor: 'background.default' },
+        bgcolor: 'background.default',
       }}>
         <Box sx={{
           position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: overlayColor(overlay.color),

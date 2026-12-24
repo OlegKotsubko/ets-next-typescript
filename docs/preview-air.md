@@ -48,7 +48,7 @@ Each overlay ships `animationIn.ts` / `animationOut.ts` — a function taking th
 Exits need the overlay to outlive its removal from the set. When an id disappears from the incoming set, the canvas keeps that overlay mounted, plays `animationOut`, and unmounts it on the timeline's `onComplete`. Two rules keep this safe on air:
 
 - **A stuck animation still clears.** If the timeline never completes, a `EXIT_TIMEOUT_MS` (2s) fallback removes the overlay anyway — the operator pressed hide, so it goes.
-- **Re-taking mid-exit is coherent.** The exit timeline is `revert()`ed and the enter animation replays, so the overlay doesn't resume from a half-faded snapshot.
+- **A take that lands mid-animation fades the title out in 0.3 s.** A hide while the entrance is still running kills it and fades the whole title out (`INTERRUPT_FADE_MS`, no `animationOut`, no out-stinger). A re-take while the exit is running kills the exit (and its out-stinger), fades the copy out the same way, then mounts a **fresh** copy under a new key that enters from scratch (its in-stinger, if any, plays again). An entrance therefore only ever runs on new DOM, never over a half-finished exit. A hide after the entrance has finished plays `animationOut` (+ out-stinger) as normal.
 
 `live_update` re-renders without re-entering: the enter effect keys on the overlay's model, not its data.
 
