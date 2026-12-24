@@ -4,28 +4,23 @@ import { playersEntityDef } from '@/lib/entities/players'
 import { teamsEntityDef } from '@/lib/entities/teams'
 import { talentsEntityDef } from '@/lib/entities/talents'
 import { sponsorsEntityDef } from '@/lib/entities/sponsors'
-import { matchesEntityDef } from '@/lib/entities/matches'
-import { bracketsEntityDef } from '@/lib/entities/brackets'
 import { assetsEntityDef } from '@/lib/entities/assets'
 import { videosEntityDef } from '@/lib/entities/videos'
 import { playersApi } from '@/store/apis/playersApi'
 import { teamsApi } from '@/store/apis/teamsApi'
 import { talentsApi } from '@/store/apis/talentsApi'
 import { sponsorsApi } from '@/store/apis/sponsorsApi'
-import { matchesApi } from '@/store/apis/matchesApi'
-import { bracketsApi } from '@/store/apis/bracketsApi'
 import { assetsApi } from '@/store/apis/assetsApi'
 import { videosApi } from '@/store/apis/videosApi'
 
 // CrudPage resolves its hooks by name from the entity def; a wrong plural
-// ("Matchs") crashed the Matches page with "useListQuery is not a function".
+// (e.g. "Matchs" for an irregular plural) crashes the page with
+// "useListQuery is not a function".
 const PAIRS = [
   [playersEntityDef, playersApi],
   [teamsEntityDef, teamsApi],
   [talentsEntityDef, talentsApi],
   [sponsorsEntityDef, sponsorsApi],
-  [matchesEntityDef, matchesApi],
-  [bracketsEntityDef, bracketsApi],
   [assetsEntityDef, assetsApi],
   [videosEntityDef, videosApi],
 ] as const

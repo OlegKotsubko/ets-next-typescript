@@ -190,39 +190,6 @@ export const themes = pgTable('themes', {
   assetIds: jsonb('asset_ids').$type<number[]>().notNull().default([]),
 }, (t) => [index('themes_project_idx').on(t.projectId)])
 
-// --- Brackets / matches / seatings ------------------------------------------
-export const brackets = pgTable('brackets', {
-  id: serial('id').primaryKey(),
-  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  structure: jsonb('structure').$type<unknown>().notNull().default({}), // stored tree, not generated
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-}, (t) => [index('brackets_project_idx').on(t.projectId)])
-
-export const matches = pgTable('matches', {
-  id: serial('id').primaryKey(),
-  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  bracketId: integer('bracket_id').references(() => brackets.id, { onDelete: 'set null' }),
-  participantLeftId: integer('participant_left_id'), // team or player id, per tournament discipline
-  participantRightId: integer('participant_right_id'),
-  scoreLeft: integer('score_left').notNull().default(0),
-  scoreRight: integer('score_right').notNull().default(0),
-  status: text('status').notNull().default('scheduled'), // scheduled | active | finished
-  matchType: text('match_type').notNull().default('bo1'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-}, (t) => [index('matches_project_idx').on(t.projectId)])
-
-export const seatings = pgTable('seatings', {
-  matchId: integer('match_id').primaryKey().references(() => matches.id, { onDelete: 'cascade' }),
-  leftTeamId: integer('left_team_id'),
-  rightTeamId: integer('right_team_id'),
-  leftTeamPlayers: jsonb('left_team_players').$type<string[]>().notNull().default([]),
-  rightTeamPlayers: jsonb('right_team_players').$type<string[]>().notNull().default([]),
-  isActive: boolean('is_active').notNull().default(false),
-})
-
 // --- Rundowns (container; overlays/data land in a later broadcast pass) ------
 export const rundowns = pgTable('rundowns', {
   id: serial('id').primaryKey(),

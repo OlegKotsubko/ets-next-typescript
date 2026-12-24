@@ -10,11 +10,11 @@ This is a **monolith consolidation** of three legacy projects into one Next.js +
 - **`ets-react-poc`** (React 18) — the **etalon**: authoritative for features, routes, and data shapes.
 - **`react-backoffice`** (React 16) — the CRUD admin for the shared weplay entity microservices, **absorbed into the monolith as local `project_id`-scoped tables**.
 
-The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, the `/preview` + `/air` renderers, stinger mixers (per-template in/out with cut points, and the controller's global stinger), and background beds. **Not built yet:** MIDI, Bluetooth, the guest-user flow, inner-mixer playback, match/participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
+The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, the `/preview` + `/air` renderers, stinger mixers (per-template in/out with cut points, and the controller's global stinger), and background beds. **Not built yet:** MIDI, the guest-user flow, inner-mixer playback, participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). **Dropped on purpose:** matches, brackets, seatings and Bluetooth. `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
 
 ## What ETS is
 
-ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboards, player cards, sponsor bugs, timers, brackets) to OBS/vMix. An operator **enters a tournament**, builds a **rundown of overlays**, and drives them live; the rundown's `/preview/[rundownUuid]` and `/air/[rundownUuid]` page renders a transparent 1920×1080 canvas fed by Server-Sent Events.
+ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboards, player cards, sponsor bugs, timers) to OBS/vMix. An operator **enters a tournament**, builds a **rundown of overlays**, and drives them live; the rundown's `/preview/[rundownUuid]` and `/air/[rundownUuid]` page renders a transparent 1920×1080 canvas fed by Server-Sent Events.
 
 ## Commands
 
@@ -53,7 +53,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + pa
 ## Route map
 
 - `/login` (public) — email + password. (The etalon's guest-user flow — `is_guest && rundown` lands on that rundown's `/controller` — is not built yet.)
-- `/projects` (tournament gallery), `/projects/[projectId]` (workspace picker: Data · Overlays · MIDI · Bluetooth tiles), `/projects/[projectId]/{data,data/<section>,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI**, **Bluetooth** (the last two disabled — no routes yet).
+- `/projects` (tournament gallery), `/projects/[projectId]` (workspace picker: Data · Overlays · MIDI tiles), `/projects/[projectId]/{data,data/<section>,rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI** (disabled — no route yet).
 - `/preview/[rundownUuid]`, `/air/[rundownUuid]` (**public** — OBS/vMix browser sources; rundown UUIDs are unguessable share-link tokens; `?filter=N` routes by `display_filter`). Transparent canvas; SSE-driven set of overlays.
 - `/api/projects/[projectId]/...` (protected REST; broadcast publishers under `…/rundowns/[id]/broadcast/…`) · `GET /api/broadcast/[rundownUuid]/stream?channel=preview|air` (public SSE, **Node**).
 - **Route groups:** admin pages under `app/(admin)/` (MUI + Redux); `/preview`, `/air` under `app/(broadcast)/` with a transparent, MUI-free root layout (OBS needs a genuinely transparent canvas; `CssBaseline` would paint `<body>`).
@@ -74,8 +74,8 @@ The bus lives in process memory; it only works when publisher and subscriber sha
 
 ## Roadmap
 
-MIDI control surfaces, Bluetooth heart-rate, the WebSocket timer, MRI (Marvel Rivals) proxy streams, ATEM camera switching (seating) — all real in the etalon, staged for a later pass. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, roles, audit log, bracket auto-progression. See `docs/roadmap.md`.
+MIDI control surfaces, the WebSocket timer, MRI (Marvel Rivals) proxy streams — all real in the etalon, staged for a later pass. Dropped: matches/brackets/seatings, Bluetooth heart-rate, ATEM camera switching. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, roles, audit log. See `docs/roadmap.md`.
 
 ## Legacy provenance
 
-Rundowns/overlays/displays/SSE/MIDI ← `esports-titles-system-react` (Django). UI/routes/controller/renderer/data-shapes ← `ets-react-poc` (React, the etalon). Entity CRUD services (tournaments/players/teams/sponsors/brackets), now local tables ← `react-backoffice`.
+Rundowns/overlays/displays/SSE/MIDI ← `esports-titles-system-react` (Django). UI/routes/controller/renderer/data-shapes ← `ets-react-poc` (React, the etalon). Entity CRUD services (tournaments/players/teams/sponsors), now local tables ← `react-backoffice`.

@@ -2,7 +2,7 @@
 
 `/preview/[rundownUuid]` and `/air/[rundownUuid]` are the **broadcast-output pages** — what OBS/vMix load as browser sources. They render a **transparent 1920×1080 canvas**, are **unauthenticated** (the rundown UUID is the token), and are driven entirely by **Server-Sent Events** — never a `data` prop, never Redux on the page.
 
-> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter/exit, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). Per-template **in/out stinger mixers** with cut points and **background beds** are in (see [Stingers & mixers](#stingers--mixers)). The controller's global stinger (`play_mixer`) is in too. **Deferred:** inner-mixer playback, `display_change`, match/participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
+> **Current state (broadcast MVP live).** Built: the in-process Node bus (`lib/broadcast/bus.ts`, keyed `rundownUuid:channel` with a snapshot for replay), the Node SSE route (`/api/broadcast/[rundownUuid]/stream`), the transparent `(broadcast)` renderer pages with a layer-sorted set + GSAP enter/exit, and the publisher routes (`preview`/`air`/`air_all`/`hide`/`hide_all`/`live_update`/`event`) under `/api/projects/[projectId]/rundowns/[id]/broadcast/`. The take rule (full-screen clears air), the whole-set **AIR-all** take, edit persistence (stage / `live_update` write back to `rundown_overlays.data.widget`), and `display_filter` client filtering are in. Thread-widget **`event`** actions are in (see below). Per-template **in/out stinger mixers** with cut points and **background beds** are in (see [Stingers & mixers](#stingers--mixers)). The controller's global stinger (`play_mixer`) is in too. **Deferred:** inner-mixer playback, `display_change`, participant/sponsor **payload collection** (MVP payload = `data.widget` only), and per-broadcast `rundown_overlay_data` overrides. The event set below documents the full target; the MVP implements `air`/`preview`/`hide`/`hide_all`/`live_update`/`event`.
 
 ## Addressing: the rundown
 
@@ -29,7 +29,7 @@ The stream carries (etalon `EventType`):
 | `event` | A declared overlay action (thread widget), e.g. a timer `start`/`stop`, or `next`. |
 | `display_change` | The rundown's tournament changed (re-scope). |
 
-Each `air`/`preview` message carries the overlay's `model`, `layer`, `category`, `template`, `display_filter`, mixers, and its collected `data` (`{ widget, match, participants, sponsors, … }`).
+Each `air`/`preview` message carries the overlay's `model`, `layer`, `category`, `template`, `display_filter`, mixers, and its collected `data` (`{ widget, participants, sponsors, … }`).
 
 ## Set-based rendering
 

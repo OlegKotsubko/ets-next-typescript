@@ -6,16 +6,16 @@ import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import { useRundownLiveSets } from '@/lib/broadcast/useRundownLiveSets'
 import { ControllerListing } from '@/components/admin/controller/ControllerListing'
 import { ControllerThread } from '@/components/admin/controller/ControllerThread'
-import { ControllerMatch } from '@/components/admin/controller/ControllerMatch'
 import { ControllerAir, ControllerPreview } from '@/components/admin/controller/ControllerMonitors'
 import { BroadcastAlert } from '@/components/admin/controller/BroadcastAlert'
 import { StingerProvider } from '@/components/admin/controller/StingerContext'
 import { useListVideosQuery } from '@/store/apis/videosApi'
 import type { Video } from '@/lib/entities/videos'
 
-// Etalon Controller.js grid: `35% 22% 43%` × two rows.
-//   listing (both rows) | thread (preview list · HIDE/AIR · air list) | preview
-//                       | match                                     | air (toggle)
+// Etalon Controller.js grid: `35% 22% 43%` × two rows. The etalon's match
+// panel under the thread is dropped (no matches), so the thread spans both rows.
+//   listing (both rows) | thread (both rows: preview list · HIDE/AIR · air list) | preview
+//                       |                                                       | air (toggle)
 export default function ControllerPage({ params }: { params: Promise<{ projectId: string; rundownId: string }> }) {
   const { projectId, rundownId } = use(params)
   const { data: overlays = [] } = useListRundownOverlaysQuery({ projectId, rundownId })
@@ -59,7 +59,7 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
                 previewIds={previewIds}
                 airIds={airIds} />
             </Box>
-            <Box sx={{ minHeight: 0 }}>
+            <Box sx={{ gridRow: { lg: '1 / 3' }, minHeight: 0 }}>
               <ControllerThread overlays={overlays}
                 projectId={projectId}
                 rundownId={rundownId}
@@ -73,9 +73,6 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
                 onFilterChange={setFilter}
                 airVisible={airVisible}
                 onAirVisibleChange={setAirVisible} />
-            </Box>
-            <Box sx={{ gridRow: { lg: 2 }, gridColumn: { lg: 2 }, minHeight: 0 }}>
-              <ControllerMatch />
             </Box>
             <Box sx={{ gridRow: { lg: 2 }, gridColumn: { lg: 3 }, minHeight: 0 }}>
               {airVisible ? (

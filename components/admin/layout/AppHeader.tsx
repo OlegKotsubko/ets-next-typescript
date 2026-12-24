@@ -84,9 +84,6 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
               <Tab label="MIDI"
                 value="midi"
                 disabled />
-              <Tab label="Bluetooth"
-                value="bluetooth"
-                disabled />
             </Tabs>
           </>
         )}

@@ -17,7 +17,7 @@ Every Data page shares one frame (`app/(admin)/projects/[projectId]/data/layout.
 
 - **Overview** (`/data`) — the tournament's own **settings form** (title, status, overlay packs, logo upload; `components/admin/projects/TournamentSettingsForm.tsx`) above links to each section.
 - **Sections** render through the generic `CrudPage` (Themes has its own page): a page header with **search** and **Add**, a DataGrid with an **ID** column, paging (25 per page), and right-aligned **Edit** / **Delete** icons. Delete asks for confirmation; a failure stays in the dialog, success shows a notice.
-- `CrudPage` looks hooks up by name from the entity def — `useList<Plural>Query`, `use{Create,Update,Delete}<Entity>Mutation`. An irregular plural must be declared (`pluralName: 'Matches'`); `test/lib/crud/crudPageHooks.test.ts` fails if a def and its API disagree.
+- `CrudPage` looks hooks up by name from the entity def — `useList<Plural>Query`, `use{Create,Update,Delete}<Entity>Mutation`. An irregular plural must be declared (e.g. `pluralName: 'Matches'`); `test/lib/crud/crudPageHooks.test.ts` fails if a def and its API disagree.
 
 ## Conventions
 
@@ -116,36 +116,6 @@ Casters / hosts / analysts, from `talent-management-service`: `{ nickname, socia
 ## Sponsors
 
 From `sponsor-management-service`: `{ name, logo (url), video }`. Duplicate names allowed. Rendered by sponsor / sponsor-video overlays.
-
-## Matches & Brackets
-
-From `bracket-manager-service` and `tournament-grid-constructor`. Brackets are a **stored tree**, not generated from a participant count. A match holds two participants (team or player), scores, status, and a seating.
-
-```ts
-export const matches = pgTable('matches', {
-  id: serial('id').primaryKey(),
-  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  bracketId: integer('bracket_id').references(() => brackets.id, { onDelete: 'set null' }),
-  participantLeftId: integer('participant_left_id'),   // team or player id
-  participantRightId: integer('participant_right_id'),
-  scoreLeft: integer('score_left').notNull().default(0),
-  scoreRight: integer('score_right').notNull().default(0),
-  status: text('status').notNull().default('scheduled'),  // scheduled | active | finished
-  matchType: text('match_type').notNull().default('bo1'), // bo1..bo6
-});
-
-// Player seating per match — drives left/right arrangement and ATEM camera switching.
-export const seatings = pgTable('seatings', {
-  matchId: integer('match_id').primaryKey().references(() => matches.id, { onDelete: 'cascade' }),
-  leftTeamId: integer('left_team_id'),
-  rightTeamId: integer('right_team_id'),
-  leftTeamPlayers: jsonb('left_team_players').$type<string[]>().notNull().default([]),
-  rightTeamPlayers: jsonb('right_team_players').$type<string[]>().notNull().default([]),
-  isActive: boolean('is_active').notNull().default(false),
-});
-```
-
-The operator's **selected match** (with side-swap logic driven by `seating`) is what overlays render as `data.match` / `data.participants`.
 
 ## Themes
 

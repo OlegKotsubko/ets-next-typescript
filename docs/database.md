@@ -18,7 +18,7 @@ One `db` instance is fine for the whole app — the HTTP driver creates a fresh 
 
 ## Identity model
 
-The real system (all three legacy projects) keys everything by **integer ids** — tournaments, players, teams, matches, rundowns, and overlays are all integer-pk records from Django `BigAutoField`s or external microservice ids. The monolith **absorbs these entity services as local tables** and keeps integer primary keys to match.
+The real system (all three legacy projects) keys everything by **integer ids** — tournaments, players, teams, rundowns, and overlays are all integer-pk records from Django `BigAutoField`s or external microservice ids. The monolith **absorbs these entity services as local tables** and keeps integer primary keys to match.
 
 The one exception is the **rundown**, which also carries a public **`uuid`** used to address its broadcast output (`/air/[uuid]`, `/preview/[uuid]`) — an unguessable share-link token separate from its integer pk. (The etalon put this uuid on a separate `display` entity; the monolith addresses broadcast by the rundown itself — see §4.)
 
@@ -56,7 +56,7 @@ There is **no** `project_mode`, `project_label`, `pictureUrl`, `eventDate`, hero
 
 ### 3. Entity tables (the Data section manages)
 
-Absorbed from the weplay CRUD microservices. Every table carries `project_id` (the tournament) so it is scoped. Field shapes are the etalon's real shapes — see [data-entities.md](./data-entities.md) for the full per-entity reference. Tables: `players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `matches`, `seatings`, `brackets`, `themes`, `assets`, `videos`.
+Absorbed from the weplay CRUD microservices. Every table carries `project_id` (the tournament) so it is scoped. Field shapes are the etalon's real shapes — see [data-entities.md](./data-entities.md) for the full per-entity reference. Tables: `players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `themes`, `assets`, `videos`.
 
 ```ts
 // representative — see data-entities.md for all fields
@@ -136,7 +136,7 @@ export const rundownOverlayData = pgTable('rundown_overlay_data', {
 });
 ```
 
-Today, authored `data.widget` values live **inline on `rundown_overlays`** and are written back on stage / `live_update` (so edits survive a hide → re-show); the collected render payload (current match, participants, sponsors) and the `rundown_overlay_data` table above are **deferred**. `data.widget` is validated against the overlay's **widget schema** — see [titles-system.md](./titles-system.md) and [rundowns.md](./rundowns.md).
+Today, authored `data.widget` values live **inline on `rundown_overlays`** and are written back on stage / `live_update` (so edits survive a hide → re-show); the collected render payload (participants, sponsors) and the `rundown_overlay_data` table above are **deferred**. `data.widget` is validated against the overlay's **widget schema** — see [titles-system.md](./titles-system.md) and [rundowns.md](./rundowns.md).
 
 > **Implementation note.** `rundown_overlays` carries an **inline `data` JSONB column** holding the *authored* `data.widget` values, written back on stage / `live_update`. `rundown_overlay_data` is **not** created; live broadcast state (`is_preview`/`is_air`, the collected render payload) is transient in the in-process bus. The two-table split above is the deferred target; the single authored copy is the current state.
 

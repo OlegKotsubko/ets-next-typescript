@@ -38,13 +38,13 @@ Pinned in `package.json`. The versions below are minimums known to work; bump de
 
 **Redux Toolkit + RTK Query.** RTK Query is the server-cache layer. One slice per entity gives auto-generated hooks and tag-based invalidation. The live composition is a pure reducer (`lib/broadcast/liveReducer.ts`) run from React hooks over the two SSE streams (the etalon used `airsSlice`/`previewsSlice`). See [state-management.md](./state-management.md).
 
-**Server-Sent Events for the live composition.** One-way push, simple HTTP, works through CDNs. The stream route runs on Node so it shares the in-process bus with the Node publisher routes (the Edge/Node split otherwise breaks in-process pub/sub — see [preview-air.md](./preview-air.md#caveat-the-edgenode-runtime-split)). **WebSockets** are used for the two-way subsystems that need them — the **timer** and **heart-rate** streams.
+**Server-Sent Events for the live composition.** One-way push, simple HTTP, works through CDNs. The stream route runs on Node so it shares the in-process bus with the Node publisher routes (the Edge/Node split otherwise breaks in-process pub/sub — see [preview-air.md](./preview-air.md#caveat-the-edgenode-runtime-split)). **WebSockets** are used for the two-way subsystems that need them — the **timer** stream.
 
 **Single always-on Node server (Hetzner).** The broadcast bus is in-process pub/sub, so the publisher and the SSE stream must share one process — a serverless platform (Netlify/Vercel) splits them and breaks it. We deploy `next start` as one long-running Node process behind **Caddy** (auto-TLS + reverse proxy), with Neon (or self-hosted) Postgres and object-storage media. See [deployment.md](./deployment.md).
 
 ## What we deliberately did NOT use
 
-- **WebSockets for the composition** — the preview/air composition is one-way, so SSE carries it. WebSockets are reserved for the genuinely bidirectional timer and heart-rate subsystems.
+- **WebSockets for the composition** — the preview/air composition is one-way, so SSE carries it. WebSockets are reserved for the genuinely bidirectional timer subsystem.
 - **Tailwind** — SCSS compiles to plain CSS with zero runtime and keeps overlay styling decoupled from a utility config.
 - **shadcn/ui** — MUI already gives us themed components.
 - **Prisma** — Drizzle is a better fit for the serverless driver.

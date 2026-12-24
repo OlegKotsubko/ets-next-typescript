@@ -2,7 +2,7 @@
 
 ETS uses **Redux Toolkit** + **RTK Query**.
 
-- **RTK Query** handles all server cache. One slice per resource: `playersApi`, `teamsApi`, `talentsApi`, `sponsorsApi`, `matchesApi`/`bracketsApi`, `themesApi`, `assetsApi`, `videosApi`, `projectsApi` (tournament CRUD), `rundownsApi`, `rundownOverlaysApi`, `broadcastApi`. Cache tags mirror the etalon: `User`, `Rundowns`, `Rundown`, `RundownOverlays`, `Midi`, `Seating`, and one per entity — every tag scoped by the tournament (`project_id`).
+- **RTK Query** handles all server cache. One slice per resource: `playersApi`, `teamsApi`, `talentsApi`, `sponsorsApi`, `themesApi`, `assetsApi`, `videosApi`, `projectsApi` (tournament CRUD), `rundownsApi`, `rundownOverlaysApi`, `broadcastApi`. Cache tags mirror the etalon: `User`, `Rundowns`, `Rundown`, `RundownOverlays`, `Midi`, and one per entity — every tag scoped by the tournament (`project_id`).
 - **Redux slices** hold ephemeral UI state (selected overlay in the editor) and the **live composition**: the etalon reduces the two SSE streams into `airsSlice` and `previewsSlice` (a `Map<overlayId, LiveOverlay>` reducer — `air`/`preview` set, `live_update` merge, `hide` delete, `hide_all` clear, `play_mixer` arm a stinger, `display_change` re-scope). The controller derives live/staged highlighting straight from those slices, so a reloaded tab recovers state for free.
 
 > **Current state (broadcast MVP live).** The monolith keeps the reducer **pure** (`lib/broadcast/liveReducer.ts`) but runs it from **React hooks**, not Redux slices: `useBroadcastChannel` drives the `/preview` + `/air` renderer pages, and `useRundownLiveSets` gives the controller the staged/on-air id sets — both subscribe to `/api/broadcast/[rundownUuid]/stream` keyed by the **rundown uuid**. There is no `settingsApi`/`displaysApi` (those tables were removed); `useBroadcastChannel` also surfaces `play_mixer` as a stinger cue for the renderer; `display_change` is deferred.
@@ -21,7 +21,6 @@ import { teamsApi } from './apis/teamsApi';
 import { sponsorsApi } from './apis/sponsorsApi';
 import { assetsApi } from './apis/assetsApi';
 import { videosApi } from './apis/videosApi';
-import { bracketsApi } from './apis/bracketsApi';
 import { themesApi } from './apis/themesApi';
 import { rundownsApi } from './apis/rundownsApi';
 import { editorSlice } from './slices/editorSlice';
@@ -34,7 +33,6 @@ export const store = configureStore({
     [sponsorsApi.reducerPath]: sponsorsApi.reducer,
     [assetsApi.reducerPath]: assetsApi.reducer,
     [videosApi.reducerPath]: videosApi.reducer,
-    [bracketsApi.reducerPath]: bracketsApi.reducer,
     [themesApi.reducerPath]: themesApi.reducer,
     [rundownsApi.reducerPath]: rundownsApi.reducer,
     editor: editorSlice.reducer,
@@ -46,7 +44,6 @@ export const store = configureStore({
     sponsorsApi.middleware,
     assetsApi.middleware,
     videosApi.middleware,
-    bracketsApi.middleware,
     themesApi.middleware,
     rundownsApi.middleware,
   ),
