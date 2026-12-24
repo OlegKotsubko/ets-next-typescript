@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MediaSelect, type MediaOption } from '@/components/admin/overlays/MediaSelect'
 
@@ -58,6 +58,14 @@ describe('MediaSelect', () => {
     renderSelect({ label: 'Background Image', kind: 'image', value: '/media/bg.png' })
     await userEvent.setup().click(screen.getByRole('button', { name: 'Preview Background Image' }))
     expect(screen.getByRole('dialog').querySelector('img')?.getAttribute('src')).toBe('/media/bg.png')
+  })
+
+  it('the preview dialog has a close button that closes it', async () => {
+    const user = userEvent.setup()
+    renderSelect({ value: '/media/whoosh.webm' })
+    await user.click(screen.getByRole('button', { name: 'Preview Mixer In' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close preview' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('▶ is disabled when the value is null', () => {

@@ -4,6 +4,7 @@ import {
   Box, Dialog, DialogContent, DialogTitle, IconButton, MenuItem, TextField,
 } from '@mui/material'
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline'
+import CloseIcon from '@mui/icons-material/Close'
 
 export type MediaOption = { name: string; url: string }
 export type MediaOptions = {
@@ -68,8 +69,16 @@ export function MediaSelect({
         maxWidth="md"
         onClose={() => setPreviewing(false)}
         slotProps={{ paper: { sx: { bgcolor: 'background.neutral', backgroundImage: 'none' } } }}>
-        <DialogTitle sx={{ bgcolor: 'background.shark' }}>
+        {/* Etalon SelectWithPreview: title on the left, ✕ on the right. */}
+        <DialogTitle sx={{
+          bgcolor: 'background.shark', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2,
+        }}>
           {label}
+          <IconButton aria-label="Close preview"
+            edge="end"
+            onClick={() => setPreviewing(false)}>
+            <CloseIcon />
+          </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: '16px !important' }}>
           {value && kind === 'video' ? (
