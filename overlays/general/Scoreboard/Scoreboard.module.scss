@@ -1,6 +1,4 @@
 .root {
-  // Keeps the TitleBackground bed (z-index -1) inside this overlay.
-  isolation: isolate;
   position: fixed;
   top: 60px;
   left: 50%;
