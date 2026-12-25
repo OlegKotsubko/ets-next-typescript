@@ -27,7 +27,7 @@ ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboar
 | `npm run db:migrate` | Apply pending migrations to `$DATABASE_URL`. **Never inside `next build`.** |
 | `npm run db:studio` | Open Drizzle Studio. |
 | `npx tsx scripts/create-user.ts <email> <password>` | Bootstrap a user (no public sign-up). |
-| `npx tsx scripts/migrate-media-to-r2.ts [--dry-run]` | One-time: move `public/media` files into the R2 bucket and rewrite the saved URLs. `--swap-host <old> <new>` switches the public address later. See `docs/deployment.md` §6. |
+| `npx tsx scripts/swap-media-host.ts <old-origin> <new-origin> [--dry-run]` | For the day a custom domain replaces the `r2.dev` media address: rewrite every saved media address to the new origin. See `docs/deployment.md` §6. |
 
 There is no `packages:generate`, `assets:sync`, or `projects:sync` — overlays are global (not per-tournament packages), and entity data is in Postgres.
 

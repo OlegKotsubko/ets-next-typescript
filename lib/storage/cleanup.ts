@@ -1,7 +1,7 @@
 import { getTableColumns, getTableName, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { db } from '@/db'
-import { MEDIA_COLUMNS } from '@/lib/media/migrate'
+import { MEDIA_COLUMNS } from '@/lib/media/columns'
 import { deleteObjectByUrl, isBucketUrl } from './index'
 
 /** The media addresses held by a row of `table` (a deleted row, as `.returning()` gives it). */
