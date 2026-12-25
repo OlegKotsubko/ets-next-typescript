@@ -6,7 +6,7 @@ const S3Client = vi.fn(function S3Client() { return { send } })
 const PutObjectCommand = vi.fn(function PutObjectCommand(input: unknown) { return { input } })
 vi.mock('@aws-sdk/client-s3', () => ({ S3Client, PutObjectCommand }))
 const mkdir = vi.fn(async () => undefined)
-const writeFile = vi.fn(async () => undefined)
+const writeFile = vi.fn(async (..._args: unknown[]) => undefined)
 vi.mock('node:fs/promises', () => ({ mkdir, writeFile }))
 
 const FULL = {
