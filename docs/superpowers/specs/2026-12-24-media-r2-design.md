@@ -1,6 +1,6 @@
 # Media on Cloudflare R2: design
 
-> **Status: draft, awaiting the operator's approval (2026-12-25).** Per the operator, the Cloudflare account and the `ets-media` bucket exist, the `r2.dev` public address is on, and an Object Read & Write token limited to the bucket is in `.env`. None of that has been checked from code yet; the first build step does.
+> **Status: approved by the operator and built (2026-12-25)** — see `docs/superpowers/plans/2026-12-25-media-r2.md`. Per the operator, the Cloudflare account and the `ets-media` bucket exist, the `r2.dev` public address is on, and an Object Read & Write token limited to the bucket is in `.env`. None of that has been checked from code: the manual check in "Tests and checks" is the first real test of it.
 
 ## Why
 

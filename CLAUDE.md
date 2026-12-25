@@ -10,7 +10,7 @@ This is a **monolith consolidation** of three legacy projects into one Next.js +
 - **`ets-react-poc`** (React 18) — the **etalon**: authoritative for features, routes, and data shapes.
 - **`react-backoffice`** (React 16) — the CRUD admin for the shared weplay entity microservices, **absorbed into the monolith as local `project_id`-scoped tables**.
 
-The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, the `/preview` + `/air` renderers, stinger mixers (per-template in/out with cut points, and the controller's global stinger), and background beds. **Not built yet:** MIDI, the guest-user flow, inner-mixer playback, participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). **Dropped on purpose:** matches, brackets, seatings and Bluetooth. `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
+The **core is built and reconciled to the etalon** (integer-id data model): auth, tournament CRUD (incl. logo), the Data section (entity CRUD), overlays by pack, the rundown editor, the controller, the in-process broadcast bus + SSE, the `/preview` + `/air` renderers, stinger mixers (per-template in/out with cut points, and the controller's global stinger), background beds, and media uploads to Cloudflare R2 (`lib/storage`; `docs/deployment.md` §6). **Not built yet:** MIDI, the guest-user flow, inner-mixer playback, participant/sponsor payload collection, and the per-broadcast `rundown_overlay_data` table (see `docs/roadmap.md`). **Dropped on purpose:** matches, brackets, seatings and Bluetooth. `docs/` is the target of record and the etalon is the authority. Start at `docs/README.md`.
 
 ## What ETS is
 
@@ -27,6 +27,7 @@ ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboar
 | `npm run db:migrate` | Apply pending migrations to `$DATABASE_URL`. **Never inside `next build`.** |
 | `npm run db:studio` | Open Drizzle Studio. |
 | `npx tsx scripts/create-user.ts <email> <password>` | Bootstrap a user (no public sign-up). |
+| `npx tsx scripts/migrate-media-to-r2.ts [--dry-run]` | One-time: move `public/media` files into the R2 bucket and rewrite the saved URLs. `--swap-host <old> <new>` switches the public address later. See `docs/deployment.md` §6. |
 
 There is no `packages:generate`, `assets:sync`, or `projects:sync` — overlays are global (not per-tournament packages), and entity data is in Postgres.
 
