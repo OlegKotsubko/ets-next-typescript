@@ -45,6 +45,14 @@ describe('POST /api/projects/[projectId]/uploads', () => {
     expect(body).toMatchObject({ mimeType: 'image/png', sizeBytes: 3, name: 'logo.png' })
   })
 
+  it('a storage failure comes back as JSON with the reason, not a bare 500', async () => {
+    putObjectMock.mockRejectedValueOnce(new Error('S3_ENDPOINT must not include a path (found "/ets-media")'))
+    const res = await route.POST(upload(png()), P({ projectId: '4' }))
+    expect(res.status).toBe(500)
+    expect((await res.json()).error).toMatch(/storage.*S3_ENDPOINT must not include a path/i)
+    expect(dbMock.insert).not.toHaveBeenCalled()
+  })
+
   it('inserts no row — the entity form does that on submit', async () => {
     await route.POST(upload(png()), P({ projectId: '4' }))
     expect(dbMock.insert).not.toHaveBeenCalled()

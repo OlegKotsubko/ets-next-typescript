@@ -32,6 +32,19 @@ export function validateUpload(file: File): string | null {
   return null
 }
 
+/**
+ * A failed storage write as JSON the upload form can show. Without it a thrown
+ * error is a bare 500, the form's `res.json()` throws, and the operator sees
+ * "check the connection" for what is really a bad bucket setting. These routes
+ * are behind a login, and an SDK message ("Access Denied", "The specified
+ * bucket does not exist") is what the operator needs; it never holds a secret.
+ */
+export function storageFailure(err: unknown): Response {
+  console.error('[upload] storage write failed:', err)
+  const reason = err instanceof Error && err.message ? err.message : 'unknown error'
+  return Response.json({ error: `storage failed: ${reason}` }, { status: 500 })
+}
+
 export async function uploadAsset(projectId: string, file: File) {
   const key = `${projectId}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`
   return putObject(key, await file.arrayBuffer(), file.type)
