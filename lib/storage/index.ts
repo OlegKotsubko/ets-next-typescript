@@ -10,6 +10,7 @@
 import { writeFile, mkdir } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { StorageConfigError } from './errors'
 
 export type StoredObject = { url: string; sizeBytes: number }
 
@@ -34,10 +35,10 @@ function checkEndpoint(endpoint: string): void {
   try {
     path = new URL(endpoint).pathname
   } catch {
-    throw new Error(`S3_ENDPOINT is not a URL: "${endpoint}"`)
+    throw new StorageConfigError(`S3_ENDPOINT is not a URL: "${endpoint}"`)
   }
   if (path !== '/') {
-    throw new Error(
+    throw new StorageConfigError(
       `S3_ENDPOINT must not include a path (found "${path}"): use just the origin, `
       + 'https://<account-id>.r2.cloudflarestorage.com — the bucket name goes in S3_BUCKET.',
     )
@@ -49,7 +50,7 @@ function readConfig(): StorageConfig | null {
   if (set.length === 0) return null
   if (set.length < VARIABLES.length) {
     const missing = VARIABLES.filter((name) => !process.env[name])
-    throw new Error(`Media storage is partly configured; missing: ${missing.join(', ')}`)
+    throw new StorageConfigError(`Media storage is partly configured; missing: ${missing.join(', ')}`)
   }
   checkEndpoint(process.env.S3_ENDPOINT!)
   return {

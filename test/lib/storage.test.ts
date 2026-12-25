@@ -96,4 +96,11 @@ describe('putObject', () => {
     const { putObject } = await load({ ...FULL, MEDIA_PUBLIC_URL: '' })
     await expect(putObject('a', bytes, 'image/png')).rejects.toThrow(/MEDIA_PUBLIC_URL/)
   })
+  it('configuration problems are StorageConfigError, so the upload routes can show them', async () => {
+    const { putObject } = await load({ S3_BUCKET: 'ets-media' })
+    // Imported after load(): it resets the module cache, so this is the same
+    // copy of the class the storage module throws.
+    const { StorageConfigError } = await import('@/lib/storage/errors')
+    await expect(putObject('a', bytes, 'image/png')).rejects.toBeInstanceOf(StorageConfigError)
+  })
 })
