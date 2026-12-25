@@ -78,6 +78,20 @@ describe('putObject', () => {
     expect(writeFile).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()
   })
+  it('refuses an endpoint that carries the bucket name, which would put every file under that folder', async () => {
+    const { putObject } = await load({ ...FULL, S3_ENDPOINT: `${FULL.S3_ENDPOINT}/ets-media` })
+    await expect(putObject('a', bytes, 'image/png')).rejects.toThrow(/S3_ENDPOINT.*\/ets-media.*S3_BUCKET/s)
+    expect(send).not.toHaveBeenCalled()
+  })
+  it('accepts an endpoint with just a trailing slash', async () => {
+    const { putObject } = await load({ ...FULL, S3_ENDPOINT: `${FULL.S3_ENDPOINT}/` })
+    await putObject('a', bytes, 'image/png')
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+  it('refuses an endpoint that is not a URL', async () => {
+    const { putObject } = await load({ ...FULL, S3_ENDPOINT: 'not a url' })
+    await expect(putObject('a', bytes, 'image/png')).rejects.toThrow(/S3_ENDPOINT/)
+  })
   it('treats empty strings as unset', async () => {
     const { putObject } = await load({ ...FULL, MEDIA_PUBLIC_URL: '' })
     await expect(putObject('a', bytes, 'image/png')).rejects.toThrow(/MEDIA_PUBLIC_URL/)

@@ -25,6 +25,25 @@ type StorageConfig = {
   publicUrl: string
 }
 
+// The dashboard shows the S3 address with the bucket name on the end
+// (…r2.cloudflarestorage.com/ets-media). Used as the endpoint, the SDK puts
+// that path in front of every key, so files land in a folder the public
+// address does not serve. Refuse it rather than store files in the wrong place.
+function checkEndpoint(endpoint: string): void {
+  let path: string
+  try {
+    path = new URL(endpoint).pathname
+  } catch {
+    throw new Error(`S3_ENDPOINT is not a URL: "${endpoint}"`)
+  }
+  if (path !== '/') {
+    throw new Error(
+      `S3_ENDPOINT must not include a path (found "${path}"): use just the origin, `
+      + 'https://<account-id>.r2.cloudflarestorage.com — the bucket name goes in S3_BUCKET.',
+    )
+  }
+}
+
 function readConfig(): StorageConfig | null {
   const set = VARIABLES.filter((name) => Boolean(process.env[name]))
   if (set.length === 0) return null
@@ -32,6 +51,7 @@ function readConfig(): StorageConfig | null {
     const missing = VARIABLES.filter((name) => !process.env[name])
     throw new Error(`Media storage is partly configured; missing: ${missing.join(', ')}`)
   }
+  checkEndpoint(process.env.S3_ENDPOINT!)
   return {
     endpoint: process.env.S3_ENDPOINT!,
     bucket: process.env.S3_BUCKET!,
