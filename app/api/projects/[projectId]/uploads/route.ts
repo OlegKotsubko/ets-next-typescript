@@ -1,5 +1,5 @@
 import { requireSession } from '@/lib/crud/requireSession'
-import { uploadAsset, validateUpload } from '@/lib/assets/upload'
+import { storageFailure, uploadAsset, validateUpload } from '@/lib/assets/upload'
 
 /**
  * Stores a file and returns where it landed — WITHOUT inserting any row.
@@ -23,6 +23,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const invalid = validateUpload(file)
   if (invalid) return Response.json({ error: invalid }, { status: 400 })
 
-  const { url, sizeBytes } = await uploadAsset(projectId, file)
-  return Response.json({ url, sizeBytes, mimeType: file.type, name: file.name }, { status: 201 })
+  try {
+    const { url, sizeBytes } = await uploadAsset(projectId, file)
+    return Response.json({ url, sizeBytes, mimeType: file.type, name: file.name }, { status: 201 })
+  } catch (err) {
+    return storageFailure(err)
+  }
 }

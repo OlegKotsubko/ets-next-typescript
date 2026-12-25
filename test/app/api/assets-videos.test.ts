@@ -55,6 +55,19 @@ describe('assets + videos', () => {
     }))
   })
 
+  it('upload reports a storage failure as JSON and inserts no row', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    uploadAssetMock.mockRejectedValue(Object.assign(new Error('Access Denied. RequestId: 4F2A'), { name: 'AccessDenied' }))
+    const fd = new FormData()
+    fd.append('file', new File(['abc'], 'a.png', { type: 'image/png' }))
+    const res = await upload.POST(new Request('http://localhost/u', { method: 'POST', body: fd }), params({ projectId: '4' }))
+    expect(res.status).toBe(500)
+    const error = String((await res.json()).error)
+    expect(error).toMatch(/storage failed: access denied/i)
+    expect(error).not.toContain('4F2A')
+    expect(dbMock.insert).not.toHaveBeenCalled()
+  })
+
   it('upload returns 400 without a file', async () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
     const res = await upload.POST(new Request('http://localhost/u', { method: 'POST', body: new FormData() }), params({ projectId: '4' }))

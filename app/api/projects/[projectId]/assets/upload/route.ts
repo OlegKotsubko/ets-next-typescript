@@ -1,7 +1,7 @@
 import { db } from '@/db'
 import { assets } from '@/db/schema'
 import { auth } from '@/lib/auth'
-import { uploadAsset, validateUpload } from '@/lib/assets/upload'
+import { storageFailure, uploadAsset, validateUpload } from '@/lib/assets/upload'
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
   const session = await auth.api.getSession({ headers: req.headers })
@@ -18,7 +18,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
 
   const assetType = formData.get('assetType') === 'background' ? 'background' : 'decor'
 
-  const { url, sizeBytes } = await uploadAsset(projectId, file)
+  let stored: { url: string; sizeBytes: number }
+  try {
+    stored = await uploadAsset(projectId, file)
+  } catch (err) {
+    return storageFailure(err)
+  }
+  const { url, sizeBytes } = stored
   const [row] = await db.insert(assets).values({
     projectId: Number(projectId),
     name: file.name,

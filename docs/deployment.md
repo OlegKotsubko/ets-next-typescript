@@ -41,11 +41,12 @@ Keep these in `/etc/ets/ets.env` (root-owned, `chmod 600`, **never committed**) 
 DATABASE_URL="postgresql://user:pass@ep-xxx.neon.tech/main?sslmode=require"
 BETTER_AUTH_URL="https://ets.your-domain.tv"
 BETTER_AUTH_SECRET="<32-byte hex — openssl rand -hex 32>"
-# object storage (if using R2/S3 for media)
-S3_ENDPOINT="https://<account>.r2.cloudflarestorage.com"
+# media storage (Cloudflare R2) — set ALL FIVE, or none (see §6)
+S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com"   # no bucket name at the end
 S3_BUCKET="ets-media"
 S3_ACCESS_KEY_ID="..."
 S3_SECRET_ACCESS_KEY="..."
+MEDIA_PUBLIC_URL="https://pub-....r2.dev"                      # later: https://media.<your-domain>
 NODE_ENV="production"
 ```
 
@@ -117,7 +118,12 @@ The SSE route also sends a **15s heartbeat**, which keeps any idle-timeout from 
 
 The DB stores only **URLs**; the binaries (player photos, team/sponsor logos, tournament art, and the large overlay **stinger/mixer/background videos**) need a home. Two good options:
 
-- **Object storage (recommended)** — an S3-compatible bucket: **Cloudflare R2** (zero egress + built-in CDN, great for videos OBS pulls) or **Hetzner Object Storage** (same-DC, no cross-provider egress). Upload via the API / a signed PUT; store the object URL in the row.
+- **Object storage (recommended, and what the app does)** — a Cloudflare **R2** bucket (zero egress fees, great for videos OBS pulls). `putObject` (`lib/storage/index.ts`) uploads through the S3 API and stores the bucket's **public address** (`MEDIA_PUBLIC_URL/<key>`) in the row, so every environment that shares the database reads the same file. **All five** variables in §3 must be set: with none set, uploads go to `public/media` on that machine only (tests, offline work); with only some set, the upload **fails** and names the missing ones, rather than quietly saving a local path.
+  - **`r2.dev` vs a custom domain.** A bucket's *Public Development URL* (`https://pub-….r2.dev`) works without a domain but is rate-limited and not for production. With a domain on Cloudflare, attach `media.<your-domain>` to the bucket, then run `npx tsx scripts/swap-media-host.ts https://pub-….r2.dev https://media.<your-domain> [--dry-run]` to rewrite every saved address to it (no files move; it is safe to re-run), and set `MEDIA_PUBLIC_URL` to the new origin.
+  - **No local files.** Uploads always go to the bucket, so there is nothing to move. A row saved before R2 may hold a local `/media/…` path that works only on the machine that has the file; re-upload such a file through the app.
+  - **Deleting.** Deleting an asset, video, sponsor, talent, rundown, placed overlay, team or player also deletes its files from the bucket (`lib/storage/cleanup.ts`), **unless another row still uses the same address** (a library video picked as an overlay's mixer stays until its last user goes). Only addresses under `MEDIA_PUBLIC_URL` are ever deleted. A failed file delete is logged (`[storage] could not delete …`) and never fails the request. **Not covered:** deleting a whole tournament, and replacing a file on an edit, leave the old file behind. A deleted file is gone for good (no versioning), and dev and prod share the bucket.
+  - **Safety.** The API token should be *Object Read & Write* limited to this one bucket. Downloads are public by design (OBS cannot log in), so keep nothing private in it. Put a budget alert under Cloudflare Billing → Billable Usage; R2 has no hard spending cap. Keep a backup copy (e.g. `rclone sync` to the server).
+- **Hetzner Object Storage** — S3-compatible too, in the same datacenter, but with no CDN. It would work with the same code (different endpoint and public address).
 - **Local disk on a Hetzner Volume (simplest)** — attach a **Volume** (durable, survives rebuilds), mount at `/srv/ets-media`, write uploads there, and serve it from Caddy:
   ```caddyfile
   handle_path /media/* {

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import type { PgTable, PgColumn } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import { db } from '@/db'
+import { deleteUnreferencedMedia, mediaUrlsOf } from '@/lib/storage/cleanup'
 import { requireSession } from './requireSession'
 
 type AnyTable = PgTable & {
@@ -69,6 +70,8 @@ export function createCrudHandlers<TTable extends AnyTable>(config: {
       const filter = and(eq(table.id, Number(id)), eq(table.projectId, Number(projectId)))
       const [row] = await db_.delete(table).where(filter).returning()
       if (!row) return new Response('Not found', { status: 404 })
+      // The row is gone; drop its uploaded files too (unless another row uses them).
+      await deleteUnreferencedMedia(mediaUrlsOf(table, row))
       return new Response(null, { status: 204 })
     },
   }

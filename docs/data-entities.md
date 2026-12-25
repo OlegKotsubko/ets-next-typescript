@@ -107,7 +107,7 @@ export const teamPlayers = pgTable('team_players', {
 }, (t) => [uniqueIndex('team_players_unique').on(t.teamId, t.playerId)]);
 ```
 
-The team edit form fans out to team logos and roster members alongside the team row (mirroring the backoffice composite update). Because `PATCH` rewrites a child list wholesale, the list `GET`s (`/teams`, `/players`) return each row **with** its children (`logos` + `roster`, `photos`): the edit dialog is seeded from the list, and a row without them would reopen empty and wipe them on save. Image URLs validate with `mediaUrl` (absolute http(s) **or** a root-relative `/media/…` upload path).
+The team edit form fans out to team logos and roster members alongside the team row (mirroring the backoffice composite update). Because `PATCH` rewrites a child list wholesale, the list `GET`s (`/teams`, `/players`) return each row **with** its children (`logos` + `roster`, `photos`): the edit dialog is seeded from the list, and a row without them would reopen empty and wipe them on save. Image URLs validate with `mediaUrl` (absolute http(s) — what an R2 upload returns — **or** a root-relative `/media/…` path, which only the offline local fallback produces).
 
 ## Talents
 
