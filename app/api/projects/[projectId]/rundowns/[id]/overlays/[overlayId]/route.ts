@@ -4,6 +4,7 @@ import { rundownOverlays } from '@/db/schema'
 import { updateRundownOverlaySchema } from '@/db/schemas/rundown-overlays'
 import { getOverlayModel } from '@/lib/overlays/catalog'
 import { requireSession } from '@/lib/crud/requireSession'
+import { deleteUnreferencedMedia, mediaUrlsOf } from '@/lib/storage/cleanup'
 
 type Params = { params: Promise<{ projectId: string; id: string; overlayId: string }> }
 
@@ -40,5 +41,6 @@ export async function DELETE(req: Request, { params }: Params) {
     .where(and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.projectId, Number(projectId))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
+  await deleteUnreferencedMedia(mediaUrlsOf(rundownOverlays, row))
   return new Response(null, { status: 204 })
 }

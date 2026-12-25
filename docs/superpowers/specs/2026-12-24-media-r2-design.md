@@ -11,7 +11,7 @@ Uploads are written to `public/media/` on whichever machine received them, and t
 **Non-goals (this step).**
 - Per-tournament fonts and `styles.css`. That's the next step, built on this one.
 - Direct browser-to-bucket uploads (presigned PUT). Uploads keep going through the app's API; revisit if large videos get slow.
-- Deleting files from the bucket. The app never deletes media today, and still won't.
+- Deleting files from the bucket. *(Changed 2026-12-25 at the operator's request: deleting a row now also deletes its files, unless another row still uses them — see `lib/storage/cleanup.ts` and `docs/deployment.md` §6. Deleting a tournament and replacing a file on an edit still leave the old file.)*
 - Private downloads (signed, time-limited links). Overlay graphics aren't secret and OBS can't log in, so media is public by design.
 
 **Anti-goals.**

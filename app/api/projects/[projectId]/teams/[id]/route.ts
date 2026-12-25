@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { updateTeamSchema } from '@/db/schemas/teams'
 import { requireSession } from '@/lib/crud/requireSession'
+import { deleteUnreferencedMedia } from '@/lib/storage/cleanup'
 
 export async function PATCH(
   req: Request,
@@ -37,9 +38,12 @@ export async function DELETE(
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
   const { projectId, id } = await params
+  // The logo rows cascade away with the team, so read their files first.
+  const logos = await db.select({ url: teamLogos.url }).from(teamLogos).where(eq(teamLogos.teamId, Number(id)))
   const [row] = await db.delete(teams)
     .where(and(eq(teams.id, Number(id)), eq(teams.projectId, Number(projectId))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
+  await deleteUnreferencedMedia(logos.map((l) => l.url))
   return new Response(null, { status: 204 })
 }

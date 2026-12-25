@@ -9,7 +9,7 @@
 //   "file exists only on my laptop" problem this module exists to end.
 import { writeFile, mkdir } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { StorageConfigError } from './errors'
 
 export type StoredObject = { url: string; sizeBytes: number }
@@ -70,6 +70,22 @@ function s3(config: StorageConfig): S3Client {
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
   })
   return client
+}
+
+/** True for an address inside OUR bucket (under MEDIA_PUBLIC_URL); false when no bucket is configured. */
+export function isBucketUrl(url: string): boolean {
+  const config = readConfig()
+  const prefix = config ? `${config.publicUrl}/` : null
+  return prefix !== null && url.startsWith(prefix) && url.length > prefix.length
+}
+
+/** Deletes the bucket object behind one of our public addresses; false (and no call) for anything else. */
+export async function deleteObjectByUrl(url: string): Promise<boolean> {
+  const config = readConfig()
+  if (!config || !isBucketUrl(url)) return false
+  const key = url.slice(config.publicUrl.length + 1)
+  await s3(config).send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }))
+  return true
 }
 
 let warnedLocal = false
