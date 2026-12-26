@@ -11,6 +11,10 @@ describe('guardRequest', () => {
     expect(guardRequest('/api/projects', false)).toBe('unauthorized')
     expect(guardRequest('/api/projects/abc/players', false)).toBe('unauthorized')
   })
+  it('guards the shared file upload', () => {
+    expect(guardRequest('/api/files', false)).toBe('unauthorized')
+    expect(guardRequest('/api/files', true)).toBe('allow')
+  })
   it('allows protected paths when the session cookie is present', () => {
     expect(guardRequest('/projects', true)).toBe('allow')
     expect(guardRequest('/api/projects/abc', true)).toBe('allow')

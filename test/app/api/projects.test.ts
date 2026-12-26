@@ -30,16 +30,16 @@ describe('GET /api/projects (tournaments)', () => {
     expect((await route.GET(get())).status).toBe(401)
   })
 
-  it('lists tournaments with their logo and no per-user favourite flag', async () => {
+  it('lists tournaments and no per-user favourite flag', async () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
     dbMock.select.mockReturnValueOnce(thenable([
-      { id: 1, title: 'Major', status: 'ongoing', logoUrl: '/media/1/logo.png' },
-      { id: 2, title: 'Minor', status: 'draft', logoUrl: null },
+      { id: 1, title: 'Major', status: 'ongoing' },
+      { id: 2, title: 'Minor', status: 'draft' },
     ]))
     const res = await route.GET(get())
     expect(await res.json()).toEqual([
-      { id: 1, title: 'Major', status: 'ongoing', logoUrl: '/media/1/logo.png' },
-      { id: 2, title: 'Minor', status: 'draft', logoUrl: null },
+      { id: 1, title: 'Major', status: 'ongoing' },
+      { id: 2, title: 'Minor', status: 'draft' },
     ])
     expect(dbMock.select).toHaveBeenCalledTimes(1)
   })

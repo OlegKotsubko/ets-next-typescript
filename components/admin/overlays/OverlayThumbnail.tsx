@@ -1,5 +1,8 @@
 import { Box } from '@mui/material'
+import { PLACEHOLDER } from '@/components/admin/media/MediaPreview'
 
+// An overlay's thumbnail (settings.ts `preview`); the wide placeholder image
+// when it has none.
 export function OverlayThumbnail({
   src, label, width = 128, height = 72,
 }: {
@@ -8,30 +11,12 @@ export function OverlayThumbnail({
   width?: number
   height?: number
 }) {
-  if (src) {
-    return (
-      <Box component="img"
-        src={src}
-        alt={label}
-        sx={{ width, height, objectFit: 'cover', borderRadius: 1, display: 'block' }} />
-    )
-  }
   return (
-    <Box sx={{
-      width,
-      height,
-      borderRadius: 1,
-      border: '1px dashed',
-      borderColor: 'divider',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: 'text.secondary',
-      fontSize: 11,
-      textAlign: 'center',
-      px: 0.5,
-    }}>
-      {label}
-    </Box>
+    <Box component="img"
+      src={src || PLACEHOLDER.wide}
+      alt={label}
+      sx={{
+        width, height, objectFit: src ? 'cover' : 'contain', borderRadius: 1, display: 'block',
+      }} />
   )
 }

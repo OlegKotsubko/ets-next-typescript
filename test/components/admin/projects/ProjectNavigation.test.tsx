@@ -1,11 +1,19 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ProjectCard } from '@/components/admin/projects/ProjectCard'
 import { ProjectNavigation } from '@/components/admin/projects/ProjectNavigation'
 import type { Project } from '@/store/apis/projectsApi'
 
+vi.mock('@/lib/overlays/packs.generated', () => ({
+  packs: [
+    { name: 'general', title: 'General', logoUrl: '/overlays/general/logo.png', logoKind: 'image' },
+    { name: 'clip', title: 'Clip', logoUrl: '/overlays/clip/logo.webm', logoKind: 'video' },
+    { name: 'bare', title: 'Bare', logoUrl: null, logoKind: 'image' },
+  ],
+}))
+
 const project = {
-  id: 7, title: 'Adrenaline Tricking League', status: 'ongoing', overlayPacks: [], logoUrl: null,
+  id: 7, title: 'Adrenaline Tricking League', status: 'ongoing', overlayPacks: [],
 } as unknown as Project
 
 describe('ProjectCard', () => {
@@ -17,19 +25,22 @@ describe('ProjectCard', () => {
   })
 
   describe('logo', () => {
-    const packed = (over: Partial<Project>) => ({ ...project, logoUrl: null, overlayPacks: ['general'], ...over }) as Project
+    const packed = (over: Partial<Project>) => ({ ...project, overlayPacks: ['general'], ...over }) as Project
 
-    it("falls back to the first selected pack's image when the tournament has no logo", () => {
+    it("shows the first selected pack's logo image", () => {
       render(<ProjectCard project={packed({})} />)
-      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', expect.stringMatching(/brand\/general\.png$/))
+      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', '/overlays/general/logo.png')
     })
 
-    it("prefers the tournament's own logo over the pack image", () => {
-      render(<ProjectCard project={packed({ logoUrl: 'https://cdn.example/own.png' })} />)
-      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', 'https://cdn.example/own.png')
+    it('plays a webm pack logo as a muted looping video', () => {
+      const { container } = render(<ProjectCard project={packed({ overlayPacks: ['clip'] })} />)
+      const video = container.querySelector('video')!
+      expect(video).toHaveAttribute('src', '/overlays/clip/logo.webm')
+      expect(video.muted).toBe(true)
+      expect(video.loop).toBe(true)
     })
 
-    it('shows initials when neither a logo nor a pack image exists', () => {
+    it('shows initials when no selected pack has a logo', () => {
       render(<ProjectCard project={packed({ overlayPacks: ['mystery'] })} />)
       expect(screen.queryByRole('img')).toBeNull()
       expect(screen.getByText('AT')).toBeInTheDocument()

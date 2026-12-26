@@ -23,4 +23,11 @@ describe('OverlayTemplateGrid', () => {
     screen.getByText('Text').click()
     expect(onPick).toHaveBeenCalledWith('general-text')
   })
+
+  it('uses the wide placeholder for a template without a preview', () => {
+    const { container } = render(<OverlayTemplateGrid entries={entries}
+      onPick={vi.fn()} />)
+    const srcs = Array.from(container.querySelectorAll('img')).map((i) => i.getAttribute('src'))
+    expect(srcs).toContain('/placeholders/image-wide.png')
+  })
 })

@@ -57,6 +57,13 @@
       "when": 1798125559239,
       "tag": "0007_rename-scoreboard-to-hud",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798295043238,
+      "tag": "0008_jittery_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

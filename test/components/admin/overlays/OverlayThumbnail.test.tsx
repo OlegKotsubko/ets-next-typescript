@@ -9,10 +9,12 @@ describe('OverlayThumbnail', () => {
     expect(container.querySelector('img')).toBeTruthy()
   })
 
-  it('renders a labeled fallback (no img) when src is absent', () => {
-    const { container } = render(<OverlayThumbnail src={null}
+  it('shows the wide placeholder when src is absent or empty', () => {
+    render(<OverlayThumbnail src={null}
       label="Text" />)
-    expect(container.querySelector('img')).toBeNull()
-    expect(screen.getByText(/Text/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Text' })).toHaveAttribute('src', '/placeholders/image-wide.png')
+    render(<OverlayThumbnail src=""
+      label="Empty" />)
+    expect(screen.getByRole('img', { name: 'Empty' })).toHaveAttribute('src', '/placeholders/image-wide.png')
   })
 })

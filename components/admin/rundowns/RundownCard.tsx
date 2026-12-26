@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Box, Card, Typography } from '@mui/material'
 import ImageIcon from '@mui/icons-material/Image'
 import ViewQuiltSharpIcon from '@mui/icons-material/ViewQuiltSharp'
+import { getPack } from '@/lib/overlays/catalog'
 import type { Rundown } from '@/lib/entities/rundowns'
 import { useListRundownOverlaysQuery } from '@/store/apis/rundownOverlaysApi'
 import { MetaItem } from '@/components/admin/controller/ControllerPrimitives'
@@ -11,6 +12,27 @@ import { MetaItem } from '@/components/admin/controller/ControllerPrimitives'
 // 8px rail, the 140×140 rundown image, the name, and the overlay packs it uses.
 // The card opens the rundown's editor ("Select your template."); the controller
 // is one click further, via the editor banner's Get Started.
+// The pack's logo (public/overlays/<pack>/logo.*, image or looping webm) as the
+// small marker beside its name; the generic icon when the pack has none.
+function PackMark({ name }: { name: string }) {
+  const pack = getPack(name)
+  const style = { width: '100%', height: '100%', objectFit: 'contain' } as const
+  if (pack?.logoUrl && pack.logoKind === 'video') {
+    return <video src={pack.logoUrl}
+      aria-label={pack.title}
+      autoPlay
+      loop
+      muted
+      playsInline
+      style={style} />
+  }
+  if (pack?.logoUrl) return <Box component="img"
+    src={pack.logoUrl}
+    alt={pack.title}
+    sx={style} />
+  return <ViewQuiltSharpIcon />
+}
+
 export function RundownCard({ rundown, projectId }: { rundown: Rundown; projectId: string }) {
   const { data: overlays = [] } = useListRundownOverlaysQuery({ projectId, rundownId: String(rundown.id) })
   const categories = Array.from(new Set(overlays.map((o) => (o.category ?? o.model).toLowerCase())))
@@ -87,8 +109,9 @@ export function RundownCard({ rundown, projectId }: { rundown: Rundown; projectI
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             {categories.map((c) => (
               <MetaItem key={c}
-                text={c}>
-                <ViewQuiltSharpIcon />
+                text={c}
+                size={24}>
+                <PackMark name={c} />
               </MetaItem>
             ))}
           </Box>

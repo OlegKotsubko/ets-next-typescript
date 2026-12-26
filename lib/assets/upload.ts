@@ -61,7 +61,17 @@ export function storageFailure(err: unknown): Response {
   return Response.json({ error: `storage failed: ${reason} (ref ${ref})` }, { status: 500 })
 }
 
-export async function uploadAsset(projectId: string, file: File) {
-  const key = `${projectId}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`
+// Stores a file under `<folder>/<uuid>-<safe-name>` in the bucket (or public/media
+// locally). `folder` is a project id for tournament media, or `assets` for the
+// shared File Management folder.
+export async function uploadToFolder(folder: string, file: File) {
+  const key = `${folder}/${crypto.randomUUID()}-${sanitizeFileName(file.name)}`
   return putObject(key, await file.arrayBuffer(), file.type)
 }
+
+export async function uploadAsset(projectId: string, file: File) {
+  return uploadToFolder(projectId, file)
+}
+
+// The shared, app-wide folder behind the header's File Management dialog.
+export const SHARED_ASSETS_FOLDER = 'assets'

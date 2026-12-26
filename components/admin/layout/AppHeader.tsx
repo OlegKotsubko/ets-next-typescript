@@ -8,11 +8,13 @@ import {
 } from '@mui/material'
 import ImageIcon from '@mui/icons-material/Image'
 import LogoutIcon from '@mui/icons-material/Logout'
+import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
 import { HEADER_HEIGHT } from '@/lib/theme'
 import { signOut } from '@/lib/auth-client'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import { TournamentLogo } from '@/components/admin/projects/TournamentLogo'
+import { FileManagerDialog } from '@/components/admin/files/FileManagerDialog'
 import { BrandLogo } from './BrandLogo'
 
 function initials(text: string): string {
@@ -39,6 +41,7 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
     { skip: !projectId || !rundownId },
   )
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const [filesOpen, setFilesOpen] = useState(false)
 
   const dataHref = projectId ? `/projects/${projectId}/data` : ''
   const overlaysHref = projectId ? `/projects/${projectId}/rundowns` : ''
@@ -78,7 +81,7 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           </>
         )}
 
-        {projectId && rundown && (
+        {projectId && rundownId && rundown && (
           <Box component={Link}
             href={`/projects/${projectId}/rundowns/${rundown.id}`}
             sx={{
@@ -105,10 +108,9 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
 
         <Box sx={{ flex: 1 }} />
 
-        {project && (
+        {projectId && project && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
             <TournamentLogo title={project.title}
-              logoUrl={project.logoUrl}
               packs={project.overlayPacks} />
             <Typography variant="subtitle1"
               sx={{
@@ -123,6 +125,19 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
             </Typography>
           </Box>
         )}
+
+        <Tooltip title="File Management">
+          <IconButton onClick={() => setFilesOpen(true)}
+            aria-label="File Management"
+            sx={{ borderRadius: '2px' }}>
+            <Avatar variant="square"
+              sx={tileSx}>
+              <CloudUploadOutlinedIcon />
+            </Avatar>
+          </IconButton>
+        </Tooltip>
+        <FileManagerDialog open={filesOpen}
+          onClose={() => setFilesOpen(false)} />
 
         <Tooltip title={userLabel}>
           <IconButton onClick={(e) => setMenuAnchor(e.currentTarget)}

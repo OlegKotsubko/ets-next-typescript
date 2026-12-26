@@ -3,5 +3,5 @@
 import GeneralPack from '@/overlays/general/pack'
 
 export const packs = [
-  { name: 'general', ...GeneralPack },
+  { name: 'general', ...GeneralPack, logoUrl: '/overlays/general/logo.png', logoKind: 'image' as const },
 ] as const

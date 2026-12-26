@@ -1,8 +1,9 @@
 'use client'
 import { Controller, type Control } from 'react-hook-form'
 import {
-  Autocomplete, Box, Checkbox, Chip, FormControlLabel, MenuItem, TextField,
+  Box, Checkbox, FormControlLabel, MenuItem, TextField,
 } from '@mui/material'
+import { ChipMultiSelect } from '@/components/admin/inputs/ChipMultiSelect'
 import { describeModel } from '@/lib/overlays/catalog'
 import { useListTeamsQuery } from '@/store/apis/teamsApi'
 import type { Team } from '@/lib/entities/teams'
@@ -107,33 +108,15 @@ export function OverlayWidgetFields({
                 }
                 if (f.input_type === 'selectmulti') {
                   const choices = f.choices ?? []
-                  const labelOf = new Map(choices)
                   const value = Array.isArray(field.value) ? (field.value as string[]) : []
                   return (
-                    <Autocomplete multiple
-                      size="small"
-                      options={choices.map(([v]) => v)}
-                      getOptionLabel={(v) => labelOf.get(v) ?? v}
-                      disabled={disabled || !choices.length}
+                    <ChipMultiSelect label={f.label}
+                      options={choices.map(([v, l]) => ({ value: v, label: l }))}
                       value={value}
-                      onChange={(_e, v) => field.onChange(v)}
-                      renderTags={(vals, getTagProps) => vals.map((v, index) => {
-                        const { key, ...itemProps } = getTagProps({ index })
-                        return (
-                          <Chip key={key}
-                            color="primary"
-                            size="small"
-                            label={labelOf.get(v) ?? v}
-                            {...itemProps} />
-                        )
-                      })}
-                      renderInput={(params) => (
-                        <TextField {...params}
-                          variant="filled"
-                          label={f.label}
-                          error={!!fieldState.error}
-                          helperText={helperText} />
-                      )} />
+                      onChange={field.onChange}
+                      disabled={disabled || !choices.length}
+                      error={!!fieldState.error}
+                      helperText={helperText} />
                   )
                 }
                 if (f.input_type === 'list_object') {

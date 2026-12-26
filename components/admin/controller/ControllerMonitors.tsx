@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNewOutlined'
+import { copyText } from '@/lib/clipboard'
 import { ResponsiveIframe } from './ResponsiveIframe'
 
 const DISPLAY_FILTERS = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
@@ -44,7 +45,7 @@ export function ControllerPreview({
   const airUrl = () => `${window.location.origin}/air/${uuid}${airQuery(filter)}`
 
   function copy() {
-    navigator.clipboard.writeText(airUrl()).then(() => setCopied(true))
+    copyText(airUrl()).then((ok) => { if (ok) setCopied(true) })
   }
 
   return (

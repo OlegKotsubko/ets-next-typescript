@@ -1,4 +1,4 @@
-const PROTECTED_PREFIXES = ['/projects', '/api/projects']
+const PROTECTED_PREFIXES = ['/projects', '/api/projects', '/api/files']
 
 export type GuardDecision = 'allow' | 'redirect-login' | 'unauthorized'
 

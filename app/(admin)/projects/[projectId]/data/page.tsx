@@ -1,18 +1,10 @@
 'use client'
 import { use } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  Alert, Box, Card, CardActionArea, CardContent, Skeleton, Typography,
-} from '@mui/material'
-import Grid from '@mui/material/Grid2'
-import { DATA_SECTIONS } from '@/lib/dataSections'
+import { Alert, Box, Skeleton, Typography } from '@mui/material'
 import { PageHeader } from '@/components/admin/crud/PageHeader'
 import { TournamentSettingsForm } from '@/components/admin/projects/TournamentSettingsForm'
 import { useDeleteProjectMutation, useGetProjectQuery, useUpdateProjectMutation } from '@/store/apis/projectsApi'
-
-// Etalon card accents (primary, warning, success, secondary), cycled.
-const ACCENTS = ['primary.main', 'warning.main', 'success.main', 'secondary.main'] as const
 
 export default function DataHubPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = use(params)
@@ -41,8 +33,7 @@ export default function DataHubPage({ params }: { params: Promise<{ projectId: s
         ) : project ? (
           // Keyed by id so switching tournaments re-seeds the form.
           <TournamentSettingsForm key={project.id}
-            projectId={projectId}
-            initial={{ title: project.title, status: project.status, overlayPacks: project.overlayPacks, logoUrl: project.logoUrl }}
+            initial={{ title: project.title, status: project.status, overlayPacks: project.overlayPacks }}
             onSubmit={(data) => updateProject({ projectId: project.id, data }).unwrap()}
             onDelete={async () => {
               await deleteProject({ projectId: project.id }).unwrap()
@@ -53,41 +44,6 @@ export default function DataHubPage({ params }: { params: Promise<{ projectId: s
             height={88} />
         )}
       </Box>
-
-      <Typography variant="h6"
-        sx={{ fontWeight: 700, mb: 2 }}>
-        Sections
-      </Typography>
-      <Grid container
-        spacing={2}>
-        {DATA_SECTIONS.map((s, i) => (
-          <Grid key={s.slug}
-            size={{ xs: 12, sm: 6, md: 4 }}>
-            <Card variant="outlined"
-              sx={{
-                height: '100%',
-                bgcolor: 'background.shark',
-                borderLeft: 4,
-                borderLeftColor: ACCENTS[i % ACCENTS.length],
-              }}>
-              <CardActionArea component={Link}
-                href={`/projects/${projectId}/data/${s.slug}`}
-                sx={{ height: '100%' }}>
-                <CardContent>
-                  <Typography variant="h6"
-                    sx={{ fontWeight: 700 }}>
-                    {s.label}
-                  </Typography>
-                  <Typography variant="body2"
-                    color="text.secondary">
-                    {s.description}
-                  </Typography>
-                </CardContent>
-              </CardActionArea>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
     </>
   )
 }
