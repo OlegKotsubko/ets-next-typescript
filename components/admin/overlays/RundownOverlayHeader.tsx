@@ -58,6 +58,7 @@ export function RundownOverlayHeader({ rundown, projectId }: { rundown: Rundown;
   function openEdit() {
     setName(rundown.name)
     setImage(rundown.image)
+    setUploading(false)
     setEditOpen(true)
   }
   async function save() {

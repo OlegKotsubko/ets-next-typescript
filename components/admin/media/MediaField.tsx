@@ -47,14 +47,30 @@ export function MediaField({
   const [libraryOpen, setLibraryOpen] = useState(false)
   const idMode = valueAs === 'id'
 
+  // The callbacks are read through refs: a parent usually hands a fresh function
+  // each render, which must neither re-fire the busy effect (an endless render
+  // loop) nor leave an upload finishing into a stale closure.
+  const onChangeRef = useRef(onChange)
+  const onBusyRef = useRef(onBusyChange)
+  const uploadingRef = useRef(false)
+  useEffect(() => {
+    onChangeRef.current = onChange
+    onBusyRef.current = onBusyChange
+    uploadingRef.current = uploading
+  })
+
   const first = useRef(true)
   useEffect(() => {
     if (first.current) {
       first.current = false
       return
     }
-    onBusyChange?.(uploading)
-  }, [uploading, onBusyChange])
+    onBusyRef.current?.(uploading)
+  }, [uploading])
+  // Leaving mid-upload (a dialog closed) must not leave the form believing it is busy.
+  useEffect(() => () => {
+    if (uploadingRef.current) onBusyRef.current?.(false)
+  }, [])
 
   const picked = idMode ? library?.find((i) => i.id === value) : undefined
   const url = idMode ? (picked?.url ?? null) : (typeof value === 'string' ? value : null)
@@ -66,7 +82,7 @@ export function MediaField({
     const file = input.files?.[0]
     if (!file) return
     const meta = await upload(file)
-    if (meta) onChange(meta.url, meta)
+    if (meta) onChangeRef.current(meta.url, meta)
     // Let the same file be picked again after a failure.
     input.value = ''
   }

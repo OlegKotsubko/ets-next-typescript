@@ -71,4 +71,18 @@ describe('RundownOverlayHeader edit dialog', () => {
     pickFile()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
   })
+
+  it('Save is enabled again when the dialog is reopened after cancelling an upload', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<RundownOverlayHeader rundown={rundown(null)}
+      projectId="3" />)
+    const user = userEvent.setup()
+    await openEdit()
+    pickFile()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Edit rundown' }))
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeEnabled()
+  })
 })

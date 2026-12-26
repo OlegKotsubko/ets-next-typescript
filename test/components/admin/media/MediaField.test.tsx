@@ -80,6 +80,22 @@ describe('MediaField', () => {
     expect(screen.getByRole('img', { name: 'Logo placeholder' })).toHaveStyle({ width: '96px', height: '54px' })
   })
 
+  it('lets the form know it is no longer busy when it unmounts mid-upload', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    const onBusyChange = vi.fn()
+    const { unmount } = render(<MediaField projectId="1"
+      label="Logo"
+      kind="image"
+      shape="square"
+      value={null}
+      onChange={vi.fn()}
+      onBusyChange={onBusyChange} />)
+    pick(png())
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(true))
+    unmount()
+    expect(onBusyChange).toHaveBeenLastCalledWith(false)
+  })
+
   it('accepts only the right kind of file', () => {
     renderField({ kind: 'video' })
     expect(document.querySelector('input[type="file"]')).toHaveAttribute('accept', 'video/*')
