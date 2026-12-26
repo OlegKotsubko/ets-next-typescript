@@ -35,7 +35,7 @@ export default function RundownsPage({ params }: { params: Promise<{ projectId: 
 
   const addButton = (
     <Button variant="contained"
-      color="secondary"
+      color="primary"
       size="large"
       startIcon={<AddIcon />}
       disabled={isCreating}

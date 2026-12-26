@@ -1,4 +1,4 @@
-# ETS — weplay studios Live-Stream Graphics
+# D\TS — Live-Stream Graphics
 
 A Next.js application that serves broadcast graphics (lower-thirds, scoreboards, player cards, sponsor bugs) to streaming software such as **OBS** and **vMix** via browser sources. An operator drives the broadcast from an admin UI; preview and on-air channels render the same React title components fed by Server-Sent Events.
 
