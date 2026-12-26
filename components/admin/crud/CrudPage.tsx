@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
   IconButton, Snackbar, Alert, Tooltip,
@@ -10,8 +10,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { entityPlural, type EntityDef } from '@/lib/entities/types'
-import { AssetPickerField } from './AssetPickerField'
-import { FileField } from './FileField'
+import { MediaWidget } from './MediaWidget'
 import { SocialLinksField } from './SocialLinksField'
 import { TypedImagesField } from './TypedImagesField'
 import { RosterField } from './RosterField'
@@ -32,6 +31,12 @@ export function CrudPage<TRow extends { id: number }>({
   const [deleting, setDeleting] = useState<TRow | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // Which media fields in the open form are mid-upload; Save waits for all of them.
+  const [busyFields, setBusyFields] = useState<Record<string, boolean>>({})
+  const setFieldBusy = useCallback((name: string, busy: boolean) => {
+    setBusyFields((prev) => (!!prev[name] === busy ? prev : { ...prev, [name]: busy }))
+  }, [])
+  const uploading = Object.values(busyFields).some(Boolean)
 
   const plural = entityPlural(entityDef)
   const listHookName = `useList${plural}Query`
@@ -58,20 +63,25 @@ export function CrudPage<TRow extends { id: number }>({
   function openCreate() {
     setEditing(null)
     reset({})
+    setBusyFields({})
     setOpen(true)
   }
 
   function openEdit(row: TRow) {
     setEditing(row)
     reset(row)
+    setBusyFields({})
     setOpen(true)
   }
 
   async function onSubmit(data: Record<string, unknown>) {
     // Nullable DB columns come back as null and empty text fields as ''; both
     // would fail `z.*.optional()`. Strip them so optional fields validate.
+    // The exception: a media field the operator emptied while editing keeps its
+    // null, which is what clears the saved file.
+    const mediaFields = new Set(entityDef.fields.filter((f) => f.widget === 'media').map((f) => f.name))
     const cleaned = Object.fromEntries(
-      Object.entries(data).filter(([, v]) => v !== null && v !== ''),
+      Object.entries(data).filter(([k, v]) => v !== '' && (v !== null || (editing !== null && mediaFields.has(k)))),
     )
     if (editing) await updateRow({ projectId, id: editing.id, data: cleaned })
     else await createRow({ projectId, data: cleaned })
@@ -194,25 +204,19 @@ export function CrudPage<TRow extends { id: number }>({
                       </TextField>
                     )
                   }
-                  if (field.widget === 'file') {
-                    return <FileField label={field.label}
-                      projectId={projectId}
-                      accept={field.accept}
+                  if (field.widget === 'media') {
+                    return <MediaWidget projectId={projectId}
+                      field={field}
                       value={rhf.value ?? null}
-                      onChange={rhf.onChange}
-                      onUploaded={(meta) => {
+                      onChange={(next, item) => {
+                        rhf.onChange(next)
                         // Save the operator typing a name for every upload —
                         // but never overwrite one they already entered.
                         const target = field.autoNameField
-                        if (target && !getValues(target)) setValue(target, meta.name)
+                        if (target && item && 'mimeType' in item && !getValues(target)) setValue(target, item.name)
                       }}
+                      onBusyChange={setFieldBusy}
                       error={fieldState.error?.message} />
-                  }
-                  if (field.widget === 'asset-picker') {
-                    return <AssetPickerField projectId={projectId}
-                      value={rhf.value ?? null}
-                      onChange={rhf.onChange}
-                      kind="other" />
                   }
                   if (field.widget === 'social-links') {
                     return <SocialLinksField label={field.label}
@@ -220,7 +224,9 @@ export function CrudPage<TRow extends { id: number }>({
                       onChange={rhf.onChange} />
                   }
                   if (field.widget === 'typed-images') {
-                    return <TypedImagesField label={field.label}
+                    return <TypedImagesField projectId={projectId}
+                      label={field.label}
+                      onBusyChange={(busy) => setFieldBusy(field.name, busy)}
                       photoTypes={field.photoTypes ?? []}
                       value={rhf.value ?? []}
                       onChange={rhf.onChange} />
@@ -250,7 +256,8 @@ export function CrudPage<TRow extends { id: number }>({
 Cancel
             </Button>
             <Button type="submit"
-              variant="contained">
+              variant="contained"
+              disabled={uploading}>
 Save
             </Button>
           </DialogActions>

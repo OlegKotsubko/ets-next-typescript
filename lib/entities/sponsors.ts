@@ -15,8 +15,19 @@ export const sponsorsEntityDef: EntityDef<Sponsor> = {
   entityName: 'Sponsor',
   fields: [
     { name: 'name', label: 'Name', widget: 'text' },
-    { name: 'logoUrl', label: 'Logo URL', widget: 'text' },
-    { name: 'videoId', label: 'Video ID', widget: 'text' },
+    {
+      name: 'logoUrl', label: 'Logo', widget: 'media', mediaKind: 'image', shape: 'square',
+    },
+    // Stores a video row's id, so it can only be picked, not uploaded.
+    {
+      name: 'videoId',
+      label: 'Video',
+      widget: 'media',
+      mediaKind: 'video',
+      shape: 'wide',
+      library: { source: 'videos' },
+      valueAs: 'id',
+    },
   ],
   createSchema: createSponsorSchema,
   columns: [
