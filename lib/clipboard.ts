@@ -1,0 +1,10 @@
+// Copies text to the clipboard; resolves true on success, false when the browser
+// refuses (insecure context, permission denied).
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
