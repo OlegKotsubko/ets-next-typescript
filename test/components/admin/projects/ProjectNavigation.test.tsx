@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { ProjectCard } from '@/components/admin/projects/ProjectCard'
 import { ProjectNavigation } from '@/components/admin/projects/ProjectNavigation'
 import type { Project } from '@/store/apis/projectsApi'
@@ -16,20 +16,29 @@ describe('ProjectCard', () => {
     expect(screen.getByText('ongoing')).toBeInTheDocument()
   })
 
-  describe('pack badges', () => {
-    const withLogo = { ...project, logoUrl: 'https://cdn.example/l.png', overlayPacks: ['general', 'mystery'] } as Project
+  describe('logo', () => {
+    const packed = (over: Partial<Project>) => ({ ...project, logoUrl: null, overlayPacks: ['general'], ...over }) as Project
 
-    it('shows the pack image when the pack has a config, and a text chip when it has none', () => {
-      render(<ProjectCard project={withLogo} />)
-      expect(screen.getByRole('img', { name: 'General' })).toHaveAttribute('src', expect.stringMatching(/brand\/general\.svg$/))
-      expect(screen.getByText('mystery')).toBeInTheDocument()
+    it("falls back to the first selected pack's image when the tournament has no logo", () => {
+      render(<ProjectCard project={packed({})} />)
+      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', expect.stringMatching(/brand\/general\.png$/))
     })
 
-    it('falls back to a text chip when the pack image fails to load', () => {
-      render(<ProjectCard project={withLogo} />)
-      fireEvent.error(screen.getByRole('img', { name: 'General' }))
-      expect(screen.queryByRole('img', { name: 'General' })).toBeNull()
-      expect(screen.getByText('General')).toBeInTheDocument()
+    it("prefers the tournament's own logo over the pack image", () => {
+      render(<ProjectCard project={packed({ logoUrl: 'https://cdn.example/own.png' })} />)
+      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', 'https://cdn.example/own.png')
+    })
+
+    it('shows initials when neither a logo nor a pack image exists', () => {
+      render(<ProjectCard project={packed({ overlayPacks: ['mystery'] })} />)
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.getByText('AT')).toBeInTheDocument()
+    })
+
+    it('no longer draws pack badges', () => {
+      render(<ProjectCard project={packed({ overlayPacks: ['general', 'mystery'] })} />)
+      expect(screen.queryByText('mystery')).toBeNull()
+      expect(screen.queryByTitle('General')).toBeNull()
     })
   })
 })

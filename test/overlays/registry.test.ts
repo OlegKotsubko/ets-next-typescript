@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  listOverlays, getOverlayModel, describeModel, isDeclaredAction, getPack,
+  listOverlays, getOverlayModel, describeModel, isDeclaredAction, getPack, getPackLogo,
 } from '@/lib/overlays/catalog'
 import { scanOverlayDirs, scanPackDirs, buildSources } from '@/lib/overlays/codegen'
 
@@ -55,7 +55,15 @@ describe('pack config', () => {
 
   it('getPack returns the general pack with a bucket image, undefined for an unknown pack', () => {
     expect(getPack('general')).toMatchObject({ name: 'general', title: 'General' })
-    expect(getPack('general')!.imageUrl).toMatch(/^https:\/\/.+\/brand\/general\.svg$/)
+    expect(getPack('general')!.imageUrl).toMatch(/^https:\/\/.+\/brand\/general\.png$/)
     expect(getPack('nope')).toBeUndefined()
+  })
+
+  it('getPackLogo is the first selected pack that has an image, else null', () => {
+    const general = getPack('general')!.imageUrl
+    expect(getPackLogo(['general'])).toBe(general)
+    expect(getPackLogo(['mystery', 'general'])).toBe(general)
+    expect(getPackLogo(['mystery'])).toBeNull()
+    expect(getPackLogo([])).toBeNull()
   })
 })

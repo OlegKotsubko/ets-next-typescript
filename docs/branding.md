@@ -21,12 +21,14 @@ There are no brand colours in code. They live only in the image files below, and
 Each title pack (a top-level `overlays/<pack>/` folder) may have a `pack.ts`:
 
 ```ts
-export default { title: 'General', imageUrl: 'https://<media-host>/brand/general.svg' }
+export default { title: 'General', imageUrl: 'https://<media-host>/brand/general.png' }
 ```
 
-`npm run titles:generate` bakes these into `lib/overlays/packs.generated.ts`; `getPack(name)` reads them. A tournament card shows one small badge per pack in its `overlayPacks`: the pack's image, or a text chip with the folder name when the pack has no `pack.ts`. If the image fails to load, the badge shows the chip.
+`npm run titles:generate` bakes these into `lib/overlays/packs.generated.ts`; `getPack(name)` reads them and `getPackLogo(packs)` returns the first selected pack's image.
 
-The image address is hardcoded on purpose. The file is uploaded to the media bucket by hand; the source for `general` is `brand/general-pack.svg` (upload it as `brand/general.svg`). After a custom domain replaces `r2.dev`, update the address in `pack.ts` (`scripts/swap-media-host.ts` only rewrites database rows).
+**The pack image is the tournament's logo** wherever the logo appears (tournament card, app header), when the tournament has no logo of its own: own logo, else the first selected pack that has an image, else the title's initials (also shown if the image fails to load). It is UI only: broadcast titles never read it (`OpeningTimer` still uses the tournament's own `logo` asset). Nothing is saved, so changing `pack.ts` changes every tournament that uses the pack.
+
+The image address is hardcoded on purpose. Upload the file to the media bucket by hand (for `general`: as `brand/general.png`). After a custom domain replaces `r2.dev`, update the address in `pack.ts` (`scripts/swap-media-host.ts` only rewrites database rows).
 
 ## Empty-image placeholders
 

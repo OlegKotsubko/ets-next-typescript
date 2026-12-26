@@ -25,9 +25,8 @@ describe('branding', () => {
     expect(existsSync('lib/brand.ts')).toBe(false)
     expect(code().filter((f) => /#FF653F/i.test(readFileSync(f, 'utf8')))).toEqual([])
   })
-  it('ships the SVG logo and the pack image source', () => {
+  it('ships the SVG logo', () => {
     expect(readFileSync('public/brand/logo.svg', 'utf8')).toContain('<svg')
-    expect(existsSync('brand/general-pack.svg')).toBe(true)
   })
   it('ships favicons as SVG, ICO and PNG images', () => {
     expect(readFileSync('app/(admin)/icon.svg', 'utf8')).toContain('<svg')
