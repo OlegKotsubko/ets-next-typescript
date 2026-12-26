@@ -93,6 +93,17 @@ describe('MediaField', () => {
     expect(p.onChange).toHaveBeenCalledWith(null)
   })
 
+  it('previews a saved video as a muted video, not an image', () => {
+    const { container } = render(<MediaField projectId="1"
+      label="Stinger"
+      kind="any"
+      shape="wide"
+      value="https://cdn.example/1/loop.webm"
+      onChange={vi.fn()} />)
+    expect(container.querySelector('video')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Stinger' })).toBeNull()
+  })
+
   it('has no library button unless a library is given', () => {
     renderField()
     expect(screen.queryByRole('button', { name: /library/i })).toBeNull()

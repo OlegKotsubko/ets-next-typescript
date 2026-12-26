@@ -53,6 +53,27 @@ describe('CrudPage media fields', () => {
     expect(update.mock.calls[0][0]).toMatchObject({ id: 1, data: { logoUrl: null, videoId: 9 } })
   })
 
+  it("fills the Name from the uploaded file's own name, but never over one already typed", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        url: 'https://cdn.example/1/x-intro.webm', name: 'intro.webm', mimeType: 'video/webm', sizeBytes: 1,
+      }),
+    } as unknown as Response)))
+    const { api, create } = fakeApi('Asset', [])
+    render(<CrudPage projectId="1"
+      entityDef={assetsEntityDef}
+      api={api} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /add asset/i }))
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'intro.webm', { type: 'video/webm' })] })
+    fireEvent.change(input)
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('intro.webm'))
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('blocks Save while a file is uploading', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     const { api } = fakeApi('Asset', [])

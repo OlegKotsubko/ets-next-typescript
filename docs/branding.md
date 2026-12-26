@@ -27,3 +27,7 @@ export default { title: 'General', imageUrl: 'https://<media-host>/brand/general
 `npm run titles:generate` bakes these into `lib/overlays/packs.generated.ts`; `getPack(name)` reads them. A tournament card shows one small badge per pack in its `overlayPacks`: the pack's image, or a text chip with the folder name when the pack has no `pack.ts`. If the image fails to load, the badge shows the chip.
 
 The image address is hardcoded on purpose. The file is uploaded to the media bucket by hand; the source for `general` is `brand/general-pack.svg` (upload it as `brand/general.svg`). After a custom domain replaces `r2.dev`, update the address in `pack.ts` (`scripts/swap-media-host.ts` only rewrites database rows).
+
+## Empty-image placeholders
+
+`public/placeholders/image-wide.png` and `image-square.png` are the images an empty `MediaField` shows (`components/admin/media/MediaPreview.tsx`).
