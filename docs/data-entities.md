@@ -140,7 +140,7 @@ From `tournament-assets` and `tournament-videos`. Assets carry an `asset_type` (
 
 ### Image and video fields
 
-Every image or video in the admin is a `MediaField` (`components/admin/media/MediaField.tsx`): the operator uploads a file or picks one from the project's library (Data → Assets for images, Data → Videos for videos). There is no URL text box. The saved value is the file's URL, except a sponsor's `videoId`, which is a library row's id.
+Every image or video in the admin is a `MediaField` (`components/admin/media/MediaField.tsx`): the operator uploads a file or picks one from the project's library (Data → Assets for images, Data → Videos for videos). There is no URL text box. The exception is the live-ops pickers (the controller's stinger and an overlay's *More settings* mixers and backgrounds): they keep the etalon's compact select with a ▶ preview (`components/admin/media/PreviewSelect.tsx`) and pick from the library only. The saved value is the file's URL, except a sponsor's `videoId`, which is a library row's id.
 
 - Entity forms declare it with `widget: 'media'` in the entity definition (`mediaKind`, `shape`, optional `library`, `valueAs`, `required`); `CrudPage` renders it. The Assets and Videos pages are `required` (replace, no Remove) and have no library, since they are the library.
 - Inline uploads are not added to the library; they only set that field.

@@ -133,9 +133,8 @@ describe('ControllerThread', () => {
       renderWithStinger()
       await user.click(screen.getByRole('checkbox', { name: 'Stinger' }))
       expect(screen.getByText('Stinger on')).toBeInTheDocument()
-      const field = screen.getByText('Stinger video').parentElement as HTMLElement
-      await user.click(within(field).getByRole('button', { name: 'Choose from library' }))
-      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Whoosh' }))
+      await user.click(screen.getByRole('combobox', { name: 'Stinger video' }))
+      await user.click(await screen.findByRole('option', { name: 'Whoosh' }))
       await user.click(await screen.findByRole('button', { name: 'AIR' }))
       expect(airAll.mock.calls[0][0].stinger).toBe('/m/whoosh.webm')
     })

@@ -7,7 +7,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { OverlayThumbnail } from './OverlayThumbnail'
-import { MediaField } from '@/components/admin/media/MediaField'
+import { PreviewSelect } from '@/components/admin/media/PreviewSelect'
 import type { MediaOptions } from '@/components/admin/media/types'
 import { OVERLAY_COLOR_OPTIONS } from './overlayColors'
 
@@ -54,12 +54,6 @@ export function OverlayPropertiesForm({
     backgroundVideo: overlay.backgroundVideo,
     backgroundImage: overlay.backgroundImage,
   })
-  // Which media fields are mid-upload; Save waits for all of them.
-  const [busy, setBusy] = useState<Record<string, boolean>>({})
-  const busyHandlers = useMemo(() => Object.fromEntries(MEDIA_KEYS.map((key) => [
-    key, (b: boolean) => setBusy((prev) => (!!prev[key] === b ? prev : { ...prev, [key]: b })),
-  ])) as Record<MediaKey, (b: boolean) => void>, [])
-  const uploading = Object.values(busy).some(Boolean)
   const [cuts, setCuts] = useState<Record<CutKey, string>>({
     inTransitionCutPoint: cutToText(overlay.inTransitionCutPoint),
     outTransitionCutPoint: cutToText(overlay.outTransitionCutPoint),
@@ -81,14 +75,11 @@ export function OverlayPropertiesForm({
   }
 
   const mediaSelect = (key: MediaKey, label: string, options: MediaOptions[keyof MediaOptions], kind: 'video' | 'image' = 'video') => (
-    <MediaField projectId={String(overlay.projectId)}
-      label={label}
+    <PreviewSelect label={label}
       kind={kind}
-      shape="wide"
       value={urls[key]}
-      library={options}
-      onChange={(url) => setUrls((prev) => ({ ...prev, [key]: url as string | null }))}
-      onBusyChange={busyHandlers[key]} />
+      options={options}
+      onChange={(url) => setUrls((prev) => ({ ...prev, [key]: url }))} />
   )
   const cutField = (key: CutKey, label: string) => (
     <TextField variant="filled"
@@ -205,8 +196,7 @@ export function OverlayPropertiesForm({
         </Button>
         <Button type="submit"
           variant="contained"
-          size="large"
-          disabled={uploading}>
+          size="large">
           Save
         </Button>
       </Box>

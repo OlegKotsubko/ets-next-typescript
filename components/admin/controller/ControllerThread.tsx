@@ -7,7 +7,7 @@ import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { ControllerThreadWidget } from './ControllerThreadWidget'
 import { scrollSx } from './ControllerPrimitives'
 import { useControllerStinger } from './StingerContext'
-import { MediaField } from '@/components/admin/media/MediaField'
+import { PreviewSelect } from '@/components/admin/media/PreviewSelect'
 import type { MediaOption } from '@/components/admin/media/types'
 
 // Port of etalon ControllerThread: the stinger settings row over a
@@ -33,8 +33,7 @@ export function ControllerThread({
       sx={{
         display: 'grid', gridTemplateRows: 'auto 1fr', px: 1, pb: 1, height: '100%', minHeight: 0,
       }}>
-      <ThreadSettings mixers={mixers}
-        projectId={projectId} />
+      <ThreadSettings mixers={mixers} />
       <Box sx={{
         display: 'grid', gridTemplateRows: 'minmax(0, 1fr) 64px minmax(0, 1fr)', gap: 1, minHeight: 0,
       }}>
@@ -58,7 +57,7 @@ export function ControllerThread({
 // Etalon ControllerThreadSettings: the global stinger. When on, a fullscreen
 // take (stage, or AIR) plays the picked video over the whole canvas and cuts
 // to the new picture at its midpoint.
-function ThreadSettings({ mixers, projectId }: { mixers: MediaOption[]; projectId: string }) {
+function ThreadSettings({ mixers }: { mixers: MediaOption[] }) {
   const { setting, update } = useControllerStinger()
   return (
     <Box sx={{
@@ -73,15 +72,11 @@ function ThreadSettings({ mixers, projectId }: { mixers: MediaOption[]; projectI
         </Typography>
       </Box>
       <Box sx={{ flexGrow: 1, maxWidth: 260 }}>
-        <MediaField label="Stinger video"
-          projectId={projectId}
-          kind="video"
-          shape="wide"
-          compact
+        <PreviewSelect label="Stinger video"
           disabled={!setting.enabled}
           value={setting.url}
-          library={mixers}
-          onChange={(url) => update({ url: url as string | null })} />
+          options={mixers}
+          onChange={(url) => update({ url })} />
       </Box>
     </Box>
   )

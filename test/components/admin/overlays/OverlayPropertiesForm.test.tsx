@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, within, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
@@ -18,14 +18,6 @@ const overlay: RundownOverlay = {
   previewImg: null, isFullscreen: false, hasNextButton: false, order: 0,
   ...noMedia,
   data: { widget: { text: 'hi' } },
-}
-
-// A MediaField's label is its caption; the field is that caption's parent box.
-const fieldOf = (label: string) => screen.getByText(label).parentElement as HTMLElement
-function pickFile(field: HTMLElement) {
-  const input = field.querySelector('input[type="file"]') as HTMLInputElement
-  Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 's.webm', { type: 'video/webm' })] })
-  fireEvent.change(input)
 }
 
 function renderForm(over: Partial<Parameters<typeof OverlayPropertiesForm>[0]> = {}) {
@@ -58,37 +50,12 @@ describe('OverlayPropertiesForm', () => {
     const p = renderForm()
     await user.click(screen.getByText('More settings'))
     await user.type(screen.getByLabelText('In Cut Point'), '400')
-    await user.click(within(fieldOf('Mixer In')).getByRole('button', { name: 'Choose from library' }))
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Whoosh' }))
+    await user.click(screen.getByRole('combobox', { name: 'Mixer In' }))
+    await user.click(await screen.findByRole('option', { name: 'Whoosh' }))
     await user.click(await screen.findByRole('button', { name: 'Save' }))
     expect(p.onSave).toHaveBeenCalledWith(expect.objectContaining({
       inMixer: '/media/whoosh.webm', inTransitionCutPoint: 400,
     }))
-  })
-
-  it('an uploaded stinger is saved as the field value', async () => {
-    const url = 'https://cdn.example/3/new-stinger.webm'
-    vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: true, status: 201, json: async () => ({ url, name: 's.webm', mimeType: 'video/webm', sizeBytes: 1 }),
-    } as unknown as Response)))
-    const user = userEvent.setup()
-    const p = renderForm()
-    await user.click(screen.getByText('More settings'))
-    pickFile(fieldOf('Mixer In'))
-    await waitFor(() => expect(within(fieldOf('Mixer In')).getByText('new-stinger.webm')).toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(p.onSave).toHaveBeenCalledWith(expect.objectContaining({ inMixer: url }))
-    vi.unstubAllGlobals()
-  })
-
-  it('Save waits while a file is uploading', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
-    const user = userEvent.setup()
-    renderForm()
-    await user.click(screen.getByText('More settings'))
-    pickFile(fieldOf('Background Video'))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
-    vi.unstubAllGlobals()
   })
 
   it('an emptied cut point saves null', async () => {
