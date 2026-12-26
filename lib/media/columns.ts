@@ -24,5 +24,5 @@ export const MEDIA_COLUMNS: Column[] = [
 // URL-looking columns that uploads never fill.
 export const NOT_UPLOADS: Column[] = [
   { table: 'users', column: 'image' }, // the sign-in provider's avatar
-  { table: 'rundown_overlays', column: 'preview_img' }, // shipped in git under /overlays/previews/
+  { table: 'rundown_overlays', column: 'preview_img' }, // a settings.ts preview address (bucket or any path)
 ]

@@ -21,7 +21,8 @@ describe('OverlayCard', () => {
     expect(screen.getByText('GENERAL')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('1')).toBeInTheDocument()
-    expect(container.querySelector('img')).toBeNull() // previewImg is null
+    // previewImg is null → the wide placeholder
+    expect(container.querySelector('img')).toHaveAttribute('src', '/placeholders/image-wide.png')
   })
 
   it('the settings button selects; while selected it is a close button', () => {

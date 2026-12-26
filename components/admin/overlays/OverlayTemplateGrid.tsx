@@ -1,4 +1,5 @@
 import { Box, Card, Typography } from '@mui/material'
+import { PLACEHOLDER } from '@/components/admin/media/MediaPreview'
 import type { CatalogEntry } from '@/lib/overlays/types'
 
 function firstPreview(preview?: Record<string, string>): string | undefined {
@@ -50,26 +51,12 @@ export function OverlayTemplateGrid({
                 transition: (t) => t.transitions.create(['background-color']),
                 '&:hover': { bgcolor: 'background.neutral' },
               }}>
-              {src ? (
-                <Box component="img"
-                  src={src}
-                  alt=""
-                  sx={{
-                    display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'contain',
-                  }} />
-              ) : (
-                <Box sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '100%',
-                  aspectRatio: '16 / 9',
-                  color: 'text.secondary',
-                  fontSize: 12,
-                }}>
-                  {`No image for ${e.category}`}
-                </Box>
-              )}
+              <Box component="img"
+                src={src || PLACEHOLDER.wide}
+                alt=""
+                sx={{
+                  display: 'block', width: '100%', aspectRatio: '16 / 9', objectFit: 'contain',
+                }} />
               <Typography sx={{ width: '100%' }}>
                 {e.widgetName}
               </Typography>

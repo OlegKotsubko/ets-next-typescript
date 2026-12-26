@@ -92,7 +92,7 @@ Author-time presentation, read from the registry by `model` key (never in the SS
 // overlays/general/OpeningTimer/settings.ts
 export default {
   model: 'general-opening-timer',
-  preview: { default: '/overlays/previews/timer.jpg' },  // thumbnail in the picker
+  preview: { default: 'https://<media-host>/assets/<uuid>-timer.jpg' },  // thumbnail in the picker (optional)
   color: 4,                                              // 1..7 UI tag color
   isFullscreen: false,
 };
@@ -100,10 +100,10 @@ export default {
 
 `preview.default` is used **verbatim as an `<img src>`** (`OverlayThumbnail`), so it must be a servable path, not a bare filename. Two rules:
 
-- **Never put it under `/projects/`.** `proxy.ts` matches `/projects/:path*` and redirects anything below it to `/login` — including static files in `public/projects/`. A preview there 307s instead of loading; a *broadcast* asset there breaks on air, since `/air` and `/preview` are unauthenticated. Put overlay-shipped assets somewhere else in `public/` (this repo uses `public/overlays/previews/`).
+- **Never put it under `/projects/`.** `proxy.ts` matches `/projects/:path*` and redirects anything below it to `/login` — including static files in `public/projects/`. A preview there 307s instead of loading; a *broadcast* asset there breaks on air, since `/air` and `/preview` are unauthenticated. Put overlay-shipped assets somewhere else in `public/` (or upload it with the header's File Management and use that address).
 - **`previewImg` is snapshotted at placement time.** Adding an overlay to a rundown copies `entry.preview?.default` into `rundown_overlays.previewImg`; changing `settings.ts` afterwards does **not** update rows already placed.
 
-Thumbnails render at 128×72 — ship a file sized for that, not the 1920×1080 master.
+A template with no `preview` (or an empty one) shows the wide placeholder (`public/placeholders/image-wide.png`). Thumbnails render at 128×72 — ship a file sized for that, not the 1920×1080 master.
 
 ### Animations & mixers
 
