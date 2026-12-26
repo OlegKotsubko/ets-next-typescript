@@ -7,13 +7,13 @@ import type { Video } from '@/lib/entities/videos'
 import { isImage } from './mediaType'
 import type { LibraryItem, MediaKind } from './types'
 
-type Filter = { videoType?: Video['videoType']; assetType?: Asset['assetType'] }
+type Filter = { videoType?: Video['videoType']; assetType?: Asset['assetType']; skip?: boolean }
 
 /** The project's saved files of one kind: images are Data → Assets, videos are Data → Videos. */
 export function useProjectLibrary(projectId: string, kind: MediaKind, filter: Filter = {}): LibraryItem[] {
-  const { data: assets = [] } = useListAssetsQuery(projectId, { skip: kind !== 'image' }) as { data?: Asset[] }
-  const { data: videos = [] } = useListVideosQuery(projectId, { skip: kind !== 'video' }) as { data?: Video[] }
-  const { assetType, videoType } = filter
+  const { assetType, videoType, skip = false } = filter
+  const { data: assets = [] } = useListAssetsQuery(projectId, { skip: skip || kind !== 'image' }) as { data?: Asset[] }
+  const { data: videos = [] } = useListVideosQuery(projectId, { skip: skip || kind !== 'video' }) as { data?: Video[] }
 
   return useMemo(() => {
     if (kind === 'video') {

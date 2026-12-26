@@ -22,6 +22,7 @@ function fileName(url: string) {
  */
 export function MediaField({
   projectId, label, kind, shape, value, valueAs = 'url', library, onChange, onBusyChange, error, disabled = false,
+  removable = true,
 }: {
   projectId: string
   label: string
@@ -35,6 +36,8 @@ export function MediaField({
   onBusyChange?: (busy: boolean) => void
   error?: string
   disabled?: boolean
+  /** False for a required field: it can be replaced but not emptied. */
+  removable?: boolean
 }) {
   const { upload, uploading, error: uploadError, clearError } = useMediaUpload(projectId)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -127,7 +130,7 @@ export function MediaField({
                 {hasValue ? 'Library' : 'Choose from library'}
               </Button>
             )}
-            {hasValue && (
+            {hasValue && removable && (
               <Button color="error"
                 size="small"
                 disabled={disabled || uploading}
