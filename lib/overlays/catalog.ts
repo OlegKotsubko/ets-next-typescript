@@ -38,6 +38,15 @@ export type PackInfo = { name: string; title: string; imageUrl: string }
 export function getPack(name: string): PackInfo | undefined {
   return (packs as readonly PackInfo[]).find((p) => p.name === name)
 }
+// The image a tournament shows as its logo when it has none of its own: the first
+// selected pack that has one. UI only — broadcast titles never read it.
+export function getPackLogo(selectedPacks: string[]): string | null {
+  for (const name of selectedPacks) {
+    const image = getPack(name)?.imageUrl
+    if (image) return image
+  }
+  return null
+}
 export function getCatalogEntry(model: string): CatalogEntry | undefined {
   return byModel.get(model)
 }
