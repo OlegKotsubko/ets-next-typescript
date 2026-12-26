@@ -75,6 +75,11 @@ describe('MediaField', () => {
     await waitFor(() => expect(onBusyChange.mock.calls.map((c) => c[0])).toEqual([true, false]))
   })
 
+  it('compact draws a small preview for tight rows', () => {
+    renderField({ shape: 'wide', compact: true })
+    expect(screen.getByRole('img', { name: 'Logo placeholder' })).toHaveStyle({ width: '96px', height: '54px' })
+  })
+
   it('accepts only the right kind of file', () => {
     renderField({ kind: 'video' })
     expect(document.querySelector('input[type="file"]')).toHaveAttribute('accept', 'video/*')

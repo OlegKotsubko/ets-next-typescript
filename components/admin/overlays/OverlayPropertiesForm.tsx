@@ -1,5 +1,5 @@
 'use client'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import {
   Accordion, AccordionDetails, AccordionSummary, Box, Button, Dialog, DialogActions,
   DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Switch, TextField, Typography,
@@ -7,7 +7,8 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { OverlayThumbnail } from './OverlayThumbnail'
-import { MediaSelect, type MediaOptions } from './MediaSelect'
+import { MediaField } from '@/components/admin/media/MediaField'
+import type { MediaOptions } from '@/components/admin/media/types'
 import { OVERLAY_COLOR_OPTIONS } from './overlayColors'
 
 const LAYERS = [1, 2, 3, 4, 5, 6, 7]
@@ -21,6 +22,7 @@ const sectionSx = {
 } as const
 
 type MediaKey = 'inMixer' | 'outMixer' | 'innerMixer' | 'backgroundVideo' | 'backgroundImage'
+const MEDIA_KEYS: MediaKey[] = ['inMixer', 'outMixer', 'innerMixer', 'backgroundVideo', 'backgroundImage']
 type CutKey = 'inTransitionCutPoint' | 'outTransitionCutPoint'
 
 // Cut points are edited as text (so the field can be empty) and saved as ms.
@@ -52,6 +54,12 @@ export function OverlayPropertiesForm({
     backgroundVideo: overlay.backgroundVideo,
     backgroundImage: overlay.backgroundImage,
   })
+  // Which media fields are mid-upload; Save waits for all of them.
+  const [busy, setBusy] = useState<Record<string, boolean>>({})
+  const busyHandlers = useMemo(() => Object.fromEntries(MEDIA_KEYS.map((key) => [
+    key, (b: boolean) => setBusy((prev) => (!!prev[key] === b ? prev : { ...prev, [key]: b })),
+  ])) as Record<MediaKey, (b: boolean) => void>, [])
+  const uploading = Object.values(busy).some(Boolean)
   const [cuts, setCuts] = useState<Record<CutKey, string>>({
     inTransitionCutPoint: cutToText(overlay.inTransitionCutPoint),
     outTransitionCutPoint: cutToText(overlay.outTransitionCutPoint),
@@ -73,11 +81,14 @@ export function OverlayPropertiesForm({
   }
 
   const mediaSelect = (key: MediaKey, label: string, options: MediaOptions[keyof MediaOptions], kind: 'video' | 'image' = 'video') => (
-    <MediaSelect label={label}
+    <MediaField projectId={String(overlay.projectId)}
+      label={label}
       kind={kind}
+      shape="wide"
       value={urls[key]}
-      options={options}
-      onChange={(url) => setUrls((prev) => ({ ...prev, [key]: url }))} />
+      library={options}
+      onChange={(url) => setUrls((prev) => ({ ...prev, [key]: url as string | null }))}
+      onBusyChange={busyHandlers[key]} />
   )
   const cutField = (key: CutKey, label: string) => (
     <TextField variant="filled"
@@ -194,7 +205,8 @@ export function OverlayPropertiesForm({
         </Button>
         <Button type="submit"
           variant="contained"
-          size="large">
+          size="large"
+          disabled={uploading}>
           Save
         </Button>
       </Box>

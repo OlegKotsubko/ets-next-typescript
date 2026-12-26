@@ -14,12 +14,20 @@ export const SIZE = {
 
 export type Shape = keyof typeof SIZE
 
+/** Small previews for tight rows (the controller's stinger picker). */
+export const COMPACT_SIZE = {
+  wide: { width: 96, height: 54 },
+  square: { width: 56, height: 56 },
+} as const
+
+export const sizeOf = (shape: Shape, compact: boolean) => (compact ? COMPACT_SIZE[shape] : SIZE[shape])
+
 /** A file's preview: an image, or a video thumbnail that plays while hovered. */
 export function MediaPreview({
-  url, kind, label, shape,
-}: { url: string; kind: MediaKind | 'any'; label: string; shape: Shape }) {
+  url, kind, label, shape, compact = false,
+}: { url: string; kind: MediaKind | 'any'; label: string; shape: Shape; compact?: boolean }) {
   const box = {
-    ...SIZE[shape], objectFit: 'cover', borderRadius: 1, bgcolor: 'common.black', flexShrink: 0,
+    ...sizeOf(shape, compact), objectFit: 'cover', borderRadius: 1, bgcolor: 'common.black', flexShrink: 0,
   } as const
   if (kind === 'video' || (kind === 'any' && isVideo(url))) {
     return (

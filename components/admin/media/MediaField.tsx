@@ -4,7 +4,7 @@ import {
   Box, Button, LinearProgress, Stack, Typography,
 } from '@mui/material'
 import { LibraryDialog } from './LibraryDialog'
-import { MediaPreview, PLACEHOLDER, SIZE, type Shape } from './MediaPreview'
+import { MediaPreview, PLACEHOLDER, sizeOf, type Shape } from './MediaPreview'
 import { useMediaUpload } from './useMediaUpload'
 import type { LibraryItem, MediaKind, UploadedMeta } from './types'
 
@@ -22,7 +22,7 @@ function fileName(url: string) {
  */
 export function MediaField({
   projectId, label, kind, shape, value, valueAs = 'url', library, onChange, onBusyChange, error, disabled = false,
-  removable = true,
+  removable = true, compact = false,
 }: {
   projectId: string
   label: string
@@ -38,8 +38,12 @@ export function MediaField({
   disabled?: boolean
   /** False for a required field: it can be replaced but not emptied. */
   removable?: boolean
+  /** A smaller preview, for tight rows. */
+  compact?: boolean
 }) {
-  const { upload, uploading, error: uploadError, clearError } = useMediaUpload(projectId)
+  const {
+    upload, uploading, error: uploadError, clearError,
+  } = useMediaUpload(projectId)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const idMode = valueAs === 'id'
 
@@ -87,13 +91,14 @@ export function MediaField({
           <MediaPreview url={url}
             kind={kind}
             label={label}
-            shape={shape} />
+            shape={shape}
+            compact={compact} />
         ) : (
           <Box component="img"
             src={PLACEHOLDER[shape]}
             alt={`${label} placeholder`}
             sx={{
-              ...SIZE[shape], objectFit: 'cover', borderRadius: 1, flexShrink: 0,
+              ...sizeOf(shape, compact), objectFit: 'cover', borderRadius: 1, flexShrink: 0,
             }} />
         )}
         <Stack spacing={1}

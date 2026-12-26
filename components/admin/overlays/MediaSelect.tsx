@@ -6,12 +6,9 @@ import {
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline'
 import CloseIcon from '@mui/icons-material/Close'
 
-export type MediaOption = { name: string; url: string }
-export type MediaOptions = {
-  mixers: MediaOption[]
-  backgroundVideos: MediaOption[]
-  backgroundImages: MediaOption[]
-}
+import type { MediaOption } from '@/components/admin/media/types'
+
+export type { MediaOption }
 
 const NONE = ''
 
