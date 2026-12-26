@@ -81,7 +81,7 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           </>
         )}
 
-        {projectId && rundown && (
+        {projectId && rundownId && rundown && (
           <Box component={Link}
             href={`/projects/${projectId}/rundowns/${rundown.id}`}
             sx={{
@@ -108,7 +108,7 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
 
         <Box sx={{ flex: 1 }} />
 
-        {project && (
+        {projectId && project && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
             <TournamentLogo title={project.title}
               packs={project.overlayPacks} />
@@ -130,7 +130,10 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           <IconButton onClick={() => setFilesOpen(true)}
             aria-label="File Management"
             sx={{ borderRadius: '2px' }}>
-            <CloudUploadOutlinedIcon />
+            <Avatar variant="square"
+              sx={tileSx}>
+              <CloudUploadOutlinedIcon />
+            </Avatar>
           </IconButton>
         </Tooltip>
         <FileManagerDialog open={filesOpen}
