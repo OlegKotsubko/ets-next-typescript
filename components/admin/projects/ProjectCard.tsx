@@ -75,7 +75,6 @@ export function ProjectCard({ project }: { project: Project }) {
               '& .MuiAvatar-root': { width: '100%', height: '100%', bgcolor: 'transparent', p: 0 },
             }}>
             <TournamentLogo title={project.title}
-              logoUrl={project.logoUrl}
               packs={project.overlayPacks}
               size={44} />
           </Box>

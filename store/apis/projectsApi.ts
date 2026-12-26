@@ -5,10 +5,9 @@ export type Project = {
   title: string
   status: 'draft' | 'upcoming' | 'ongoing' | 'ended'
   overlayPacks: string[]
-  logoUrl: string | null
 }
 
-type ProjectInput = { title: string; status?: string; overlayPacks?: string[]; logoUrl?: string | null }
+type ProjectInput = { title: string; status?: string; overlayPacks?: string[] }
 
 export const projectsApi = createApi({
   reducerPath: 'projectsApi',

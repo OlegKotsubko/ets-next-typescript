@@ -16,9 +16,9 @@ describe('schema', () => {
     expect(schema).not.toHaveProperty('tags')
     expect(schema).not.toHaveProperty('projectTags')
   })
-  it('drops favourites and gives tournaments a logo', () => {
+  it('drops favourites and the tournament logo', () => {
     expect(schema).not.toHaveProperty('projectFavourites')
-    expect(schema.projects).toHaveProperty('logoUrl')
+    expect(schema.projects).not.toHaveProperty('logoUrl')
   })
   it('keeps the four better-auth tables', () => {
     for (const t of ['users', 'sessions', 'accounts', 'verifications']) {

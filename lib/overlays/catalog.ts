@@ -32,18 +32,19 @@ export function listOverlays(packs: string[]): CatalogEntry[] {
 export function listCategories(): string[] {
   return Array.from(new Set(entries.map((e) => e.category))).sort()
 }
-export type PackInfo = { name: string; title: string; imageUrl: string }
+export type PackLogo = { url: string; kind: 'image' | 'video' }
+export type PackInfo = { name: string; title: string; logoUrl: string | null; logoKind: 'image' | 'video' }
 // A pack's operator-facing config (overlays/<pack>/pack.ts); undefined for a
 // pack folder that has none.
 export function getPack(name: string): PackInfo | undefined {
   return (packs as readonly PackInfo[]).find((p) => p.name === name)
 }
-// The image a tournament shows as its logo when it has none of its own: the first
-// selected pack that has one. UI only — broadcast titles never read it.
-export function getPackLogo(selectedPacks: string[]): string | null {
+// The logo a tournament shows: the first selected pack with one (a file in
+// public/overlays/<pack>/, found by codegen). UI only — broadcast never reads it.
+export function getPackLogo(selectedPacks: string[]): PackLogo | null {
   for (const name of selectedPacks) {
-    const image = getPack(name)?.imageUrl
-    if (image) return image
+    const pack = getPack(name)
+    if (pack?.logoUrl) return { url: pack.logoUrl, kind: pack.logoKind }
   }
   return null
 }

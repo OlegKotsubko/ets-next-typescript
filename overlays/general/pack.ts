@@ -1,8 +1,6 @@
-// The "general" title pack. `imageUrl` is the logo a tournament shows (UI only,
-// never broadcast) when it has none of its own and this is its first pack with an
-// image. A hardcoded address on purpose: upload the file to the media bucket by
-// hand as brand/general.png.
+// The "general" title pack. Its logo is not configured here: drop
+// public/overlays/general/logo.png|jpg|jpeg|webp|webm into git and
+// `npm run titles:generate` picks it up (UI only, never broadcast).
 export default {
   title: 'General',
-  imageUrl: 'https://pub-591e58c1143f47838cee1e01c8109f33.r2.dev/brand/general.png',
 }

@@ -108,7 +108,6 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
         {project && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
             <TournamentLogo title={project.title}
-              logoUrl={project.logoUrl}
               packs={project.overlayPacks} />
             <Typography variant="subtitle1"
               sx={{

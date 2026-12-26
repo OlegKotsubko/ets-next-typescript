@@ -4,24 +4,22 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import {
-  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
-  FormControl, FormHelperText, InputLabel, ListItemText, MenuItem, OutlinedInput, Select, TextField,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem, TextField,
 } from '@mui/material'
 import { createProjectSchema, projectStatus } from '@/db/schemas/projects'
-import { listCategories } from '@/lib/overlays/catalog'
+import { getPack, listCategories } from '@/lib/overlays/catalog'
+import { ChipMultiSelect } from '@/components/admin/inputs/ChipMultiSelect'
 import { getErrorMessage } from '@/lib/errors/getErrorMessage'
-import { MediaField } from '@/components/admin/media/MediaField'
 
 type FormIn = z.input<typeof createProjectSchema>
 export type TournamentSettingsValues = z.output<typeof createProjectSchema>
 
-// Inline editor for a tournament's own fields (title, status, overlay packs, logo),
+// Inline editor for a tournament's own fields (title, status, overlay packs),
 // shown on the Data overview. Validates with the API's own schema. With
 // `onDelete`, also offers a confirmed "Delete tournament".
 export function TournamentSettingsForm({
-  projectId, initial, onSubmit, onDelete,
+  initial, onSubmit, onDelete,
 }: {
-  projectId: string
   initial: TournamentSettingsValues
   // Must reject on failure (pass an RTK `.unwrap()`ed promise).
   onSubmit: (values: TournamentSettingsValues) => Promise<unknown>
@@ -55,7 +53,6 @@ export function TournamentSettingsForm({
     resolver: zodResolver(createProjectSchema),
     defaultValues: initial,
   })
-  const [uploading, setUploading] = useState(false)
 
   async function submit(values: TournamentSettingsValues) {
     setResult(null)
@@ -75,10 +72,11 @@ export function TournamentSettingsForm({
       onSubmit={handleSubmit(submit)}
       aria-label="Tournament settings"
       sx={{
-        display: 'grid',
+        display: 'flex',
+        flexDirection: 'column',
         gap: 2,
-        gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 2fr' },
-        alignItems: 'start',
+        width: '100%',
+        maxWidth: 500,
       }}>
       <Controller name="title"
         control={control}
@@ -109,63 +107,16 @@ export function TournamentSettingsForm({
 
       <Controller name="overlayPacks"
         control={control}
-        render={({ field }) => {
-          const value = field.value ?? []
-          return (
-            <FormControl>
-              <InputLabel id="tournament-overlay-packs-label">
-                Overlay packs
-              </InputLabel>
-              <Select multiple
-                labelId="tournament-overlay-packs-label"
-                value={value}
-                onChange={(e) => field.onChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
-                onBlur={field.onBlur}
-                input={<OutlinedInput label="Overlay packs" />}
-                renderValue={(v) => (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {(v as string[]).map((p) => <Chip key={p}
-                      size="small"
-                      label={p} />)}
-                  </Box>
-                )}>
-                {packOptions.length === 0 ? (
-                  <MenuItem disabled
-                    value="">
-                    No overlay packs found
-                  </MenuItem>
-                ) : packOptions.map((p) => (
-                  <MenuItem key={p}
-                    value={p}>
-                    <Checkbox checked={value.includes(p)} />
-                    <ListItemText primary={p}
-                      secondary={packs.includes(p) ? undefined : 'folder not found'} />
-                  </MenuItem>
-                ))}
-              </Select>
-              <FormHelperText>
-                Which overlay packs appear in this tournament&apos;s rundown editor.
-              </FormHelperText>
-            </FormControl>
-          )
-        }} />
-
-      <Controller name="logoUrl"
-        control={control}
         render={({ field }) => (
-          <Box sx={{ gridColumn: '1 / -1' }}>
-            <MediaField projectId={projectId}
-              label="Logo"
-              kind="image"
-              shape="square"
-              value={field.value ?? null}
-              onChange={(next) => field.onChange(next)}
-              onBusyChange={setUploading} />
-          </Box>
+          <ChipMultiSelect label="Overlay packs"
+            options={packOptions.map((p) => ({ value: p, label: getPack(p)?.title ?? p, imageUrl: getPack(p)?.logoUrl ?? null }))}
+            value={field.value ?? []}
+            onChange={field.onChange}
+            placeholder={packOptions.length ? 'Add a pack' : 'No overlay packs found'}
+            helperText="Which overlay packs appear in this tournament's rundown editor." />
         )} />
 
       <Box sx={{
-        gridColumn: '1 / -1',
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
@@ -194,7 +145,7 @@ export function TournamentSettingsForm({
         </Button>
         <Button type="submit"
           variant="contained"
-          disabled={!isDirty || isSubmitting || uploading}>
+          disabled={!isDirty || isSubmitting}>
           {isSubmitting ? 'Saving…' : 'Save'}
         </Button>
       </Box>

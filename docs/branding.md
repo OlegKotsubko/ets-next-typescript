@@ -18,17 +18,11 @@ There are no brand colours in code. They live only in the image files below, and
 
 ## Pack config
 
-Each title pack (a top-level `overlays/<pack>/` folder) may have a `pack.ts`:
+Each title pack (a top-level `overlays/<pack>/` folder) has a `pack.ts` with its `title`, and **its logo lives in git** as `public/overlays/<pack>/logo.<ext>` (`png`, `jpg`, `jpeg`, `webp` or `webm`, first match in that order; served at `/overlays/<pack>/logo.<ext>`).
 
-```ts
-export default { title: 'General', imageUrl: 'https://<media-host>/brand/general.png' }
-```
+`npm run titles:generate` finds the logo file and bakes `logoUrl`/`logoKind` into `lib/overlays/packs.generated.ts`, so **adding or changing a logo file needs a re-run** (`dev`/`build` do it). `getPack(name)` reads the entry and `getPackLogo(packs)` returns the first selected pack's logo.
 
-`npm run titles:generate` bakes these into `lib/overlays/packs.generated.ts`; `getPack(name)` reads them and `getPackLogo(packs)` returns the first selected pack's image.
-
-**The pack image is the tournament's logo** wherever the logo appears (tournament card, app header), when the tournament has no logo of its own: own logo, else the first selected pack that has an image, else the title's initials (also shown if the image fails to load). It is UI only: broadcast titles never read it (`OpeningTimer` still uses the tournament's own `logo` asset). Nothing is saved, so changing `pack.ts` changes every tournament that uses the pack.
-
-The image address is hardcoded on purpose. Upload the file to the media bucket by hand (for `general`: as `brand/general.png`). After a custom domain replaces `r2.dev`, update the address in `pack.ts` (`scripts/swap-media-host.ts` only rewrites database rows).
+**The pack logo is the tournament's logo** wherever it appears (tournament card, app header). A tournament has no logo of its own: it shows the first selected pack that has a logo (a `webm` plays as a muted loop), else the title's initials (also shown if the image fails to load). UI only: broadcast titles never read it. Nothing is saved, so changing the file changes every tournament that uses the pack.
 
 ## Empty-image placeholders
 

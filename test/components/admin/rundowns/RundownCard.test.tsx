@@ -13,6 +13,10 @@ vi.mock('@/store/apis/rundownOverlaysApi', () => ({
   }),
 }))
 
+vi.mock('@/lib/overlays/packs.generated', () => ({
+  packs: [{ name: 'general', title: 'General', logoUrl: '/overlays/general/logo.png', logoKind: 'image' }],
+}))
+
 const rundown: Rundown = {
   id: 4, uuid: 'u', projectId: 3, userId: null, name: 'New Rundown 1', image: null,
   createdAt: '', updatedAt: '',
@@ -26,5 +30,12 @@ describe('RundownCard', () => {
       .toHaveAttribute('href', '/projects/3/rundowns/4')
     expect(screen.getAllByText('GGL')).toHaveLength(1)
     expect(screen.getByText('GENERAL')).toBeInTheDocument()
+  })
+
+  it("marks a pack with its logo from public/overlays, the generic icon when it has none", () => {
+    render(<RundownCard rundown={rundown}
+      projectId="3" />)
+    expect(screen.getByRole('img', { name: 'General' })).toHaveAttribute('src', '/overlays/general/logo.png')
+    expect(screen.getAllByTestId('ViewQuiltSharpIcon')).toHaveLength(1)
   })
 })

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import {
   listOverlays, getOverlayModel, describeModel, isDeclaredAction, getPack, getPackLogo,
 } from '@/lib/overlays/catalog'
-import { scanOverlayDirs, scanPackDirs, buildSources } from '@/lib/overlays/codegen'
+import { scanOverlayDirs, scanPackDirs, buildSources, findPackLogo } from '@/lib/overlays/codegen'
 
 describe('overlay registry', () => {
   it('lists overlays whose pack (category) is referenced', () => {
@@ -47,22 +47,32 @@ describe('pack config', () => {
     expect(scanPackDirs(root)).toEqual(['alpha'])
   })
 
-  it('buildSources emits a static import per pack config', () => {
-    const { packs } = buildSources([], ['alpha'])
+  it('buildSources emits a static import per pack config, with its logo from public/', () => {
+    const pub = mkdtempSync(join(tmpdir(), 'pub-'))
+    mkdirSync(join(pub, 'overlays', 'alpha'), { recursive: true })
+    writeFileSync(join(pub, 'overlays', 'alpha', 'logo.webm'), '')
+    const { packs } = buildSources([], ['alpha', 'beta'], pub)
     expect(packs).toContain("import AlphaPack from '@/overlays/alpha/pack'")
-    expect(packs).toContain("{ name: 'alpha', ...AlphaPack }")
+    expect(packs).toContain("{ name: 'alpha', ...AlphaPack, logoUrl: '/overlays/alpha/logo.webm', logoKind: 'video' as const }")
+    expect(packs).toContain("{ name: 'beta', ...BetaPack, logoUrl: null, logoKind: 'image' as const }")
   })
 
-  it('getPack returns the general pack with a bucket image, undefined for an unknown pack', () => {
+  it('findPackLogo prefers png over jpeg and finds nothing for a pack without a file', () => {
+    const pub = mkdtempSync(join(tmpdir(), 'pub-'))
+    mkdirSync(join(pub, 'overlays', 'a'), { recursive: true })
+    writeFileSync(join(pub, 'overlays', 'a', 'logo.jpeg'), '')
+    expect(findPackLogo('a', pub)).toEqual({ logoUrl: '/overlays/a/logo.jpeg', logoKind: 'image' })
+    writeFileSync(join(pub, 'overlays', 'a', 'logo.png'), '')
+    expect(findPackLogo('a', pub).logoUrl).toBe('/overlays/a/logo.png')
+    expect(findPackLogo('b', pub)).toEqual({ logoUrl: null, logoKind: 'image' })
+  })
+
+  it('getPack returns the general pack, undefined for an unknown pack', () => {
     expect(getPack('general')).toMatchObject({ name: 'general', title: 'General' })
-    expect(getPack('general')!.imageUrl).toMatch(/^https:\/\/.+\/brand\/general\.png$/)
     expect(getPack('nope')).toBeUndefined()
   })
 
-  it('getPackLogo is the first selected pack that has an image, else null', () => {
-    const general = getPack('general')!.imageUrl
-    expect(getPackLogo(['general'])).toBe(general)
-    expect(getPackLogo(['mystery', 'general'])).toBe(general)
+  it('getPackLogo is null for packs without a logo or unknown packs', () => {
     expect(getPackLogo(['mystery'])).toBeNull()
     expect(getPackLogo([])).toBeNull()
   })

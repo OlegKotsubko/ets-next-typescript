@@ -69,7 +69,6 @@ export const projects = pgTable('projects', {
   title: text('title').notNull(),
   status: tournamentStatus('status').notNull().default('draft'),
   overlayPacks: text('overlay_packs').array().notNull().default(sql`'{}'::text[]`), // top-level overlays/ folder names
-  logoUrl: text('logo_url'), // uploaded via /api/projects/[projectId]/uploads; shown in the header + gallery
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

@@ -46,7 +46,6 @@ export const projects = pgTable('projects', {
   title: text('title').notNull(),
   status: tournamentStatus('status').notNull().default('draft'),
   overlayPacks: text('overlay_packs').array().notNull().default(sql`'{}'::text[]`),  // pack (folder) names
-  logoUrl: text('logo_url'),                           // uploaded logo (header + gallery); null = initials
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

@@ -15,7 +15,7 @@ All entities share the patterns:
 
 Every Data page shares one frame (`app/(admin)/projects/[projectId]/data/layout.tsx` → `components/admin/layout/DataShell.tsx`), modelled on the `react-backoffice` layout: a **section sidebar**, **breadcrumbs** (Tournaments › tournament › Data › section), and a padded panel.
 
-- **Overview** (`/data`) — the tournament's own **settings form** (title, status, overlay packs, logo upload; `components/admin/projects/TournamentSettingsForm.tsx`) above links to each section.
+- **Overview** (`/data`) — the tournament's own **settings form** (title, status, overlay packs; `components/admin/projects/TournamentSettingsForm.tsx`) above links to each section.
 - **Sections** render through the generic `CrudPage` (Themes has its own page): a page header with **search** and **Add**, a DataGrid with an **ID** column, paging (25 per page), and right-aligned **Edit** / **Delete** icons. Delete asks for confirmation; a failure stays in the dialog, success shows a notice.
 - `CrudPage` looks hooks up by name from the entity def — `useList<Plural>Query`, `use{Create,Update,Delete}<Entity>Mutation`. An irregular plural must be declared (e.g. `pluralName: 'Matches'`); `test/lib/crud/crudPageHooks.test.ts` fails if a def and its API disagree.
 
@@ -144,7 +144,7 @@ Every image or video in the admin is a `MediaField` (`components/admin/media/Med
 
 - Entity forms declare it with `widget: 'media'` in the entity definition (`mediaKind`, `shape`, optional `library`, `valueAs`, `required`); `CrudPage` renders it. The Assets and Videos pages are `required` (replace, no Remove) and have no library, since they are the library.
 - Inline uploads are not added to the library; they only set that field.
-- Remove saves `null`, so the update schemas accept `null` for these columns (`logoUrl`, `photoUrl`, `videoId`, a rundown's `image`).
+- Remove saves `null`, so the update schemas accept `null` for these columns (sponsor `logoUrl`, `photoUrl`, `videoId`, a rundown's `image`).
 - Uploading goes to `POST /api/projects/[projectId]/uploads`; a form's Save waits while any file is uploading.
 - An empty field shows the D\TS placeholders in `public/placeholders/`.
 

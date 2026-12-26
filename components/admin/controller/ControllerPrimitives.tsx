@@ -35,13 +35,13 @@ export function WidgetButton({
 }
 
 /** Etalon CustomListItem: a tiny elevated icon tile followed by an uppercase caption. */
-export function MetaItem({ text, children }: { text: string; children: ReactNode }) {
+export function MetaItem({ text, children, size = 16 }: { text: string; children: ReactNode; size?: number }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
       <Card elevation={5}
         sx={{
-          width: 16,
-          height: 16,
+          width: size,
+          height: size,
           p: '2px',
           display: 'flex',
           alignItems: 'center',
