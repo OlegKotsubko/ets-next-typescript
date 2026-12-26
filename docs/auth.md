@@ -102,7 +102,7 @@ export type LoginInput = z.infer<typeof loginSchema>
 
 `app/(admin)/login/LoginForm.tsx` wires that schema into `useForm({ resolver: zodResolver(loginSchema) })`, renders MUI `TextField`s with `helperText={errors.<field>?.message}`, and submits through `signIn.email(values)`. A returned `result.error` is surfaced in an `Alert`; success routes to `/projects`. `app/(admin)/login/page.tsx` redirects an already-signed-in visitor straight to `/projects`.
 
-The layout is a centered card on a dark background: a "weplay studios" heading, Email + Password fields, full-width "Sign in" button.
+The layout is a centered card on a dark background: the D\TS wordmark, Email + Password fields, full-width "Sign in" button.
 
 ## Protecting admin routes
 

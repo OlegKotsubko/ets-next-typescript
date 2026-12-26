@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Box, Card, Typography } from '@mui/material'
 import type { Project } from '@/store/apis/projectsApi'
 import { TournamentLogo } from './TournamentLogo'
+import { PackBadges } from './PackBadges'
 
 // Etalon STATUS_COLOR (`ets-react-poc` constants/constants.js).
 export const STATUS_COLOR: Record<Project['status'], string> = {
@@ -91,10 +92,12 @@ export function ProjectCard({ project }: { project: Project }) {
             sx={{ mb: 0.5, lineHeight: 1.2, textTransform: 'capitalize' }}>
             {project.status}
           </Typography>
-          <Typography variant="body2">
+          <Typography variant="body2"
+            sx={{ pr: project.overlayPacks.length * 4.5 }}>
             {project.title}
           </Typography>
         </Box>
+        <PackBadges packs={project.overlayPacks} />
       </Card>
     </Box>
   )

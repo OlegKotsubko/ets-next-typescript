@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Paper, TextField } from '@mui/material'
 import { useRouter } from 'next/navigation'
 import { signIn } from '@/lib/auth-client'
+import { BrandLogo } from '@/components/admin/layout/BrandLogo'
 import { loginSchema, type LoginInput } from './schema'
 
 export default function LoginForm() {
@@ -31,13 +32,9 @@ export default function LoginForm() {
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Paper sx={{ p: 4, width: 360 }}>
-        <Typography
-          variant="h5"
-          align="center"
-          gutterBottom
-        >
-          weplay studios
-        </Typography>
+        <Box sx={{ textAlign: 'center', mb: 2 }}>
+          <BrandLogo height={34} />
+        </Box>
         <Box
           component="form"
           noValidate

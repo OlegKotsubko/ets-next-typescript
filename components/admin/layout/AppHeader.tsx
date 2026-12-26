@@ -13,6 +13,7 @@ import { signOut } from '@/lib/auth-client'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import { TournamentLogo } from '@/components/admin/projects/TournamentLogo'
+import { BrandLogo } from './BrandLogo'
 
 function initials(text: string): string {
   return text.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
@@ -54,19 +55,8 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
         <Box component={Link}
           href="/projects"
           aria-label="Tournaments"
-          sx={{
-            width: 48,
-            height: 48,
-            flexShrink: 0,
-            display: 'grid',
-            placeItems: 'center',
-            borderRadius: '2px',
-            background: 'linear-gradient(135deg, #55FAA1 0%, #5566FA 55%, #E94B8A 100%)',
-          }}>
-          <Box component="img"
-            src="/logo-mark.svg"
-            alt=""
-            sx={{ width: 30, height: 'auto' }} />
+          sx={{ flexShrink: 0, px: 1, textDecoration: 'none' }}>
+          <BrandLogo height={26} />
         </Box>
 
         {projectId && (

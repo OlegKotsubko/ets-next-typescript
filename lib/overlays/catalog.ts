@@ -1,5 +1,6 @@
 import type { ZodTypeAny } from 'zod'
 import { catalog } from './catalog.generated'
+import { packs } from './packs.generated'
 import type { CatalogEntry } from './types'
 import type { FieldDescriptor } from './widget-schema'
 
@@ -30,6 +31,12 @@ export function listOverlays(packs: string[]): CatalogEntry[] {
 // codegen already baked into the catalog.
 export function listCategories(): string[] {
   return Array.from(new Set(entries.map((e) => e.category))).sort()
+}
+export type PackInfo = { name: string; title: string; imageUrl: string }
+// A pack's operator-facing config (overlays/<pack>/pack.ts); undefined for a
+// pack folder that has none.
+export function getPack(name: string): PackInfo | undefined {
+  return (packs as readonly PackInfo[]).find((p) => p.name === name)
 }
 export function getCatalogEntry(model: string): CatalogEntry | undefined {
   return byModel.get(model)
