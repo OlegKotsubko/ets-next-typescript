@@ -16,7 +16,9 @@ export const talentsEntityDef: EntityDef<Talent> = {
   entityName: 'Talent',
   fields: [
     { name: 'nickname', label: 'Nickname', widget: 'text' },
-    { name: 'photoUrl', label: 'Photo URL', widget: 'text' },
+    {
+      name: 'photoUrl', label: 'Photo', widget: 'media', mediaKind: 'image', shape: 'square',
+    },
     { name: 'extraText', label: 'Extra text', widget: 'textarea' },
     { name: 'socialLinks', label: 'Social links', widget: 'social-links' },
   ],

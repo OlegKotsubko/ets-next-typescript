@@ -20,8 +20,10 @@ export const videosEntityDef: EntityDef<Video> = {
     {
       name: 'url',
       label: 'File',
-      widget: 'file',
-      accept: 'video/*',
+      widget: 'media',
+      mediaKind: 'video',
+      shape: 'wide',
+      required: true,
       autoNameField: 'name',
     },
     {

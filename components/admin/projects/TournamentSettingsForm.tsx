@@ -10,8 +10,7 @@ import {
 import { createProjectSchema, projectStatus } from '@/db/schemas/projects'
 import { listCategories } from '@/lib/overlays/catalog'
 import { getErrorMessage } from '@/lib/errors/getErrorMessage'
-import { FileField } from '@/components/admin/crud/FileField'
-import { TournamentLogo } from './TournamentLogo'
+import { MediaField } from '@/components/admin/media/MediaField'
 
 type FormIn = z.input<typeof createProjectSchema>
 export type TournamentSettingsValues = z.output<typeof createProjectSchema>
@@ -51,12 +50,12 @@ export function TournamentSettingsForm({
   }
 
   const {
-    control, handleSubmit, reset, watch, formState: { isDirty, isSubmitting },
+    control, handleSubmit, reset, formState: { isDirty, isSubmitting },
   } = useForm<FormIn, unknown, TournamentSettingsValues>({
     resolver: zodResolver(createProjectSchema),
     defaultValues: initial,
   })
-  const titleValue = watch('title')
+  const [uploading, setUploading] = useState(false)
 
   async function submit(values: TournamentSettingsValues) {
     setResult(null)
@@ -154,21 +153,14 @@ export function TournamentSettingsForm({
       <Controller name="logoUrl"
         control={control}
         render={({ field }) => (
-          <Box sx={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'flex-end', gap: 2, flexWrap: 'wrap' }}>
-            <TournamentLogo title={titleValue || initial.title}
-              logoUrl={field.value}
-              size={64} />
-            <FileField label="Logo"
-              projectId={projectId}
-              accept="image/*"
+          <Box sx={{ gridColumn: '1 / -1' }}>
+            <MediaField projectId={projectId}
+              label="Logo"
+              kind="image"
+              shape="square"
               value={field.value ?? null}
-              onChange={(url) => field.onChange(url)} />
-            {field.value && (
-              <Button color="error"
-                onClick={() => field.onChange(null)}>
-                Remove logo
-              </Button>
-            )}
+              onChange={(next) => field.onChange(next)}
+              onBusyChange={setUploading} />
           </Box>
         )} />
 
@@ -202,7 +194,7 @@ export function TournamentSettingsForm({
         </Button>
         <Button type="submit"
           variant="contained"
-          disabled={!isDirty || isSubmitting}>
+          disabled={!isDirty || isSubmitting || uploading}>
           {isSubmitting ? 'Saving…' : 'Save'}
         </Button>
       </Box>

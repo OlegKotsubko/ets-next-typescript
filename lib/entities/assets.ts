@@ -22,8 +22,10 @@ export const assetsEntityDef: EntityDef<Asset> = {
     {
       name: 'url',
       label: 'File',
-      widget: 'file',
-      accept: 'image/*,video/*',
+      widget: 'media',
+      mediaKind: 'any',
+      shape: 'wide',
+      required: true,
       autoNameField: 'name',
     },
     {

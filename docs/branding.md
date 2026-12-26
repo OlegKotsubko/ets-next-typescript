@@ -29,3 +29,7 @@ export default { title: 'General', imageUrl: 'https://<media-host>/brand/general
 **The pack image is the tournament's logo** wherever the logo appears (tournament card, app header), when the tournament has no logo of its own: own logo, else the first selected pack that has an image, else the title's initials (also shown if the image fails to load). It is UI only: broadcast titles never read it (`OpeningTimer` still uses the tournament's own `logo` asset). Nothing is saved, so changing `pack.ts` changes every tournament that uses the pack.
 
 The image address is hardcoded on purpose. Upload the file to the media bucket by hand (for `general`: as `brand/general.png`). After a custom domain replaces `r2.dev`, update the address in `pack.ts` (`scripts/swap-media-host.ts` only rewrites database rows).
+
+## Empty-image placeholders
+
+`public/placeholders/image-wide.png` and `image-square.png` are the images an empty `MediaField` shows (`components/admin/media/MediaPreview.tsx`).

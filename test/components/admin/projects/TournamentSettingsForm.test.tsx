@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TournamentSettingsForm } from '@/components/admin/projects/TournamentSettingsForm'
 
@@ -53,10 +53,42 @@ describe('TournamentSettingsForm', () => {
     render(<TournamentSettingsForm projectId="1"
       initial={{ ...initial, logoUrl: '/media/1/logo.png' }}
       onSubmit={onSubmit} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Remove logo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ logoUrl: null })))
   })
+  it('uploads a new logo (no URL box) and saves the returned address', async () => {
+    const url = 'https://cdn.example/1/new-logo.png'
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true, status: 201, json: async () => ({ url, name: 'l.png', mimeType: 'image/png', sizeBytes: 1 }),
+    } as unknown as Response)))
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<TournamentSettingsForm projectId="1"
+      initial={initial}
+      onSubmit={onSubmit} />)
+    expect(screen.queryByLabelText(/logo url/i)).toBeNull()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'l.png', { type: 'image/png' })] })
+    fireEvent.change(input)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Logo' })).toHaveAttribute('src', url))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ logoUrl: url })))
+    vi.unstubAllGlobals()
+  })
+
+  it('cannot be saved while the logo is still uploading', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<TournamentSettingsForm projectId="1"
+      initial={initial}
+      onSubmit={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText(/title/i), ' 2')
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'l.png', { type: 'image/png' })] })
+    fireEvent.change(input)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
+    vi.unstubAllGlobals()
+  })
+
   it('offers no delete unless the caller passes onDelete', () => {
     render(<TournamentSettingsForm projectId="1"
       initial={initial}

@@ -12,7 +12,7 @@ import { RundownOverlayListing } from '@/components/admin/overlays/RundownOverla
 import { RundownOverlayHeader } from '@/components/admin/overlays/RundownOverlayHeader'
 import { OverlayTemplateGrid } from '@/components/admin/overlays/OverlayTemplateGrid'
 import { OverlayPropertiesForm } from '@/components/admin/overlays/OverlayPropertiesForm'
-import type { MediaOptions } from '@/components/admin/overlays/MediaSelect'
+import type { MediaOptions } from '@/components/admin/media/types'
 import { useListVideosQuery } from '@/store/apis/videosApi'
 import { useListAssetsQuery } from '@/store/apis/assetsApi'
 import type { Video } from '@/lib/entities/videos'

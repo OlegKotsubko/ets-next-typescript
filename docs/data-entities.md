@@ -138,6 +138,16 @@ Exactly one theme per tournament is active; its `colors` become `--<name>` CSS v
 
 From `tournament-assets` and `tournament-videos`. Assets carry an `asset_type` (`decor` | `background`) and, for video assets, a `video_type` (`mixer` | `background`). Videos/mixers are the stinger and background-loop clips overlays reference.
 
+### Image and video fields
+
+Every image or video in the admin is a `MediaField` (`components/admin/media/MediaField.tsx`): the operator uploads a file or picks one from the project's library (Data → Assets for images, Data → Videos for videos). There is no URL text box. The saved value is the file's URL, except a sponsor's `videoId`, which is a library row's id.
+
+- Entity forms declare it with `widget: 'media'` in the entity definition (`mediaKind`, `shape`, optional `library`, `valueAs`, `required`); `CrudPage` renders it. The Assets and Videos pages are `required` (replace, no Remove) and have no library, since they are the library.
+- Inline uploads are not added to the library; they only set that field.
+- Remove saves `null`, so the update schemas accept `null` for these columns (`logoUrl`, `photoUrl`, `videoId`, a rundown's `image`).
+- Uploading goes to `POST /api/projects/[projectId]/uploads`; a form's Save waits while any file is uploading.
+- An empty field shows the D\TS placeholders in `public/placeholders/`.
+
 ## API route pattern
 
 Every entity follows the same five Route Handlers (Players shown; substitute table + schema for others):

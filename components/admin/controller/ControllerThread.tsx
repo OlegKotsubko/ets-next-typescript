@@ -7,7 +7,8 @@ import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { ControllerThreadWidget } from './ControllerThreadWidget'
 import { scrollSx } from './ControllerPrimitives'
 import { useControllerStinger } from './StingerContext'
-import { MediaSelect, type MediaOption } from '@/components/admin/overlays/MediaSelect'
+import { MediaField } from '@/components/admin/media/MediaField'
+import type { MediaOption } from '@/components/admin/media/types'
 
 // Port of etalon ControllerThread: the stinger settings row over a
 // `1fr 64px 1fr` stack — what is staged on preview, the master HIDE / AIR
@@ -32,7 +33,8 @@ export function ControllerThread({
       sx={{
         display: 'grid', gridTemplateRows: 'auto 1fr', px: 1, pb: 1, height: '100%', minHeight: 0,
       }}>
-      <ThreadSettings mixers={mixers} />
+      <ThreadSettings mixers={mixers}
+        projectId={projectId} />
       <Box sx={{
         display: 'grid', gridTemplateRows: 'minmax(0, 1fr) 64px minmax(0, 1fr)', gap: 1, minHeight: 0,
       }}>
@@ -56,7 +58,7 @@ export function ControllerThread({
 // Etalon ControllerThreadSettings: the global stinger. When on, a fullscreen
 // take (stage, or AIR) plays the picked video over the whole canvas and cuts
 // to the new picture at its midpoint.
-function ThreadSettings({ mixers }: { mixers: MediaOption[] }) {
+function ThreadSettings({ mixers, projectId }: { mixers: MediaOption[]; projectId: string }) {
   const { setting, update } = useControllerStinger()
   return (
     <Box sx={{
@@ -71,13 +73,15 @@ function ThreadSettings({ mixers }: { mixers: MediaOption[] }) {
         </Typography>
       </Box>
       <Box sx={{ flexGrow: 1, maxWidth: 260 }}>
-        <MediaSelect label="Stinger video"
+        <MediaField label="Stinger video"
+          projectId={projectId}
           kind="video"
-          size="small"
+          shape="wide"
+          compact
           disabled={!setting.enabled}
           value={setting.url}
-          options={mixers}
-          onChange={(url) => update({ url })} />
+          library={mixers}
+          onChange={(url) => update({ url: url as string | null })} />
       </Box>
     </Box>
   )
