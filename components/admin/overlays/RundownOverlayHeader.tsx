@@ -12,6 +12,7 @@ import ImageIcon from '@mui/icons-material/Image'
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight'
 import type { Rundown } from '@/lib/entities/rundowns'
 import { useDeleteRundownMutation, useUpdateRundownMutation } from '@/store/apis/rundownsApi'
+import { MediaField } from '@/components/admin/media/MediaField'
 
 const dialogPaper = { paper: { sx: { bgcolor: 'background.neutral', backgroundImage: 'none' } } }
 
@@ -48,16 +49,21 @@ export function RundownOverlayHeader({ rundown, projectId }: { rundown: Rundown;
   const [editOpen, setEditOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [name, setName] = useState(rundown.name)
+  const [image, setImage] = useState<string | null>(rundown.image)
+  const [uploading, setUploading] = useState(false)
   const [updateRundown, { isLoading: isSaving }] = useUpdateRundownMutation()
   const [deleteRundown] = useDeleteRundownMutation()
   const listHref = `/projects/${projectId}/rundowns`
 
   function openEdit() {
     setName(rundown.name)
+    setImage(rundown.image)
     setEditOpen(true)
   }
   async function save() {
-    await updateRundown({ projectId, id: rundown.id, data: { name } }).unwrap()
+    // Send the image only when it changed (null removes it).
+    const data = image === rundown.image ? { name } : { name, image }
+    await updateRundown({ projectId, id: rundown.id, data }).unwrap()
     setEditOpen(false)
   }
   async function remove() {
@@ -139,13 +145,21 @@ export function RundownOverlayHeader({ rundown, projectId }: { rundown: Rundown;
         <DialogTitle sx={{ bgcolor: 'background.shark' }}>
           Edit rundown
         </DialogTitle>
-        <DialogContent sx={{ display: 'flex', gap: 2, px: 3, py: '16px !important' }}>
-          <RundownImage src={rundown.image} />
+        <DialogContent sx={{
+          display: 'flex', flexDirection: 'column', gap: 3, px: 3, py: '16px !important',
+        }}>
           <TextField variant="filled"
             fullWidth
             label="Rundown name"
             value={name}
             onChange={(e) => setName(e.target.value)} />
+          <MediaField projectId={projectId}
+            label="Rundown image"
+            kind="image"
+            shape="square"
+            value={image}
+            onChange={(next) => setImage(next as string | null)}
+            onBusyChange={setUploading} />
         </DialogContent>
         <DialogActions sx={{ p: 1, height: 58 }}>
           <Button color="error"
@@ -161,7 +175,7 @@ export function RundownOverlayHeader({ rundown, projectId }: { rundown: Rundown;
           </Button>
           <Button variant="contained"
             color="secondary"
-            disabled={!name.trim() || isSaving}
+            disabled={!name.trim() || isSaving || uploading}
             onClick={save}>
             Save
           </Button>
