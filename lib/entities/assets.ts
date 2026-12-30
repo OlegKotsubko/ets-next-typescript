@@ -16,7 +16,7 @@ export type Asset = {
 export const assetsEntityDef: EntityDef<Asset> = {
   entityName: 'Asset',
   fields: [
-    { name: 'name', label: 'Name', widget: 'text' },
+    { name: 'name', label: 'Name', widget: 'text', required: true },
     // Uploaded through the form rather than pasted: the field still holds a URL
     // string, so createAssetSchema is unchanged.
     {
@@ -39,6 +39,10 @@ export const assetsEntityDef: EntityDef<Asset> = {
     },
   ],
   createSchema: createAssetSchema,
+  listImage: {
+    headerName: 'Preview', shape: 'wide', url: (r) => r.url,
+  },
+  copyUrl: (r) => r.url,
   columns: [
     { field: 'name', headerName: 'Name' },
     { field: 'assetType', headerName: 'Type' },

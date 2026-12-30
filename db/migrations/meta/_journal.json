@@ -64,6 +64,20 @@
       "when": 1798295043238,
       "tag": "0008_jittery_thunderbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798556070435,
+      "tag": "0009_add-custom-fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798556071519,
+      "tag": "0010_drop-unused-entity-fields",
+      "breakpoints": true
     }
   ]
 }

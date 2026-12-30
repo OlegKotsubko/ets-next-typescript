@@ -6,7 +6,12 @@ import { z } from 'zod'
 // z.string().url() rejects the second, which locks out every locally stored
 // file; z.string().min(1) accepts anything, including typos that only surface
 // as a missing graphic on air. This accepts exactly the two real shapes.
-export const mediaUrl = z.string().min(1).refine(
-  (v) => v.startsWith('/') || /^https?:\/\/\S+$/i.test(v),
-  { message: 'must be an absolute http(s) URL or a root-relative path (/media/…)' },
-)
+export const requiredMedia = (label: string) => {
+  const missing = `${label} is required`
+  return z.string({ required_error: missing, invalid_type_error: missing }).min(1, missing).refine(
+    (v) => v.startsWith('/') || /^https?:\/\/\S+$/i.test(v),
+    { message: 'must be an absolute http(s) URL or a root-relative path (/media/…)' },
+  )
+}
+
+export const mediaUrl = requiredMedia('File')

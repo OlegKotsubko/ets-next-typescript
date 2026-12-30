@@ -1,12 +1,13 @@
 import { z } from 'zod'
+import { customFieldsSchema } from './customFields'
+import { optionalText, requiredText } from './helpers'
 import { mediaUrl } from './mediaUrl'
 
 export const createTeamSchema = z.object({
-  name: z.string().min(2).max(120),
-  country: z.string().optional(),
-  region: z.string().optional(),
-  opendotaId: z.string().optional(),
+  name: requiredText('Team name', { min: 2, max: 120 }),
+  country: optionalText(),
   socialLinks: z.record(z.string(), z.string()).default({}),
+  customFields: customFieldsSchema.optional(),
   logos: z.array(z.object({
     photoType: z.enum(['logo', 'ets_logo', 'ets_graphics']),
     url: mediaUrl,

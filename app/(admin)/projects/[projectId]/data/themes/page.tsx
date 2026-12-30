@@ -2,13 +2,14 @@
 import { use, useState } from 'react'
 import {
   Box, Button, Typography, List, ListItem, ListItemText, IconButton, Chip,
-  Dialog, DialogTitle, DialogContent, DialogActions, TextField, Stack,
+  Dialog, DialogContent, DialogActions, TextField, Stack,
 } from '@mui/material'
 import DeleteIcon from '@mui/icons-material/Delete'
 import {
   useListThemesQuery, useCreateThemeMutation, useUpdateThemeMutation, useDeleteThemeMutation,
 } from '@/store/apis/themesApi'
 import type { Theme, ThemeColor } from '@/lib/entities/themes'
+import { ClosableDialogTitle } from '@/components/admin/layout/ClosableDialogTitle'
 import { PageHeader } from '@/components/admin/crud/PageHeader'
 import { ConfirmDeleteDialog } from '@/components/admin/crud/ConfirmDeleteDialog'
 
@@ -88,9 +89,9 @@ export default function ThemesPage({ params }: { params: Promise<{ projectId: st
         onClose={() => setOpen(false)}
         fullWidth
         maxWidth="sm">
-        <DialogTitle>
+        <ClosableDialogTitle onClose={() => setOpen(false)}>
           Add Theme
-        </DialogTitle>
+        </ClosableDialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           <TextField label="Name"
             value={name}

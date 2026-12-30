@@ -6,7 +6,8 @@ import {
 import { ChipMultiSelect } from '@/components/admin/inputs/ChipMultiSelect'
 import { describeModel } from '@/lib/overlays/catalog'
 import { useListTeamsQuery } from '@/store/apis/teamsApi'
-import type { Team } from '@/lib/entities/teams'
+import { ImageCell } from '@/components/admin/crud/ImageCell'
+import { onAirLogo, type Team } from '@/lib/entities/teams'
 import type { FieldDescriptor } from '@/lib/overlays/widget-schema'
 
 const TIMER_FIELDS = ['hours', 'minutes', 'seconds']
@@ -159,6 +160,22 @@ export function OverlayWidgetFields({
   )
 }
 
+// A team's name beside the logo its title will show on air.
+function TeamLabel({ team, logoSize }: { team: Team; logoSize: number }) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+      <ImageCell url={onAirLogo(team.logos)}
+        shape="square"
+        fit="contain"
+        height={logoSize} />
+      <Box component="span"
+        sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {team.name}
+      </Box>
+    </Box>
+  )
+}
+
 // A `team` field: one of the tournament's teams (Data → Teams), stored by id.
 function TeamSelect({
   projectId, label, disabled, value, onChange, error,
@@ -173,7 +190,7 @@ function TeamSelect({
   const { data: teams = [] } = useListTeamsQuery(projectId) as { data?: Team[] }
   // Show the stored id only once it is a known team, so MUI never warns about
   // an out-of-range value while the list loads (or after a team is deleted).
-  const known = teams.some((t) => t.id === value)
+  const picked = teams.find((t) => t.id === value)
   return (
     <TextField select
       fullWidth
@@ -181,14 +198,18 @@ function TeamSelect({
       size="small"
       label={label}
       disabled={disabled}
-      value={known ? value : ''}
+      value={picked ? picked.id : ''}
+      // A smaller logo once picked, so the field keeps its height.
+      slotProps={{ select: { renderValue: () => picked && <TeamLabel team={picked}
+        logoSize={20} /> } }}
       onChange={(e) => onChange(Number(e.target.value))}
       error={!!error}
       helperText={error ?? (teams.length ? undefined : 'No teams yet — add them in Data → Teams')}>
       {teams.map((t) => (
         <MenuItem key={t.id}
           value={t.id}>
-          {t.name}
+          <TeamLabel team={t}
+            logoSize={28} />
         </MenuItem>
       ))}
     </TextField>

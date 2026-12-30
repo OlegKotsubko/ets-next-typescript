@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { createTeamSchema } from '@/db/schemas/teams'
@@ -10,7 +10,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
   const { projectId } = await params
-  const rows = await db.select().from(teams).where(eq(teams.projectId, Number(projectId)))
+  const rows = await db.select().from(teams)
+    .where(eq(teams.projectId, Number(projectId))).orderBy(asc(teams.id))
   // The edit dialog is seeded from this list, so each team carries its child
   // rows. Without them it reopens with an empty roster — and saving that would
   // replace the stored roster (PATCH rewrites a child list wholesale).

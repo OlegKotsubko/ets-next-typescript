@@ -1,19 +1,19 @@
 import { z } from 'zod'
 import { mediaUrl } from './mediaUrl'
-import { optionalDate } from './helpers'
+import { customFieldsSchema } from './customFields'
+import { optionalDate, optionalText, requiredText } from './helpers'
 
 const photoType = z.enum(['avatar', 'left', 'right', 'roster', 'left_lg', 'right_lg', 'statistics'])
 
 export const createPlayerSchema = z.object({
-  nickname: z.string().min(1).max(25),
-  firstName: z.string().max(25).optional(),
-  lastName: z.string().max(25).optional(),
-  country: z.string().optional(),
-  gameId: z.string().regex(/^[a-z0-9]*$/i).optional(),
-  position: z.string().optional(),
-  role: z.string().optional(),
+  nickname: requiredText('Nickname', { max: 25 }),
+  firstName: optionalText(25),
+  lastName: optionalText(25),
+  game: optionalText(60),
+  country: optionalText(),
   birthDate: optionalDate,
   socialLinks: z.record(z.string(), z.string()).default({}),
+  customFields: customFieldsSchema.optional(),
   photos: z.array(z.object({ photoType, url: mediaUrl })).optional(),
 })
 export const updatePlayerSchema = createPlayerSchema.partial()

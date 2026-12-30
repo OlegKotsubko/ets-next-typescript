@@ -1,8 +1,10 @@
 import { z } from 'zod'
+import { requiredText } from './helpers'
+import { mediaUrl } from './mediaUrl'
 
 export const createAssetSchema = z.object({
-  name: z.string().min(1).max(120),
-  url: z.string().min(1),
+  name: requiredText('Name', { max: 120 }),
+  url: mediaUrl,
   assetType: z.enum(['decor', 'background']).default('decor'),
   mimeType: z.string().optional(),
   sizeBytes: z.number().int().optional(),

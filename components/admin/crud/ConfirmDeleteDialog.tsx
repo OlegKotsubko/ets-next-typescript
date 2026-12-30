@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
 import {
-  Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText,
 } from '@mui/material'
+import { ClosableDialogTitle } from '@/components/admin/layout/ClosableDialogTitle'
 import { getErrorMessage } from '@/lib/errors/getErrorMessage'
 
 // Asks before a row is deleted. `onConfirm` must reject on failure (pass an
@@ -43,9 +44,10 @@ export function ConfirmDeleteDialog({
       onClose={close}
       maxWidth="xs"
       fullWidth>
-      <DialogTitle>
+      <ClosableDialogTitle onClose={close}
+        disabled={busy}>
         {title}
-      </DialogTitle>
+      </ClosableDialogTitle>
       <DialogContent>
         <DialogContentText>
           {description}

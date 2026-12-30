@@ -4,10 +4,11 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem, TextField,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, MenuItem, TextField,
 } from '@mui/material'
 import { createProjectSchema, projectStatus } from '@/db/schemas/projects'
 import { getPack, listCategories } from '@/lib/overlays/catalog'
+import { ClosableDialogTitle } from '@/components/admin/layout/ClosableDialogTitle'
 import { ChipMultiSelect } from '@/components/admin/inputs/ChipMultiSelect'
 import { getErrorMessage } from '@/lib/errors/getErrorMessage'
 
@@ -153,9 +154,10 @@ export function TournamentSettingsForm({
       <Dialog open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         slotProps={{ paper: { sx: { bgcolor: 'background.neutral', backgroundImage: 'none' } } }}>
-        <DialogTitle sx={{ bgcolor: 'background.shark' }}>
+        <ClosableDialogTitle onClose={() => setConfirmDelete(false)}
+          sx={{ bgcolor: 'background.shark' }}>
           Delete tournament?
-        </DialogTitle>
+        </ClosableDialogTitle>
         <DialogContent sx={{ pt: '16px !important' }}>
           <DialogContentText sx={{ color: 'background.porcelain' }}>
             {`Are you sure you want to delete "${initial.title}"? This removes its rundowns and data.`}

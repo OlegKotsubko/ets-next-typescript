@@ -14,7 +14,7 @@ export type Video = {
 export const videosEntityDef: EntityDef<Video> = {
   entityName: 'Video',
   fields: [
-    { name: 'name', label: 'Name', widget: 'text' },
+    { name: 'name', label: 'Name', widget: 'text', required: true },
     // Uploaded through the form (same /uploads endpoint as Assets): the field
     // still holds a URL string, so createVideoSchema is unchanged.
     {
@@ -37,6 +37,10 @@ export const videosEntityDef: EntityDef<Video> = {
     },
   ],
   createSchema: createVideoSchema,
+  listImage: {
+    headerName: 'Preview', shape: 'wide', url: (r) => r.url,
+  },
+  copyUrl: (r) => r.url,
   columns: [
     { field: 'name', headerName: 'Name' },
     { field: 'videoType', headerName: 'Type' },

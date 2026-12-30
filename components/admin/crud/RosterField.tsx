@@ -40,7 +40,7 @@ export function RosterField({
       </Typography>
       {rows.map((row, i) => (
         <Box key={i}
-          sx={{ display: 'flex', gap: 1, mt: 1, alignItems: 'center' }}>
+          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1, alignItems: 'center' }}>
           <TextField select
             size="small"
             label={`Player ${i + 1}`}
