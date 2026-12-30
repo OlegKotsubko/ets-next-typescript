@@ -81,8 +81,8 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 
 An overlay:
 - Receives a single `data` prop = `{ widget, …collected }` (its edited fields plus the server-collected render context — participants, sponsors, tournament logo).
-- Renders absolutely-positioned content onto a transparent 1920×1080 canvas.
-- Uses **only SCSS modules + CSS variables** — never raw hex, never MUI. Theme colors come from the active tournament theme at runtime ([projects-system.md](./projects-system.md#theming)).
+- Renders absolutely-positioned content onto a transparent canvas of the title's own size: 1920×1080 unless `settings.ts` declares `size`.
+- Uses **only SCSS modules + CSS variables** — never raw hex, never MUI. Colors and fonts come from the tournament's theme CSS ([projects-system.md](./projects-system.md#theming)).
 
 ### `settings.ts` — presentation
 
@@ -95,6 +95,7 @@ export default {
   preview: { default: 'https://<media-host>/assets/<uuid>-timer.jpg' },  // thumbnail in the picker (optional)
   color: 4,                                              // 1..7 UI tag color
   isFullscreen: false,
+  // size: { width: 1536, height: 2112 },               // only for another screen; omit for 1920×1080
 };
 ```
 
@@ -112,7 +113,7 @@ Each overlay ships **GSAP** enter/exit timelines (`animationIn.ts` / `animationO
 ## Styling rules
 
 1. **SCSS modules only** — no MUI, no Tailwind, no inline hex.
-2. **Colors/fonts from CSS variables** written by the active theme (`var(--color-primary)`, `var(--font-display)`).
+2. **Colors/fonts from CSS variables** set by the tournament's theme (`var(--color-primary)`, `var(--font-display)`).
 3. **Position absolutely** onto the transparent canvas (`fixed`, corners) — no root flex/grid.
 4. **`font-display: block`** so a broadcast frame never paints a fallback font.
 5. **Self-contained** — an overlay imports only from its own folder.

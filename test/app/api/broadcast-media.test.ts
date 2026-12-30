@@ -14,12 +14,11 @@ const req = () => new Request('http://localhost/api/broadcast/rd-uuid/media')
 const rows = (r: unknown[]) => ({ from: () => ({ where: () => Promise.resolve(r) }) })
 
 // getRundownMediaManifest selects in a fixed order: rundown, then
-// assets / videos / themes / rundown_overlays.
+// assets / videos / rundown_overlays.
 function mockManifest(opts: {
   rundown?: unknown
   assets?: unknown[]
   videos?: unknown[]
-  themes?: unknown[]
   overlays?: unknown[]
 }) {
   dbMock.select.mockReturnValueOnce(rows(opts.rundown ? [opts.rundown] : []))
@@ -27,7 +26,6 @@ function mockManifest(opts: {
   dbMock.select
     .mockReturnValueOnce(rows(opts.assets ?? []))
     .mockReturnValueOnce(rows(opts.videos ?? []))
-    .mockReturnValueOnce(rows(opts.themes ?? []))
     .mockReturnValueOnce(rows(opts.overlays ?? []))
 }
 
@@ -39,7 +37,6 @@ describe('GET /api/broadcast/[rundownUuid]/media', () => {
       rundown: { id: 4, projectId: 3 },
       assets: [{ id: 1, name: 'ring', url: '/media/3/ring.png', assetType: 'decor', mimeType: 'image/png', sizeBytes: 10 }],
       videos: [{ id: 2, name: 'stinger', url: '/media/3/s.webm', videoType: 'mixer' }],
-      themes: [{ id: 5, name: 'main', colors: [{ name: 'primary', code: '#f00' }], assetIds: [1] }],
     })
     const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
     expect(res.status).toBe(200)
@@ -47,7 +44,6 @@ describe('GET /api/broadcast/[rundownUuid]/media', () => {
     expect(body.projectId).toBe(3)
     expect(body.assets).toHaveLength(1)
     expect(body.videos[0].videoType).toBe('mixer')
-    expect(body.theme.colors[0].name).toBe('primary')
   })
 
   it('404s for an unknown rundown uuid', async () => {
@@ -60,12 +56,6 @@ describe('GET /api/broadcast/[rundownUuid]/media', () => {
     mockManifest({ rundown: { id: 4, projectId: 3 } })
     const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
     expect(res.headers.get('Cache-Control')).toContain('no-store')
-  })
-
-  it('reports theme as null when the project has no active theme', async () => {
-    mockManifest({ rundown: { id: 4, projectId: 3 }, themes: [] })
-    const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
-    expect((await res.json()).theme).toBeNull()
   })
 
   it('flattens, dedupes and drops nulls from the rundown overlay media columns', async () => {

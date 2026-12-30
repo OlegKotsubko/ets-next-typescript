@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  Accordion, AccordionDetails, AccordionSummary, Box, Button, Dialog, DialogActions,
+  Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions,
   DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Switch, TextField, Typography,
 } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -34,13 +34,16 @@ const textToCut = (v: string) => (v.trim() === '' ? null : Number(v))
 // Like the etalon, the editor holds only the template's settings — the
 // widget fields (`data.widget`) are edited live from the controller card.
 export function OverlayPropertiesForm({
-  overlay, media, onSave, onDelete, onCancel,
+  overlay, media, onSave, onDelete, onCancel, saving = false, error = null,
 }: {
   overlay: RundownOverlay
   media: MediaOptions
   onSave: (patch: Partial<RundownOverlay>) => void
-  onDelete: () => void
+  /** Omit for a template that is not in the rundown yet: there is nothing to delete. */
+  onDelete?: () => void
   onCancel: () => void
+  saving?: boolean
+  error?: string | null
 }) {
   const [widgetName, setWidgetName] = useState(overlay.widgetName)
   const [layer, setLayer] = useState(overlay.layer)
@@ -62,6 +65,7 @@ export function OverlayPropertiesForm({
 
   function save(e: FormEvent) {
     e.preventDefault()
+    if (saving) return
     onSave({
       widgetName,
       layer,
@@ -185,19 +189,28 @@ export function OverlayPropertiesForm({
         </Accordion>
       </Box>
 
+      {error ? (
+        <Alert severity="error"
+          sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      ) : null}
       <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
-        <Button color="error"
-          onClick={() => setConfirmDelete(true)}>
-          Delete
-        </Button>
+        {onDelete ? (
+          <Button color="error"
+            onClick={() => setConfirmDelete(true)}>
+            Delete
+          </Button>
+        ) : null}
         <Button size="large"
           onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit"
           variant="contained"
-          size="large">
-          Save
+          size="large"
+          disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
         </Button>
       </Box>
 
@@ -220,7 +233,7 @@ export function OverlayPropertiesForm({
             variant="contained"
             onClick={() => {
               setConfirmDelete(false)
-              onDelete()
+              onDelete?.()
             }}>
             Yes, delete
           </Button>

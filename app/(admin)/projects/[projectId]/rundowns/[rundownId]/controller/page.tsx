@@ -9,6 +9,8 @@ import { ControllerThread } from '@/components/admin/controller/ControllerThread
 import { ControllerAir, ControllerPreview } from '@/components/admin/controller/ControllerMonitors'
 import { BroadcastAlert } from '@/components/admin/controller/BroadcastAlert'
 import { StingerProvider } from '@/components/admin/controller/StingerContext'
+import { getCatalogEntry } from '@/lib/overlays/catalog'
+import { coveringSize } from '@/lib/overlays/size'
 import { useListVideosQuery } from '@/store/apis/videosApi'
 import type { Video } from '@/lib/entities/videos'
 
@@ -31,6 +33,12 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
   // Broadcast is addressed by the rundown's public uuid; the controller drives
   // it directly — no display entity to pick.
   const { previewIds, airIds } = useRundownLiveSets(rundown?.uuid ?? null)
+
+  // Each monitor is as big as the titles its page draws (same display-filter
+  // rule as the page: preview shows the unfiltered ones).
+  const sizeOf = (ids: Set<number>, shownFilter: string) => coveringSize(overlays
+    .filter((o) => ids.has(o.id) && (o.displayFilter ?? '') === shownFilter)
+    .map((o) => getCatalogEntry(o.model)?.size))
 
   return (
     // The stinger choice is shared by the cards (stage) and the thread (AIR).
@@ -69,6 +77,7 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
             </Box>
             <Box sx={{ minHeight: 0 }}>
               <ControllerPreview uuid={rundown.uuid}
+                size={sizeOf(previewIds, '')}
                 filter={filter}
                 onFilterChange={setFilter}
                 airVisible={airVisible}
@@ -77,6 +86,7 @@ export default function ControllerPage({ params }: { params: Promise<{ projectId
             <Box sx={{ gridRow: { lg: 2 }, gridColumn: { lg: 3 }, minHeight: 0 }}>
               {airVisible ? (
                 <ControllerAir uuid={rundown.uuid}
+                  size={sizeOf(airIds, filter)}
                   filter={filter}
                   isAir={airIds.size > 0} />
               ) : null}

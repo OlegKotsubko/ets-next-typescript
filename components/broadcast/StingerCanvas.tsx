@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { OverlayPayload, StingerCue } from '@/lib/broadcast/types'
 import { resolveCutPoint } from '@/lib/broadcast/resolveCutPoint'
-import { OverlayCanvas } from './OverlayCanvas'
+import { canvasSizeOf, OverlayCanvas } from './OverlayCanvas'
 import { StingerVideo } from './StingerVideo'
 
 // Past the stinger's length, a video that never fires `ended` is removed.
@@ -55,6 +55,7 @@ export function StingerCanvas({ overlays, stinger }: { overlays: OverlayPayload[
       {active ? (
         <StingerVideo key={active.seq}
           src={active.src}
+          size={canvasSizeOf([...shown, ...overlays])}
           onDuration={setDuration}
           onEnded={end}
           onFail={end} />

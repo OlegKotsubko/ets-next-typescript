@@ -38,6 +38,25 @@ describe('rundown_overlays routes', () => {
     }))
   })
 
+  it('POST stores every setting of the form, so placing a template is one save', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ id: 1 }]) }) })
+    const values = vi.fn().mockReturnValue({ returning: () => Promise.resolve([{ id: 2 }]) })
+    dbMock.insert.mockReturnValue({ values })
+    const settings = {
+      widgetName: 'Lower', layer: 4, color: 2, displayFilter: '3', isFullscreen: true, inMixer: '/media/w.webm',
+      outMixer: null, innerMixer: null, inTransitionCutPoint: 400, outTransitionCutPoint: null,
+      backgroundVideo: null, backgroundImage: '/media/b.png',
+    }
+    const sent = { ...settings, model: 'general-text', projectId: 99, order: 50, widget: { text: 'x' } }
+    const res = await overlays.POST(body(sent), P({ projectId: '3', id: '2' }))
+    expect(res.status).toBe(201)
+    expect(values).toHaveBeenCalledWith({
+      ...settings, model: 'general-text', category: 'general', template: 'Text', previewImg: null,
+      projectId: 3, rundownId: 2, order: 1, data: { widget: { text: 'Text sample' } },
+    })
+  })
+
   it('POST places a HUD before its teams are picked (required fields start empty)', async () => {
     getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([]) }) })

@@ -18,7 +18,7 @@ function Timer() {
 function mockManifest(videos: unknown[], assets: unknown[] = []) {
   vi.stubGlobal('fetch', vi.fn(async () => ({
     ok: true,
-    json: async () => ({ projectId: 1, assets, videos, theme: null, overlayMedia: [] }),
+    json: async () => ({ projectId: 1, assets, videos, overlayMedia: [] }),
   } as unknown as Response)))
 }
 

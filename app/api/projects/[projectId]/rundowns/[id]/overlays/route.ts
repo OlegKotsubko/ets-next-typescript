@@ -34,6 +34,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const widget = defaultWidget(entry.model)
 
   const [row] = await db.insert(rundownOverlays).values({
+    ...parsed.data, // the form's settings, stingers and backgrounds included
     rundownId,
     projectId: Number(projectId),
     model: entry.model,
@@ -42,9 +43,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     widgetName: parsed.data.widgetName ?? entry.widgetName,
     previewImg: entry.preview?.default ?? null,
     isFullscreen: parsed.data.isFullscreen ?? entry.isFullscreen,
-    layer: parsed.data.layer,
-    color: parsed.data.color,
-    displayFilter: parsed.data.displayFilter ?? null,
     order: existing.length,
     data: { widget },
   }).returning()

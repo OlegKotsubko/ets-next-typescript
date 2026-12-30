@@ -2,18 +2,31 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { Box } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
+import { DEFAULT_SIZE, type OverlaySize } from '@/lib/overlays/size'
 
-// The broadcast pages lay out in a hard 1920×1080 coordinate space (see
+// The broadcast pages lay out in a hard pixel space, 1920×1080 unless a title
+// declares its own size (see
 // OverlayCanvas and every overlay's .root). A fluid iframe would CROP that
 // canvas to its own viewport, not shrink it — so the frame is always rendered
 // full size and scaled down visually instead.
-export const CANVAS_WIDTH = 1920
-export const CANVAS_HEIGHT = 1080
+export const CANVAS_WIDTH = DEFAULT_SIZE.width
+export const CANVAS_HEIGHT = DEFAULT_SIZE.height
 
 /** Exported for testing: the factor that fits `canvasWidth` into `wrapperWidth`. */
 export function scaleFor(wrapperWidth: number, canvasWidth = CANVAS_WIDTH): number {
   if (!wrapperWidth || !canvasWidth) return 0
   return wrapperWidth / canvasWidth
+}
+
+/** The monitor stays 16:9; a canvas of another shape is fitted whole, centred. */
+export function fitCanvas(wrapperWidth: number, size: OverlaySize): { scale: number; left: number; top: number } {
+  const wrapperHeight = (wrapperWidth * CANVAS_HEIGHT) / CANVAS_WIDTH
+  const scale = Math.min(scaleFor(wrapperWidth, size.width), scaleFor(wrapperHeight, size.height))
+  return {
+    scale,
+    left: Math.round((wrapperWidth - size.width * scale) / 2),
+    top: Math.round((wrapperHeight - size.height * scale) / 2),
+  }
 }
 
 /**
@@ -25,13 +38,16 @@ export function scaleFor(wrapperWidth: number, canvasWidth = CANVAS_WIDTH): numb
  * collapsing, the air monitor being toggled on, a split pane being dragged.
  */
 export function ResponsiveIframe({
-  src, title, isAir = false,
+  src, title, isAir = false, size = DEFAULT_SIZE,
 }: {
   src: string
   title: string
   isAir?: boolean
+  /** The canvas of the titles being shown. */
+  size?: OverlaySize
 }) {
   const theme = useTheme()
+  const { width, height } = size
   const wrapperRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
@@ -39,12 +55,12 @@ export function ResponsiveIframe({
     const wrapper = wrapperRef.current
     const iframe = iframeRef.current
     if (!wrapper || !iframe) return
-    // Transforms do not affect layout, so the iframe keeps reporting its full
-    // 1920 here however many times this runs — the scale never compounds.
-    const scale = scaleFor(wrapper.clientWidth, iframe.clientWidth || CANVAS_WIDTH)
+    const { scale, left, top } = fitCanvas(wrapper.clientWidth, { width, height })
     if (!scale) return // not laid out yet (hidden panel, jsdom)
     iframe.style.transform = `scale(${scale})`
-  }, [])
+    iframe.style.left = `${left}px`
+    iframe.style.top = `${top}px`
+  }, [width, height])
 
   // Before paint, so the monitor never flashes at full size.
   useLayoutEffect(rescale, [rescale])
@@ -75,8 +91,9 @@ export function ResponsiveIframe({
         title={title}
         src={src}
         sx={{
-          width: CANVAS_WIDTH,
-          height: CANVAS_HEIGHT,
+          position: 'relative',
+          width,
+          height,
           // Scale from the top-left; from the default centre the shrunken canvas
           // drifts out of the wrapper instead of sitting in its corner.
           transformOrigin: '0 0',

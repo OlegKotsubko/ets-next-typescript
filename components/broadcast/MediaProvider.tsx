@@ -1,32 +1,20 @@
 'use client'
-import { createContext, useContext, useEffect, useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { useProjectMedia } from '@/lib/broadcast/useProjectMedia'
-import { themeCssVars } from '@/lib/media/cssVars'
 import type { ManifestAsset, MediaManifest } from '@/lib/media/manifest'
 
 const MediaContext = createContext<MediaManifest | null>(null)
 
 /**
- * Gives a broadcast page its tournament's media: writes the active theme to
- * `:root` as CSS custom properties (the channel overlays already read through
- * `var(--color-primary)` and friends) and warms every file the show will need.
+ * Gives a broadcast page its tournament's media and warms every file the show
+ * will need. The theme (CSS and fonts) does not pass through here: the page's
+ * layout links it in the first HTML (BroadcastTheme).
  *
- * Children render immediately and unconditionally. An overlay taken before the
- * manifest arrives paints its SCSS fallback and re-paints themed when the
- * variables land — always better than a page that renders nothing.
+ * Children render immediately and unconditionally — always better than a page
+ * that renders nothing.
  */
 export function MediaProvider({ rundownUuid, children }: { rundownUuid: string; children: React.ReactNode }) {
   const { manifest } = useProjectMedia(rundownUuid)
-
-  useEffect(() => {
-    if (!manifest) return undefined
-    const vars = themeCssVars(manifest.theme, manifest.assets)
-    const root = document.documentElement
-    for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value)
-    return () => {
-      for (const key of Object.keys(vars)) root.style.removeProperty(key)
-    }
-  }, [manifest])
 
   return <MediaContext.Provider value={manifest}>
     {children}
@@ -39,8 +27,7 @@ export function useProjectManifest(): MediaManifest | null {
 
 /**
  * Escape hatch for media a CSS variable cannot carry — a `<video>` src, a
- * `srcset`. Prefer the theme variables for anything a stylesheet can express:
- * an overlay's contract is still its `data` prop plus the theme.
+ * `srcset`. An overlay's contract is still its `data` prop plus the theme's CSS.
  */
 export function useProjectAsset(name: string): ManifestAsset | undefined {
   const manifest = useProjectManifest()

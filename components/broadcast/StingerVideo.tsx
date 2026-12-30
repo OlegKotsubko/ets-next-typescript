@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import { DEFAULT_SIZE, type OverlaySize } from '@/lib/overlays/size'
 
 // A stinger that never reports its length within this window is treated as
 // broken: the overlay shows / clears without it. Broadcast fails clear.
@@ -9,9 +10,11 @@ export const STINGER_LOAD_TIMEOUT_MS = 1000
 // played over every layer. Callbacks are read through a ref so a re-render
 // never restarts the load timeout.
 export function StingerVideo({
-  src, onDuration, onEnded, onFail,
+  src, size = DEFAULT_SIZE, onDuration, onEnded, onFail,
 }: {
   src: string
+  /** The canvas it covers. */
+  size?: OverlaySize
   onDuration: (sec: number) => void
   onEnded?: () => void
   onFail: () => void
@@ -47,7 +50,7 @@ export function StingerVideo({
       onEnded={() => cb.current.onEnded?.()}
       onError={() => cb.current.onFail()}
       style={{
-        position: 'fixed', top: 0, left: 0, width: 1920, height: 1080, zIndex: 1000, pointerEvents: 'none',
+        position: 'fixed', top: 0, left: 0, ...size, objectFit: 'cover', zIndex: 1000, pointerEvents: 'none',
       }} />
   )
 }

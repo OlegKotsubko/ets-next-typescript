@@ -1,11 +1,8 @@
 import { z } from 'zod'
 
-export const createThemeSchema = z.object({
-  name: z.string().min(1).max(120),
-  isActive: z.boolean().default(false),
-  colors: z.array(z.object({ name: z.string().min(1), code: z.string().min(1) })).default([]),
-  assetIds: z.array(z.number().int()).default([]),
+export const MAX_THEME_CSS = 200_000
+
+export const saveThemeSchema = z.object({
+  css: z.string().max(MAX_THEME_CSS, `The CSS can be at most ${MAX_THEME_CSS.toLocaleString('en-US')} characters`),
 })
-export const updateThemeSchema = createThemeSchema.partial()
-export type CreateThemeInput = z.infer<typeof createThemeSchema>
-export type UpdateThemeInput = z.infer<typeof updateThemeSchema>
+export type SaveThemeInput = z.infer<typeof saveThemeSchema>

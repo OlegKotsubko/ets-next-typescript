@@ -66,6 +66,7 @@ vi.mock('@/lib/overlays/render', () => ({
     Component: TextStub,
     animationIn,
     animationOut,
+    size: model === 'stage-banner' ? { width: 1536, height: 2112 } : undefined,
   }),
 }))
 const finishExit = (label: string) => act(() => { completions.get(label)?.() })
@@ -446,5 +447,16 @@ describe('OverlayCanvas stingers', () => {
     expect(host('Hello').style.opacity).toBe('')
     tick(5000)
     expect(screen.getByText('Hello')).toBeInTheDocument()
+  })
+
+  it('gives each title a fixed box of its own size, whatever the window: 1920×1080 unless it declares another', () => {
+    const { rerender } = render(<OverlayCanvas overlays={[text(1, 'a')]} />)
+    const box = (el: HTMLElement) => [el.style.width, el.style.height, el.style.contain]
+    expect(box(screen.getByTestId('overlay-canvas'))).toEqual(['1920px', '1080px', 'layout'])
+    expect(box(screen.getByTestId('overlay-host'))).toEqual(['1920px', '1080px', 'layout'])
+    rerender(<OverlayCanvas overlays={[text(1, 'a'), { ...text(2, 'b'), model: 'stage-banner' }]} />)
+    expect(screen.getAllByTestId('overlay-host').map(box)).toContainEqual(['1536px', '2112px', 'layout'])
+    // The canvas holds both.
+    expect(box(screen.getByTestId('overlay-canvas'))).toEqual(['1920px', '2112px', 'layout'])
   })
 })
