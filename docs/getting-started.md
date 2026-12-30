@@ -45,7 +45,7 @@ Apply the Drizzle schema to your Neon dev branch:
 npm run db:migrate
 ```
 
-This creates `users`, `sessions`, `projects` (tournaments), the entity tables (`players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `themes`, `assets`, `videos`), and the content tree (`rundowns` — with a public `uuid` broadcast address — and `rundown_overlays`). Broadcast output is addressed by the rundown's `uuid`; there is no `displays` or `settings` table (the per-broadcast `rundown_overlay_data` is deferred).
+This creates `users`, `sessions`, `projects` (tournaments), the entity tables (`players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `themes`, `theme_fonts`, `assets`, `videos`), and the content tree (`rundowns` — with a public `uuid` broadcast address — and `rundown_overlays`). Broadcast output is addressed by the rundown's `uuid`; there is no `displays` or `settings` table (the per-broadcast `rundown_overlay_data` is deferred).
 
 > If you ever want to inspect the live database, `npm run db:studio` opens Drizzle Studio in your browser.
 
@@ -78,7 +78,7 @@ Build a rundown of overlays, then point OBS at that rundown's public URL:
 1. **+** in OBS Sources → **Browser**.
 2. URL: `http://localhost:3000/air/<rundownUuid>` (the rundown's public UUID; append `?filter=N` to route by `display_filter`).
 3. Width/Height: **1920 / 1080**.
-4. **Custom CSS**: leave empty — the active theme's CSS variables are applied automatically.
+4. **Custom CSS**: leave empty — the tournament's theme CSS is loaded automatically.
 5. Check **Refresh browser when scene becomes active**.
 
 Now taking an overlay to air in the controller will show it in OBS. See [preview-air.md](./preview-air.md#obs--vmix-setup) for vMix instructions and troubleshooting.
@@ -99,7 +99,7 @@ Now taking an overlay to air in the controller will show it in OBS. See [preview
 - **`relation "users" does not exist`** — you skipped step 3. Run `npm run db:migrate`.
 - **Login form rejects valid credentials** — `BETTER_AUTH_URL` doesn't match the origin you're loading the app from, or `BETTER_AUTH_SECRET` is empty. See [auth.md](./auth.md#troubleshooting).
 - **`/air/<rundownUuid>` shows a blank page in OBS** — open the URL in a regular browser first to check for errors. The most common cause is a rundown UUID that doesn't exist, or no overlay currently on air for it. See [preview-air.md](./preview-air.md).
-- **Fonts or colors look wrong in OBS** — the tournament has no active theme, so its CSS variables aren't set. Activate a theme. See [projects-system.md](./projects-system.md#theming).
+- **Fonts or colors look wrong in OBS** — the tournament's theme CSS is empty or names a font that is not added. Check Data → Theme, then refresh the browser source. See [projects-system.md](./projects-system.md#theming).
 
 ## Working on media/upload features
 

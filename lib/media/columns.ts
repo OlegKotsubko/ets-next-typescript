@@ -13,6 +13,7 @@ export const MEDIA_COLUMNS: Column[] = [
   { table: 'videos', column: 'url' },
   { table: 'sponsors', column: 'logo_url' },
   { table: 'assets', column: 'url' },
+  { table: 'theme_fonts', column: 'url' },
   { table: 'rundowns', column: 'image' },
   { table: 'rundown_overlays', column: 'in_mixer' },
   { table: 'rundown_overlays', column: 'out_mixer' },

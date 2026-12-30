@@ -94,8 +94,12 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
               textDecoration: 'underline',
               '&:hover': { textDecoration: 'none' },
             }}>
+            {/* Without a picture (or while it cannot load) the icon shows. */}
             <Avatar variant="square"
-              sx={tileSx}>
+              src={rundown.image ?? undefined}
+              alt=""
+              slotProps={{ img: { 'data-testid': 'rundown-image' } as object }}
+              sx={{ ...tileSx, '& img': { objectFit: 'contain' } }}>
               <ImageIcon />
             </Avatar>
             <Typography variant="subtitle1"

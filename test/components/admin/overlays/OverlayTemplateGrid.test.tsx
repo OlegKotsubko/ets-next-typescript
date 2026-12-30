@@ -6,11 +6,11 @@ import type { CatalogEntry } from '@/lib/overlays/types'
 const entries = [
   {
     model: 'general-text', category: 'general', template: 'Text', widgetName: 'Text',
-    color: 1, isFullscreen: false, zodModel: {} as never, fields: [], actions: [],
+    color: 1, isFullscreen: false, size: { width: 1920, height: 1080 }, zodModel: {} as never, fields: [], actions: [],
   },
   {
     model: 'general-hud', category: 'general', template: 'Hud', widgetName: 'Hud',
-    color: 2, isFullscreen: false, zodModel: {} as never, fields: [], actions: [],
+    color: 2, isFullscreen: false, size: { width: 1920, height: 1080 }, zodModel: {} as never, fields: [], actions: [],
   },
 ] as CatalogEntry[]
 

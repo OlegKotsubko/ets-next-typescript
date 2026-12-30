@@ -58,6 +58,17 @@ function warmVideo(url: string, held: unknown[]): Promise<void> {
   })
 }
 
+// The theme's CSS declares the fonts, and the page preloads their files, but the
+// browser only prepares a font once some text uses it. Loading each declared
+// face here means the first title finds it ready.
+async function warmFonts(): Promise<void> {
+  if (!document.fonts) return // jsdom
+  if (document.readyState !== 'complete') {
+    await new Promise<void>((resolve) => { window.addEventListener('load', () => resolve(), { once: true }) })
+  }
+  await Promise.allSettled([...document.fonts].map((face) => face.load()))
+}
+
 async function warm(manifest: MediaManifest, held: unknown[]): Promise<void> {
   const targets = collectTargets(manifest)
   if (targets.length === 0) return
@@ -87,6 +98,8 @@ export function useProjectMedia(rundownUuid: string) {
     let cancelled = false
     const heldForRun = held.current
 
+    // On its own: fonts do not depend on the manifest, so neither waits for the other.
+    void warmFonts()
     void (async () => {
       try {
         const res = await fetch(`/api/broadcast/${rundownUuid}/media`, { signal: controller.signal })
@@ -96,7 +109,7 @@ export function useProjectMedia(rundownUuid: string) {
         setManifest(data)
         await warm(data, heldForRun)
       } catch {
-        // No manifest means unthemed overlays and cold media — degraded, not
+        // No manifest means cold media — degraded, not
         // broken. Never let it reach the page.
       } finally {
         if (!cancelled) setWarmed(true)

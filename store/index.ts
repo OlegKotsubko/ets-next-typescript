@@ -11,7 +11,7 @@ import { sponsorsApi } from './apis/sponsorsApi'
 import { videosApi } from './apis/videosApi'
 import { projectsApi } from './apis/projectsApi'
 import { rundownsApi } from './apis/rundownsApi'
-import { themesApi } from './apis/themesApi'
+import { themeApi } from './apis/themeApi'
 import { rundownOverlaysApi } from './apis/rundownOverlaysApi'
 import { broadcastApi } from './apis/broadcastApi'
 
@@ -26,7 +26,7 @@ const rootReducer = combineReducers({
   [videosApi.reducerPath]: videosApi.reducer,
   [projectsApi.reducerPath]: projectsApi.reducer,
   [rundownsApi.reducerPath]: rundownsApi.reducer,
-  [themesApi.reducerPath]: themesApi.reducer,
+  [themeApi.reducerPath]: themeApi.reducer,
   [rundownOverlaysApi.reducerPath]: rundownOverlaysApi.reducer,
   [broadcastApi.reducerPath]: broadcastApi.reducer,
 })
@@ -40,7 +40,7 @@ const entityMiddleware = [
   videosApi.middleware,
   projectsApi.middleware,
   rundownsApi.middleware,
-  themesApi.middleware,
+  themeApi.middleware,
   rundownOverlaysApi.middleware,
   broadcastApi.middleware,
 ] as any[]

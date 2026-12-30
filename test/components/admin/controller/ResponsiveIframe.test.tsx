@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { ResponsiveIframe, scaleFor, CANVAS_WIDTH, CANVAS_HEIGHT } from '@/components/admin/controller/ResponsiveIframe'
+import { fitCanvas, ResponsiveIframe, scaleFor, CANVAS_WIDTH, CANVAS_HEIGHT } from '@/components/admin/controller/ResponsiveIframe'
 
 // jsdom lays nothing out (every clientWidth is 0) and has no ResizeObserver, so
 // both are supplied here — the point of the test is the scaling contract.
@@ -49,7 +49,27 @@ describe('scaleFor', () => {
   })
 })
 
+describe('fitCanvas', () => {
+  it('fills the 16:9 monitor with a 16:9 canvas', () => {
+    expect(fitCanvas(960, { width: 1920, height: 1080 })).toEqual({ scale: 0.5, left: 0, top: 0 })
+  })
+  it('shows a tall or a wide canvas whole, centred', () => {
+    expect(fitCanvas(960, { width: 1080, height: 2160 })).toEqual({ scale: 0.25, left: 345, top: 0 })
+    expect(fitCanvas(960, { width: 3840, height: 1080 })).toEqual({ scale: 0.25, left: 0, top: 135 })
+  })
+})
+
 describe('ResponsiveIframe', () => {
+  it('takes the size of the titles it shows', () => {
+    withLayout(960)
+    stubResizeObserver()
+    render(<ResponsiveIframe src="/preview/abc"
+      title="preview"
+      size={{ width: 3840, height: 1080 }} />)
+    expect(screen.getByTitle('preview')).toHaveStyle({ width: '3840px', height: '1080px' })
+    expect(screen.getByTitle('preview').style.transform).toBe('scale(0.25)')
+  })
+
   it('renders the iframe at full broadcast size, not fluid', () => {
     withLayout(480)
     stubResizeObserver()

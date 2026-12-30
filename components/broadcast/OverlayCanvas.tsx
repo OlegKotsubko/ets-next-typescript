@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getOverlayRender } from '@/lib/overlays/render'
+import { coveringSize, DEFAULT_SIZE, type OverlaySize } from '@/lib/overlays/size'
 import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 import type { OverlayPayload } from '@/lib/broadcast/types'
 import { resolveCutPoint } from '@/lib/broadcast/resolveCutPoint'
@@ -19,6 +20,11 @@ const OUT_STINGER_CLEAR_MARGIN_MS = 500
 // state.
 export const INTERRUPT_FADE_MS = 300
 
+/** The canvas a set of titles needs. */
+export function canvasSizeOf(overlays: OverlayPayload[]): OverlaySize {
+  return coveringSize(overlays.map((o) => getOverlayRender(o.model)?.size))
+}
+
 function OverlayHost({
   overlay, leaving, interrupted = false, onExited,
 }: {
@@ -33,7 +39,7 @@ function OverlayHost({
   const { model, id, inMixer, outMixer, inCutPoint, outCutPoint } = overlay
   const done = useCallback(() => onExited(id), [onExited, id])
   // Animations target the overlay's OWN root, not this host wrapper — the
-  // wrapper spans the whole 1920×1080 canvas, so scaling it moves the content
+  // wrapper spans the title's whole canvas, so scaling it moves the content
   // toward the canvas centre instead of its own box.
   const rootEl = () => (ref.current?.firstElementChild as HTMLElement | null) ?? null
 
@@ -137,16 +143,23 @@ function OverlayHost({
   }, [leaving, outFailed, done])
 
   if (!entry) return null
-  const { Component } = entry
+  const { Component, size = DEFAULT_SIZE } = entry
   return (
     <>
       <div ref={ref}
-        style={{ position: 'absolute', inset: 0, zIndex: overlay.layer }}>
+        data-testid="overlay-host"
+        // `contain: layout` makes this box, not the browser window, what the
+        // title's `position: fixed` is measured against: always its declared
+        // size, never re-laid out for a smaller window.
+        style={{
+          position: 'absolute', top: 0, left: 0, ...size, overflow: 'hidden', contain: 'layout', zIndex: overlay.layer,
+        }}>
         {revealed ? <Component data={overlay.data} /> : null}
       </div>
       {inMixer && !inOver && !leaving ? (
         <StingerVideo key="in"
           src={inMixer}
+          size={size}
           onDuration={setInDuration}
           onEnded={() => setInOver(true)}
           onFail={failIn} />
@@ -154,6 +167,7 @@ function OverlayHost({
       {playOut && outMixer ? (
         <StingerVideo key="out"
           src={outMixer}
+          size={size}
           onDuration={setOutDuration}
           onEnded={done}
           onFail={() => setOutFailed(true)} />
@@ -226,7 +240,11 @@ export function OverlayCanvas({ overlays, cut = false }: { overlays: OverlayPayl
   ].sort((a, b) => a.overlay.layer - b.overlay.layer)
 
   return (
-    <div style={{ position: 'fixed', inset: 0, width: 1920, height: 1080, overflow: 'hidden' }}>
+    // As big as the biggest title on it; a smaller window crops it.
+    <div data-testid="overlay-canvas"
+      style={{
+        position: 'fixed', top: 0, left: 0, ...canvasSizeOf(hosts.map((h) => h.overlay)), overflow: 'hidden', contain: 'layout',
+      }}>
       {hosts.map((h) => <OverlayHost key={h.key}
         overlay={h.overlay}
         leaving={h.leaving}

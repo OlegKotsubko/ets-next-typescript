@@ -6,6 +6,7 @@ import {
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNewOutlined'
 import { copyText } from '@/lib/clipboard'
+import type { OverlaySize } from '@/lib/overlays/size'
 import { ResponsiveIframe } from './ResponsiveIframe'
 
 const DISPLAY_FILTERS = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
@@ -33,9 +34,11 @@ export function airQuery(filter: string): string {
 // copy / open the air URL) over the preview monitor. The etalon's "Display"
 // picker is gone — there is no display entity; the rundown uuid is the address.
 export function ControllerPreview({
-  uuid, filter, onFilterChange, airVisible, onAirVisibleChange,
+  uuid, size, filter, onFilterChange, airVisible, onAirVisibleChange,
 }: {
   uuid: string
+  /** The canvas of the titles in preview. */
+  size?: OverlaySize
   filter: string
   onFilterChange: (filter: string) => void
   airVisible: boolean
@@ -99,6 +102,7 @@ export function ControllerPreview({
       </Box>
       <Box sx={frameBoxSx}>
         <ResponsiveIframe title="preview"
+          size={size}
           src={`/preview/${uuid}`} />
       </Box>
       <Snackbar open={copied}
@@ -112,9 +116,11 @@ export function ControllerPreview({
 // Port of etalon ControllerAir: the air monitor, framed red with a red dot
 // while anything is on air.
 export function ControllerAir({
-  uuid, filter, isAir,
+  uuid, size, filter, isAir,
 }: {
   uuid: string
+  /** The canvas of the titles this monitor shows. */
+  size?: OverlaySize
   filter: string
   isAir: boolean
 }) {
@@ -139,6 +145,7 @@ export function ControllerAir({
       </Box>
       <Box sx={frameBoxSx}>
         <ResponsiveIframe title="air"
+          size={size}
           src={`/air/${uuid}${airQuery(filter)}`}
           isAir={isAir} />
       </Box>

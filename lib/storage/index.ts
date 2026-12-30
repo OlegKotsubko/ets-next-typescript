@@ -7,9 +7,9 @@
 // - Only some set → an error naming the rest. Never a silent local fallback:
 //   a row saved as /media/… from a half-configured machine is exactly the
 //   "file exists only on my laptop" problem this module exists to end.
-import { writeFile, mkdir } from 'node:fs/promises'
-import { join, dirname } from 'node:path'
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { join, dirname, normalize, sep } from 'node:path'
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { StorageConfigError } from './errors'
 
 export type StoredObject = { url: string; sizeBytes: number }
@@ -86,6 +86,23 @@ export async function deleteObjectByUrl(url: string): Promise<boolean> {
   const key = url.slice(config.publicUrl.length + 1)
   await s3(config).send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }))
   return true
+}
+
+/**
+ * The bytes behind an address `putObject` returned: our bucket, or public/media
+ * on this machine. Null for any other address — this never fetches a URL.
+ */
+export async function readObject(url: string): Promise<Uint8Array | null> {
+  const config = readConfig()
+  if (config && isBucketUrl(url)) {
+    const key = url.slice(config.publicUrl.length + 1)
+    const res = await s3(config).send(new GetObjectCommand({ Bucket: config.bucket, Key: key }))
+    return res.Body ? res.Body.transformToByteArray() : null
+  }
+  const root = join(process.cwd(), 'public', 'media') + sep
+  const abs = normalize(join(process.cwd(), 'public', url))
+  if (!url.startsWith('/media/') || !abs.startsWith(root)) return null
+  return new Uint8Array(await readFile(abs))
 }
 
 let warnedLocal = false

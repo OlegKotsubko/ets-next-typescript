@@ -40,21 +40,22 @@ A tournament's **`overlayPacks`** is a set of pack (folder) names. The rundown e
 
 ## Theming
 
-Brand look comes from the tournament's **active theme** (from `tournament-themes`), not from a per-package `project.css` file:
+Brand look comes from the tournament's **theme**: CSS and fonts entered in Data → Theme ([data-entities.md](./data-entities.md#theme)). One theme per tournament.
 
-- A theme is `{ is_active, name, colors: [{ name, code }], assets: [id] }` ([data-entities.md](./data-entities.md#themes)). Exactly one theme per tournament is active.
-- On `/preview` and `/air`, the active theme's colors are written to `document.documentElement` as CSS variables (`--<name>: <code>`) at runtime — the etalon does this in `useProjectTheme`.
-- Overlay SCSS consumes those variables with `var(--…)`, so re-skinning a tournament is a data change (activate a different theme), not a code change.
+- `/preview/[rundownUuid]` and `/air/[rundownUuid]` load the theme of **the tournament their rundown belongs to**. Nothing is swapped when an operator opens another tournament, and two tournaments can be on air at once.
+- The page's `layout.tsx` (`components/broadcast/BroadcastTheme.tsx`) links the stylesheet and preloads the fonts it uses in the first HTML, so the look is there before the first title. See [preview-air.md](./preview-air.md#theme).
+- A change shows after the page is **reloaded**, on purpose: a CSS mistake cannot reach a running show.
+- Overlay SCSS reads CSS variables with `var(--…)`, so re-skinning a tournament is a data change, not a code change. Titles read `--font-display`, `--color-primary`, `--color-accent`, `--color-bg` and `--color-bg-accent` today; the theme CSS sets them on `:root`.
 
 ```scss
 // overlays/GGL/Scoreboard/Scoreboard.module.scss
 .score {
   font-family: var(--font-display),serif;
-  color: var(--color-primary);   /* from the active theme, written to :root at runtime */
+  color: var(--color-primary);   /* from the tournament's theme CSS */
 }
 ```
 
-**Fonts** are static assets bundled with the overlay tree (served from `public/`), declared with `@font-face` and `font-display: block` (never `swap` — a broadcast frame must never paint a fallback font). There is no per-tournament font upload; fonts ship with the overlays.
+**Fonts** are uploaded per tournament and declared with `@font-face` in the theme CSS. Use `font-display: block` (never `swap` — a broadcast frame must never paint a fallback font).
 
 ## Assets & mixers
 
@@ -65,14 +66,14 @@ Per-tournament media — decor/background images, background loops, and stinger 
 | Concern | Lives in | Why |
 |---|---|---|
 | Overlay components (React + widget model + settings + GSAP + SCSS) | File-system (`overlays/<category>/<template>/`) | Code; built and bundled |
-| Fonts, static overlay assets | File-system (`public/`) | Static assets |
+| Static overlay assets | File-system (`public/`) | Static assets |
 | Tournament (title, status, `overlayPacks[]`) | Database (`projects`) | Authored in-app (CRUD) |
-| Players, teams, talents, sponsors, themes, assets | Database, `project_id`-scoped | Absorbed entity services; edited in the Data section |
+| Players, teams, talents, sponsors, theme (CSS + font list), assets | Database, `project_id`-scoped | Absorbed entity services; edited in the Data section |
 | Rundowns, overlays, and their per-instance data | Database | Edited in the Overlays editor; `data.widget` is JSONB. The rundown's public `uuid` is its broadcast address |
 | Live on-air / preview state | In-process bus (transient) | Broadcast is addressed by the rundown `uuid`; no display entity. On-air state is never persisted |
 
 ## Common pitfalls
 
 - **Assuming per-tournament overlay packages.** Overlays are global; a tournament selects packs by folder name (`overlayPacks`), it does not own a folder.
-- **Hardcoding theme colors.** Colors come from the active theme at runtime via CSS variables — never inline a hex in overlay SCSS.
+- **Hardcoding theme colors.** Colors come from the tournament's theme via CSS variables — never inline a hex in overlay SCSS.
 - **`font-display: swap` on a broadcast page.** Acceptable in admin, never in `/preview` / `/air`.

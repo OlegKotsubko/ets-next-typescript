@@ -16,7 +16,7 @@ All entities share the patterns:
 Every Data page shares one frame (`app/(admin)/projects/[projectId]/data/layout.tsx` → `components/admin/layout/DataShell.tsx`), modelled on the `react-backoffice` layout: a **section sidebar**, **breadcrumbs** (Tournaments › tournament › Data › section), and a padded panel.
 
 - **Overview** (`/data`) — the tournament's own **settings form** (title, status, overlay packs; `components/admin/projects/TournamentSettingsForm.tsx`) above links to each section.
-- **Sections** render through the generic `CrudPage` (Themes has its own page): a page header with **search** and **Add**, a DataGrid that starts with the **ID**, then the record's picture (`listImage` in the entity definition: avatar, logo, photo or file preview; a placeholder when there is none), then its name, sorted by ID by default (the list `GET`s order by id too, so pickers match), paging (25 per page), and a right-aligned **Delete** icon (Assets and Videos also have **Copy URL**, from `copyUrl` in the entity definition). Clicking a row opens the record at `/data/<section>/<id>` and **Add** at `/data/<section>/new`, in place of the table (`components/admin/crud/EntityForm.tsx`). The section's `layout.tsx` renders `CrudPage`, which picks table or form from the `[id]` param, so the table keeps its page, sorting and search; the `page.tsx` files are empty. Themes have no record page. The form: text and lists in the left column, images and videos in the right, Delete / Cancel / Save pinned at the top. Delete asks for confirmation; a failure stays in the dialog, success shows a notice.
+- **Sections** render through the generic `CrudPage` (Theme has its own page): a page header with **search** and **Add**, a DataGrid that starts with the **ID**, then the record's picture (`listImage` in the entity definition: avatar, logo, photo or file preview; a placeholder when there is none), then its name, sorted by ID by default (the list `GET`s order by id too, so pickers match), paging (25 per page), and a right-aligned **Delete** icon (Assets and Videos also have **Copy URL**, from `copyUrl` in the entity definition). Clicking a row opens the record at `/data/<section>/<id>` and **Add** at `/data/<section>/new`, in place of the table (`components/admin/crud/EntityForm.tsx`). The section's `layout.tsx` renders `CrudPage`, which picks table or form from the `[id]` param, so the table keeps its page, sorting and search; the `page.tsx` files are empty. Theme has no record page. The form: text and lists in the left column, images and videos in the right, Delete / Cancel / Save pinned at the top. Delete asks for confirmation; a failure stays in the dialog, success shows a notice.
 - `CrudPage` looks hooks up by name from the entity def — `useList<Plural>Query`, `use{Create,Update,Delete}<Entity>Mutation`. An irregular plural must be declared (e.g. `pluralName: 'Matches'`); `test/lib/crud/crudPageHooks.test.ts` fails if a def and its API disagree.
 
 ## Conventions
@@ -117,22 +117,32 @@ Casters / hosts / analysts, from `talent-management-service`: `{ nickname, photo
 
 From `sponsor-management-service`: `{ name, logo (url), video, customFields }`. Duplicate names allowed. Rendered by sponsor / sponsor-video overlays.
 
-## Themes
+## Theme
 
-From `tournament-themes`. A theme is a set of colors + assets applied at runtime as CSS variables on the broadcast pages:
+**One per tournament**: the CSS its `/preview` and `/air` pages load, plus the fonts that CSS uses.
 
 ```ts
 export const themes = pgTable('themes', {
   id: serial('id').primaryKey(),
+  projectId: integer('project_id').notNull().unique().references(() => projects.id, { onDelete: 'cascade' }),
+  css: text('css').notNull().default(''),              // ≤200,000 characters
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const themeFonts = pgTable('theme_fonts', {
+  id: serial('id').primaryKey(),
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  isActive: boolean('is_active').notNull().default(false),
-  colors: jsonb('colors').$type<{ name: string; code: string }[]>().notNull().default([]),
-  assetIds: jsonb('asset_ids').$type<number[]>().notNull().default([]),
+  name: text('name').notNull(),                        // the file name the CSS refers to; unique per tournament
+  url: text('url').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 ```
 
-Exactly one theme per tournament is active; its `colors` become `--<name>` CSS variables written to `:root` on `/preview` and `/air`. See [projects-system.md](./projects-system.md#theming) — this replaces the old per-package `project.css`/font-folder pipeline.
+- **Page** (`/data/themes`, `components/admin/theme/`): the CSS is typed into a code editor (CodeMirror) and kept with **Save** (or Cmd/Ctrl+S); leaving with unsaved text asks first (closing the tab and links; not the browser's Back button). **Add font** uploads `woff2` / `woff` / `ttf` (≤10 MB, checked by extension and first bytes) at once; each font shows its file name with **Copy path** and **Delete**.
+- **CSS names fonts by file name**: Copy path gives `fonts/<name>`, to paste into `url("…")`. The folder does not matter; a font uploaded under the same name replaces the old one and the CSS keeps working. The page warns about fonts the CSS names that are not added. Matching lives in `lib/tournamentTheme/css.ts`.
+- **API:** `GET`/`PUT /api/projects/[projectId]/theme`, `POST …/theme/fonts`, `DELETE …/theme/fonts/[id]`.
+- How it reaches the broadcast pages: [projects-system.md](./projects-system.md#theming).
 
 ## Assets & Videos
 

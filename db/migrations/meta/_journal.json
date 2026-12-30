@@ -78,6 +78,20 @@
       "when": 1798556071519,
       "tag": "0010_drop-unused-entity-fields",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798627910887,
+      "tag": "0011_drop-old-themes",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798627912104,
+      "tag": "0012_add-tournament-theme",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MediaProvider, useProjectAsset } from '@/components/broadcast/MediaProvider'
 
@@ -11,7 +11,6 @@ const manifest = {
     { id: 2, name: 'stinger', url: '/media/3/s.webm', videoType: 'mixer' },
     { id: 3, name: 'bed', url: '/media/3/b.webm', videoType: 'background' },
   ],
-  theme: { id: 5, name: 'main', colors: [{ name: 'primary', code: '#ff0000' }], assetIds: [1] },
   overlayMedia: [],
 }
 
@@ -29,13 +28,7 @@ function Probe() {
   </div>
 }
 
-const root = () => document.documentElement
-
 describe('MediaProvider', () => {
-  beforeEach(() => {
-    root().style.removeProperty('--color-primary')
-    root().style.removeProperty('--asset-ring-decor')
-  })
   afterEach(() => vi.unstubAllGlobals())
 
   it('renders children immediately, before the manifest resolves', () => {
@@ -62,27 +55,20 @@ canvas
     expect(screen.getByTestId('canvas')).toBeInTheDocument()
   })
 
-  it('applies the active theme to :root once the manifest lands', async () => {
-    mockFetch(async () => manifest)
-    render(<MediaProvider rundownUuid="rd">
-      <div>
-x
-      </div>
-    </MediaProvider>)
-    await waitFor(() => expect(root().style.getPropertyValue('--color-primary')).toBe('#ff0000'))
-    expect(root().style.getPropertyValue('--asset-ring-decor')).toBe('url("/media/3/ring.png")')
-  })
-
-  it('removes the theme variables on unmount so a stale skin cannot linger', async () => {
-    mockFetch(async () => manifest)
-    const { unmount } = render(<MediaProvider rundownUuid="rd">
-      <div>
-x
-      </div>
-    </MediaProvider>)
-    await waitFor(() => expect(root().style.getPropertyValue('--color-primary')).toBe('#ff0000'))
-    unmount()
-    expect(root().style.getPropertyValue('--color-primary')).toBe('')
+  it('prepares every font the theme CSS declares, even without a manifest', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down') }))
+    const good = { load: vi.fn(async () => good) }
+    const broken = { load: vi.fn(async () => { throw new Error('404') }) }
+    Object.defineProperty(document, 'fonts', { configurable: true, value: new Set([broken, good]) })
+    try {
+      render(<MediaProvider rundownUuid="rd">
+        <div />
+      </MediaProvider>)
+      await waitFor(() => expect(good.load).toHaveBeenCalled())
+      expect(broken.load).toHaveBeenCalled()
+    } finally {
+      Reflect.deleteProperty(document, 'fonts')
+    }
   })
 
   it('exposes assets by name to overlays', async () => {

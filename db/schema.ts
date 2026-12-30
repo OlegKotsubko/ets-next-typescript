@@ -180,14 +180,23 @@ export const assets = pgTable('assets', {
 }, (t) => [index('assets_project_idx').on(t.projectId)])
 
 // --- Themes -----------------------------------------------------------------
+// One theme per tournament: the CSS its /preview and /air pages load, typed in
+// Data → Theme. It names its fonts by file name (lib/tournamentTheme/css.ts).
 export const themes = pgTable('themes', {
   id: serial('id').primaryKey(),
+  projectId: integer('project_id').notNull().unique().references(() => projects.id, { onDelete: 'cascade' }),
+  css: text('css').notNull().default(''),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+export const themeFonts = pgTable('theme_fonts', {
+  id: serial('id').primaryKey(),
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  isActive: boolean('is_active').notNull().default(false),
-  colors: jsonb('colors').$type<{ name: string; code: string }[]>().notNull().default([]),
-  assetIds: jsonb('asset_ids').$type<number[]>().notNull().default([]),
-}, (t) => [index('themes_project_idx').on(t.projectId)])
+  name: text('name').notNull(), // the file name the CSS refers to
+  url: text('url').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [uniqueIndex('theme_fonts_project_name_unique').on(t.projectId, t.name)])
 
 // --- Rundowns (container; overlays/data land in a later broadcast pass) ------
 export const rundowns = pgTable('rundowns', {

@@ -36,7 +36,7 @@ export const rundownOverlaysApi = createApi({
       query: ({ projectId, rundownId }) => `/projects/${projectId}/rundowns/${rundownId}/overlays`,
       providesTags: (_r, _e, { rundownId }) => [{ type: 'RundownOverlay', id: `LIST:${rundownId}` }],
     }),
-    createRundownOverlay: b.mutation<RundownOverlay, Ctx & { data: { model: string; widgetName?: string } }>({
+    createRundownOverlay: b.mutation<RundownOverlay, Ctx & { data: Partial<RundownOverlay> & { model: string } }>({
       query: ({ projectId, rundownId, data }) => ({
         url: `/projects/${projectId}/rundowns/${rundownId}/overlays`, method: 'POST', body: data,
       }),

@@ -50,7 +50,7 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + pa
 
 6. **Node runtime for the SSE route (not Edge).** The stream route runs on Node so it shares the in-process bus with the Node publisher routes — an Edge SSE route can't see a Node `publish()` (separate bundles/module state), which breaks the bus even in `next dev`. On an always-on server (the deploy target) the stream stays open indefinitely; on serverless the ~10s cap would force reconnects (softened by the client holding its set across EventSource reconnects). See `docs/preview-air.md` "Caveat: the Edge/Node runtime split".
 
-7. **Split UI: MUI for admin, SCSS + GSAP for overlays.** Overlays use `.module.scss` + CSS variables only (no MUI, no inline hex). Colors/fonts come from the **active tournament theme**, written to `:root` at runtime (`docs/projects-system.md` theming) — re-skinning is a theme change, not a code edit. Overlays animate with GSAP and composite video stinger mixers. `font-display: block` in broadcast.
+7. **Split UI: MUI for admin, SCSS + GSAP for overlays.** Overlays use `.module.scss` + CSS variables only (no MUI, no inline hex). Colors/fonts come from the **tournament's theme** (one per tournament: CSS + fonts from Data → Theme), linked in the first HTML of `/preview` and `/air` (`docs/projects-system.md` theming) — re-skinning is a theme change, not a code edit. Overlays animate with GSAP and composite video stinger mixers. `font-display: block` in broadcast.
 
 ## Route map
 

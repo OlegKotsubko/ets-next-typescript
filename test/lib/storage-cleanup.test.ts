@@ -99,6 +99,6 @@ describe('mediaUrlsOf', () => {
   it('a table that holds no media gives nothing', async () => {
     const { mediaUrlsOf } = await load()
     const schema = await import('@/db/schema')
-    expect(mediaUrlsOf(schema.themes, { id: 1, name: 'x' })).toEqual([])
+    expect(mediaUrlsOf(schema.themes, { id: 1, css: 'x' })).toEqual([])
   })
 })

@@ -2,6 +2,8 @@
 import { use, useMemo, useState } from 'react'
 import { Box, Typography } from '@mui/material'
 import { listOverlays } from '@/lib/overlays/catalog'
+import { draftOverlay } from '@/lib/overlays/draftOverlay'
+import { getErrorMessage } from '@/lib/errors/getErrorMessage'
 import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import {
@@ -26,8 +28,8 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
   const { data: project } = useGetProjectQuery(projectId)
   const { data: rundown } = useGetRundownQuery({ projectId, id: Number(rundownId) })
   const { data: overlays = [] } = useListRundownOverlaysQuery({ projectId, rundownId })
-  const [createOverlay] = useCreateRundownOverlayMutation()
-  const [updateOverlay] = useUpdateRundownOverlayMutation()
+  const [createOverlay, { isLoading: creating }] = useCreateRundownOverlayMutation()
+  const [updateOverlay, { isLoading: updating }] = useUpdateRundownOverlayMutation()
   const [deleteOverlay] = useDeleteRundownOverlayMutation()
   const [reorderOverlays] = useReorderRundownOverlaysMutation()
 
@@ -46,8 +48,11 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
   }, [videos, assets])
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  // A template picked from the grid: only in the form until Save adds it.
+  const [draft, setDraft] = useState<RundownOverlay | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [activeColors, setActiveColors] = useState<Set<number>>(new Set())
-  const selected = overlays.find((o) => o.id === selectedId) ?? null
+  const editing = draft ?? overlays.find((o) => o.id === selectedId) ?? null
 
   function toggleColor(color: number) {
     setActiveColors((prev) => {
@@ -57,18 +62,30 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
       return next
     })
   }
-  async function add(model: string) {
-    const created = await createOverlay({ projectId, rundownId, data: { model } }).unwrap()
-    setSelectedId(created.id)
+  function select(id: number | null) {
+    setSelectedId(id)
+    setDraft(null)
+    setSaveError(null)
+  }
+  function pick(model: string) {
+    const entry = catalog.find((e) => e.model === model)
+    if (entry) setDraft(draftOverlay(entry))
   }
   // Save closes the form and returns to the template listing (etalon
-  // behaviour); on a failed save the form stays open.
-  async function save(o: RundownOverlay, patch: Partial<RundownOverlay>) {
+  // behaviour); on a failed save the form stays open with the reason.
+  async function save(o: RundownOverlay, settings: Partial<RundownOverlay>) {
+    setSaveError(null)
     try {
-      await updateOverlay({ projectId, rundownId, overlayId: o.id, data: patch as Record<string, unknown> }).unwrap()
-      setSelectedId(null)
-    } catch {
-      // keep the form open so the operator can retry
+      if (o === draft) {
+        await createOverlay({ projectId, rundownId, data: { ...settings, model: o.model } }).unwrap()
+      } else {
+        await updateOverlay({ projectId, rundownId, overlayId: o.id, data: settings as Record<string, unknown> }).unwrap()
+      }
+      // Something else may have been opened while this was saving.
+      setDraft((cur) => (cur === o ? null : cur))
+      setSelectedId((cur) => (cur === o.id ? null : cur))
+    } catch (err) {
+      setSaveError(getErrorMessage(err, 'The template was not saved. Check that it has a name, then try again.'))
     }
   }
   async function remove(id: number) {
@@ -90,7 +107,7 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
           selectedId={selectedId}
           onToggleColor={toggleColor}
           onResetColors={() => setActiveColors(new Set())}
-          onSelect={setSelectedId}
+          onSelect={select}
           onReorder={(orderedIds) => reorderOverlays({ projectId, rundownId, orderedIds })} />
       </Box>
       <Box sx={{ minHeight: 0, overflowY: 'auto', pb: 10 }}>
@@ -104,16 +121,18 @@ export default function RundownEditorPage({ params }: { params: Promise<{ projec
           </Typography>
         )}
         <Box sx={{ py: 3 }}>
-          {selected ? (
-            <OverlayPropertiesForm key={selected.id}
-              overlay={selected}
+          {editing ? (
+            <OverlayPropertiesForm key={draft ? `new-${draft.model}` : editing.id}
+              overlay={editing}
               media={media}
-              onSave={(patch) => save(selected, patch)}
-              onDelete={() => remove(selected.id)}
-              onCancel={() => setSelectedId(null)} />
+              saving={creating || updating}
+              error={saveError}
+              onSave={(settings) => save(editing, settings)}
+              onDelete={draft ? undefined : () => remove(editing.id)}
+              onCancel={() => select(null)} />
           ) : (
             <OverlayTemplateGrid entries={catalog}
-              onPick={add} />
+              onPick={pick} />
           )}
         </Box>
       </Box>

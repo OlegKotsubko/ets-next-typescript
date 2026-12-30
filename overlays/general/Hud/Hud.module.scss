@@ -3,6 +3,9 @@
   top: 60px;
   left: 50%;
   transform: translateX(-50%);
+  // Without this, left: 50% leaves only half the canvas and long names wrap.
+  width: max-content;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 40px;

@@ -5,7 +5,7 @@ export const DATA_SECTIONS = [
   { slug: 'teams', label: 'Teams', description: 'Teams, logos and rosters' },
   { slug: 'talents', label: 'Talents', description: 'Casters, hosts and analysts' },
   { slug: 'sponsors', label: 'Sponsors', description: 'Sponsor names and logos' },
-  { slug: 'themes', label: 'Themes', description: 'Tournament colors for overlays' },
+  { slug: 'themes', label: 'Theme', description: 'CSS and fonts for Preview and Air' },
   { slug: 'assets', label: 'Assets', description: 'Images and other files' },
   { slug: 'videos', label: 'Videos', description: 'Stingers and background videos' },
 ] as const

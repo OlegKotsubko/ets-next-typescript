@@ -48,7 +48,7 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 | `/projects` | protected | **Tournament gallery** — the project cards and **Add project** (title, status, `overlayPacks`; everything incl. the logo is edited — and the tournament deleted — on the Data overview). |
 | `/projects/[projectId]` | protected | **Workspace picker** (etalon `Navigation`) — Data · Overlays · MIDI tiles; MIDI inert until built. |
 | `/projects/[projectId]/data` | protected | **Data overview** — the tournament's own settings form (title, status, overlay packs, logo) and links to each section. |
-| `/projects/[projectId]/data/<section>`, `…/<section>/[id]` (a record; `new` adds one; not Themes) | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Themes, Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
+| `/projects/[projectId]/data/<section>`, `…/<section>/[id]` (a record; `new` adds one; not Theme) | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Theme (CSS and fonts), Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
 | `/projects/[projectId]/rundowns/[rundownId]` | protected | **Overlay editor** — build the rundown's ordered overlay list, configure each. See [rundowns.md](./rundowns.md). |
 | `/projects/[projectId]/rundowns/[rundownId]/controller` | protected | **Live control panel** — stage → AIR-all, per-overlay show/hide, live-update. |
@@ -62,7 +62,7 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 
 ## Data flow at a glance
 
-1. **Author entity data (Data section).** Players, teams, talents, sponsors, themes are edited through `/api/projects/[projectId]/...` and stored in Postgres, `project_id`-scoped. See [data-entities.md](./data-entities.md), [state-management.md](./state-management.md).
+1. **Author entity data (Data section).** Players, teams, talents, sponsors, theme are edited through `/api/projects/[projectId]/...` and stored in Postgres, `project_id`-scoped. See [data-entities.md](./data-entities.md), [state-management.md](./state-management.md).
 2. **Build a rundown.** A rundown is an ordered list of `rundown_overlays`; each names an overlay (`model` — the kebab registry key), its `layer`/`color`/`display_filter`/`is_fullscreen`/mixers, and its operator-edited config (`data.widget`). See [rundowns.md](./rundowns.md).
 3. **Drive the show (controller).** Staging an overlay publishes to the **preview** channel; taking publishes to **air**. The publisher route looks up the rundown's uuid and pushes a `preview`/`air`/`live_update`/`hide` event over the in-process bus, keyed by `(rundownUuid, channel)`. The MVP payload is `data.widget` (written back to `rundown_overlays` so edits persist); a fullscreen take with the controller's stinger on publishes `play_mixer` first; participant/sponsor collection is deferred.
 4. **OBS receives a frame update.** The rundown's `/air` or `/preview` page subscribes via `EventSource`, filters the set by `display_filter` against its `?filter=` param, matches `model` to its overlay component, runs the GSAP in/out animation, and renders the payload.
@@ -80,7 +80,7 @@ Reused across docs; each is detailed in the file noted.
 
 ## Roadmap subsystems
 
-Real, shipped in the etalon, staged for the monolith: **MIDI** control surfaces, the **WebSocket timer**, **MRI** (Marvel Rivals) proxy draft/stats streams, and **API-driven themes**. Matches/brackets/seatings, Bluetooth heart-rate and ATEM camera switching are dropped. See [roadmap.md](./roadmap.md).
+Real, shipped in the etalon, staged for the monolith: **MIDI** control surfaces, the **WebSocket timer**, and **MRI** (Marvel Rivals) proxy draft/stats streams. Matches/brackets/seatings, Bluetooth heart-rate and ATEM camera switching are dropped. See [roadmap.md](./roadmap.md).
 
 ## Legacy provenance
 

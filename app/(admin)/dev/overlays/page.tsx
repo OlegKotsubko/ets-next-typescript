@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
 import { listOverlays, listCategories, defaultWidget } from '@/lib/overlays/catalog'
+import { DEFAULT_SIZE } from '@/lib/overlays/size'
 import { getOverlayRender } from '@/lib/overlays/render'
 import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 
@@ -29,6 +30,7 @@ export default function DevOverlaysPage() {
   const stageRef = useRef<HTMLDivElement>(null)
 
   const render = getOverlayRender(model)
+  const size = render?.size ?? DEFAULT_SIZE
   const widget = model ? defaultWidget(model) : {}
 
   // Replay on nonce. Shared with the broadcast canvas so the harness shows what
@@ -69,11 +71,11 @@ export default function DevOverlaysPage() {
         </Button>
       </Box>
 
-      {/* 1920x1080 stage scaled to 0.5; the transform also makes this box the
+      {/* The title's own canvas scaled to 0.5; the transform also makes this box the
           containing block for the overlays' position: fixed. */}
       <Box sx={{
-        width: 960,
-        height: 540,
+        width: size.width / 2,
+        height: size.height / 2,
         position: 'relative',
         overflow: 'hidden',
         border: '1px solid #444',
@@ -84,8 +86,7 @@ export default function DevOverlaysPage() {
             position: 'absolute',
             top: 0,
             left: 0,
-            width: 1920,
-            height: 1080,
+            ...size,
             transform: 'scale(0.5)',
             transformOrigin: 'top left',
             ...themeVars,

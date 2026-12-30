@@ -5,7 +5,7 @@ describe('schema', () => {
   it('exposes the corrected tournament + entity tables', () => {
     for (const t of ['projects', 'players',
       'playerPhotos', 'teams', 'teamLogos', 'teamPlayers', 'talents', 'sponsors', 'videos',
-      'assets', 'themes', 'rundowns']) {
+      'assets', 'themes', 'themeFonts', 'rundowns']) {
       expect(schema).toHaveProperty(t)
     }
   })

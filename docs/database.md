@@ -55,7 +55,7 @@ There is **no** `project_mode`, `project_label`, `pictureUrl`, `eventDate`, hero
 
 ### 3. Entity tables (the Data section manages)
 
-Absorbed from the weplay CRUD microservices. Every table carries `project_id` (the tournament) so it is scoped. Field shapes are the etalon's real shapes — see [data-entities.md](./data-entities.md) for the full per-entity reference. Tables: `players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `themes`, `assets`, `videos`.
+Absorbed from the weplay CRUD microservices. Every table carries `project_id` (the tournament) so it is scoped. Field shapes are the etalon's real shapes — see [data-entities.md](./data-entities.md) for the full per-entity reference. Tables: `players`, `player_photos`, `teams`, `team_logos`, `team_players`, `talents`, `sponsors`, `themes`, `theme_fonts`, `assets`, `videos`.
 
 ```ts
 // representative — see data-entities.md for all fields

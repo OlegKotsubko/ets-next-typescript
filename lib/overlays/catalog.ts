@@ -1,12 +1,13 @@
 import type { ZodTypeAny } from 'zod'
 import { catalog } from './catalog.generated'
 import { packs } from './packs.generated'
-import type { CatalogEntry } from './types'
+import { DEFAULT_SIZE } from './size'
+import type { CatalogEntry, OverlaySettings } from './types'
 import type { FieldDescriptor } from './widget-schema'
 
 // Admin/API-facing registry — no overlay components (keeps them out of this
 // bundle). The kebab key comes from settings.model; zodModel is the validator.
-const entries: CatalogEntry[] = catalog.map((row) => ({
+const entries: CatalogEntry[] = catalog.map((row: { settings: OverlaySettings } & (typeof catalog)[number]) => ({
   model: row.settings.model,
   category: row.category,
   template: row.template,
@@ -14,6 +15,7 @@ const entries: CatalogEntry[] = catalog.map((row) => ({
   preview: row.settings.preview,
   color: row.settings.color,
   isFullscreen: row.settings.isFullscreen,
+  size: row.settings.size ?? DEFAULT_SIZE,
   allowedParticipantType: row.settings.allowedParticipantType,
   zodModel: row.zodModel as ZodTypeAny,
   fields: row.fields as FieldDescriptor[],
