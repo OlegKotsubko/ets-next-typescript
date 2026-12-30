@@ -42,7 +42,6 @@ export function RosterField({
         <Box key={i}
           sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1, alignItems: 'center' }}>
           <TextField select
-            size="small"
             label={`Player ${i + 1}`}
             value={row.playerId || ''}
             onChange={(e) => patch(i, { playerId: Number(e.target.value) })}

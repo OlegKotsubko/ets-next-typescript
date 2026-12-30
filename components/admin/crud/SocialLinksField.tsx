@@ -34,13 +34,11 @@ export function SocialLinksField({
       </Typography>
       {rows.map(([type, link], i) => (
         <Box key={i}
-          sx={{ display: 'flex', gap: 1, mt: 1 }}>
-          <TextField size="small"
-            label="Type"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+          <TextField label="Type"
             value={type}
             onChange={(e) => commit(rows.map((r, idx) => (idx === i ? [e.target.value, link] : r)))} />
-          <TextField size="small"
-            fullWidth
+          <TextField fullWidth
             label="Link"
             value={link}
             onChange={(e) => commit(rows.map((r, idx) => (idx === i ? [type, e.target.value] : r)))} />

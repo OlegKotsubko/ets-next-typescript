@@ -92,6 +92,13 @@
       "when": 1798627912104,
       "tag": "0012_add-tournament-theme",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798633065613,
+      "tag": "0013_rename-timer-label-to-text",
+      "breakpoints": true
     }
   ]
 }

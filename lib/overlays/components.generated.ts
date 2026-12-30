@@ -9,6 +9,9 @@ import GeneralIntroAnimationOut from '@/overlays/general/Intro/animationOut'
 import GeneralOpeningTimerComponent from '@/overlays/general/OpeningTimer'
 import GeneralOpeningTimerAnimationIn from '@/overlays/general/OpeningTimer/animationIn'
 import GeneralOpeningTimerAnimationOut from '@/overlays/general/OpeningTimer/animationOut'
+import GeneralOpeningTimerSponsorsComponent from '@/overlays/general/OpeningTimerSponsors'
+import GeneralOpeningTimerSponsorsAnimationIn from '@/overlays/general/OpeningTimerSponsors/animationIn'
+import GeneralOpeningTimerSponsorsAnimationOut from '@/overlays/general/OpeningTimerSponsors/animationOut'
 import GeneralTextComponent from '@/overlays/general/Text'
 import GeneralTextAnimationIn from '@/overlays/general/Text/animationIn'
 import GeneralTextAnimationOut from '@/overlays/general/Text/animationOut'
@@ -17,5 +20,6 @@ export const components = [
   { category: 'general', template: 'Hud', Component: GeneralHudComponent, animationIn: GeneralHudAnimationIn, animationOut: GeneralHudAnimationOut },
   { category: 'general', template: 'Intro', Component: GeneralIntroComponent, animationIn: GeneralIntroAnimationIn, animationOut: GeneralIntroAnimationOut },
   { category: 'general', template: 'OpeningTimer', Component: GeneralOpeningTimerComponent, animationIn: GeneralOpeningTimerAnimationIn, animationOut: GeneralOpeningTimerAnimationOut },
+  { category: 'general', template: 'OpeningTimerSponsors', Component: GeneralOpeningTimerSponsorsComponent, animationIn: GeneralOpeningTimerSponsorsAnimationIn, animationOut: GeneralOpeningTimerSponsorsAnimationOut },
   { category: 'general', template: 'Text', Component: GeneralTextComponent, animationIn: GeneralTextAnimationIn, animationOut: GeneralTextAnimationOut },
 ] as const

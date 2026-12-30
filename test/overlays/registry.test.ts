@@ -25,8 +25,8 @@ describe('overlay registry', () => {
   })
 
   it('knows declared thread-widget actions', () => {
-    expect(isDeclaredAction('general-text', 'next')).toBe(true)
-    expect(isDeclaredAction('general-text', 'nope')).toBe(false)
+    expect(isDeclaredAction('general-opening-timer', 'start')).toBe(true)
+    expect(isDeclaredAction('general-text', 'next')).toBe(false)
   })
 
   it('committed generated files are in sync with the overlay tree', () => {

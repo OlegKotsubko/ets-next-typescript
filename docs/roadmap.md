@@ -17,7 +17,7 @@ The core is everything described in the rest of the docs:
   - **The controller's global stinger** (`play_mixer`). It covers the whole canvas and cuts to the new set at its midpoint.
   - **Interrupted takes.** A take that lands mid-animation kills that animation and fades the title out in 0.3 s. A hide during the entrance skips `animationOut` and the out-stinger. A re-take during the exit then mounts a fresh copy, which enters again.
 
-  *(Not built yet: inner-mixer slide transitions (`inner_mixer` is stored but not played), and participant/sponsor payload collection.)* See [preview-air.md](./preview-air.md).
+  *(Not built yet: inner-mixer slide transitions (`inner_mixer` is stored but not played), and participant payload collection.)* See [preview-air.md](./preview-air.md).
 - **Theming.** Each tournament has one theme, CSS typed in Data → Theme plus uploaded fonts, loaded by its Preview and Air pages. See [projects-system.md](./projects-system.md#theming).
 - **Deployment.** A single always-on Node server (Hetzner) behind Caddy, with Neon (or self-hosted) Postgres and object-storage media. See [deployment.md](./deployment.md).
 

@@ -4,7 +4,7 @@ import { getOverlayRender } from '@/lib/overlays/render'
 import { MediaProvider } from '@/components/broadcast/MediaProvider'
 import settings from '@/overlays/general/OpeningTimer/settings'
 
-const widget = { hours: 0, minutes: 5, seconds: 0, label: 'STARTS IN' }
+const widget = { hours: 0, minutes: 5, seconds: 0, text: 'STARTS IN' }
 
 function mount(ui: React.ReactElement) {
   return render(ui)

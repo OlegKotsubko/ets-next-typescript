@@ -11,6 +11,9 @@ export type OverlayBackground = { video: string | null; image: string | null }
 // A `team` widget field resolved server-side at take time (lib/broadcast/teams.ts).
 export type TeamInfo = { id: number; name: string; logo: string | null }
 
+// One sponsor of a `sponsors` widget field, resolved the same way (lib/broadcast/sponsors.ts).
+export type SponsorInfo = { id: number; name: string; logo: string | null }
+
 export type OverlayPayload = {
   id: number
   model: string
@@ -30,6 +33,7 @@ export type OverlayPayload = {
     background?: OverlayBackground
     // Keyed by the widget field name (e.g. `left_team`).
     teams?: Record<string, TeamInfo>
+    sponsors?: Record<string, SponsorInfo[]>
   }
 }
 

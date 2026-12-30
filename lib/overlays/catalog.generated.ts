@@ -6,6 +6,8 @@ import GeneralIntroSettings from '@/overlays/general/Intro/settings'
 import * as GeneralIntroModel from '@/overlays/general/Intro/model'
 import GeneralOpeningTimerSettings from '@/overlays/general/OpeningTimer/settings'
 import * as GeneralOpeningTimerModel from '@/overlays/general/OpeningTimer/model'
+import GeneralOpeningTimerSponsorsSettings from '@/overlays/general/OpeningTimerSponsors/settings'
+import * as GeneralOpeningTimerSponsorsModel from '@/overlays/general/OpeningTimerSponsors/model'
 import GeneralTextSettings from '@/overlays/general/Text/settings'
 import * as GeneralTextModel from '@/overlays/general/Text/model'
 
@@ -13,5 +15,6 @@ export const catalog = [
   { category: 'general', template: 'Hud', settings: GeneralHudSettings, zodModel: GeneralHudModel.model, fields: GeneralHudModel.fields, actions: GeneralHudModel.actions },
   { category: 'general', template: 'Intro', settings: GeneralIntroSettings, zodModel: GeneralIntroModel.model, fields: GeneralIntroModel.fields, actions: GeneralIntroModel.actions },
   { category: 'general', template: 'OpeningTimer', settings: GeneralOpeningTimerSettings, zodModel: GeneralOpeningTimerModel.model, fields: GeneralOpeningTimerModel.fields, actions: GeneralOpeningTimerModel.actions },
+  { category: 'general', template: 'OpeningTimerSponsors', settings: GeneralOpeningTimerSponsorsSettings, zodModel: GeneralOpeningTimerSponsorsModel.model, fields: GeneralOpeningTimerSponsorsModel.fields, actions: GeneralOpeningTimerSponsorsModel.actions },
   { category: 'general', template: 'Text', settings: GeneralTextSettings, zodModel: GeneralTextModel.model, fields: GeneralTextModel.fields, actions: GeneralTextModel.actions },
 ] as const

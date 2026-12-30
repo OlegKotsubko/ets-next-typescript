@@ -54,6 +54,24 @@ describe('AIR (air_all) take rule', () => {
     expect(airIds()).toEqual([1, 2, 3])
     expect(getSnapshot('rd', 'air').find((o) => o.id === 2)?.data.widget).toEqual({ text: 'new' })
   })
+  it('a timer started on preview goes to air stopped', async () => {
+    staged(title(1, false))
+    publish('rd', 'preview', { type: 'event', data: { id: 1, action: 'start', at: 5 } })
+    await press()
+    expect(getSnapshot('rd', 'air')[0].data.command).toBeUndefined()
+    expect(getSnapshot('rd', 'preview')[0].data.command).toEqual({ action: 'start', at: 5 })
+  })
+  it('a timer already on air keeps its own last button when it is taken again', async () => {
+    for (const isFullscreen of [false, true]) {
+      resetBus()
+      onAir(title(1, isFullscreen))
+      staged(title(1, isFullscreen))
+      publish('rd', 'air', { type: 'event', data: { id: 1, action: 'start', at: 5 } })
+      publish('rd', 'preview', { type: 'event', data: { id: 1, action: 'reset', at: 9 } })
+      await press()
+      expect(getSnapshot('rd', 'air')[0].data.command).toEqual({ action: 'start', at: 5 })
+    }
+  })
   it('an empty preview leaves air as it is', async () => {
     onAir(title(1, true))
     await press()

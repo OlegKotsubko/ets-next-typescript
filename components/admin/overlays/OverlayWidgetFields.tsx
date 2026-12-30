@@ -1,39 +1,19 @@
 'use client'
-import { Controller, type Control } from 'react-hook-form'
+import { Controller, useFormState, type Control } from 'react-hook-form'
 import {
   Box, Checkbox, FormControlLabel, MenuItem, TextField,
 } from '@mui/material'
-import { ChipMultiSelect } from '@/components/admin/inputs/ChipMultiSelect'
+import { ChipMultiSelect, type ChipOption } from '@/components/admin/inputs/ChipMultiSelect'
 import { describeModel } from '@/lib/overlays/catalog'
 import { useListTeamsQuery } from '@/store/apis/teamsApi'
+import { useListSponsorsQuery } from '@/store/apis/sponsorsApi'
 import { ImageCell } from '@/components/admin/crud/ImageCell'
+import type { Sponsor } from '@/lib/entities/sponsors'
 import { onAirLogo, type Team } from '@/lib/entities/teams'
-import type { FieldDescriptor } from '@/lib/overlays/widget-schema'
-
-const TIMER_FIELDS = ['hours', 'minutes', 'seconds']
-const isTimerField = (name: string) => TIMER_FIELDS.includes(name)
-
-/**
- * Exported for testing — the etalon DefaultWidget field order: when a model
- * has all of hours / minutes / seconds, they lead (in that order) so they sit
- * together on the first row; every other field keeps its declared order.
- */
-export function orderFields(fields: FieldDescriptor[]): FieldDescriptor[] {
-  const timer = TIMER_FIELDS.map((n) => fields.find((f) => f.name === n))
-  if (timer.some((f) => !f)) return fields
-  return [...(timer as FieldDescriptor[]), ...fields.filter((f) => !isTimerField(f.name))]
-}
-
-// Column span on the etalon's 6-column grid.
-function spanOf(f: FieldDescriptor): number {
-  if (f.input_type === 'selectmulti' || f.input_type === 'list_object') return 6
-  if (isTimerField(f.name)) return 2
-  return 3
-}
 
 // Port of etalon DefaultWidget: the overlay widget-schema inputs as filled
-// fields on a 6-column grid (timer fields in thirds, multi-selects full width,
-// the rest in halves), rendered against a caller-owned RHF form. Sharing the
+// fields on a 6-column grid, each where its title model puts it (defineModel),
+// rendered against a caller-owned RHF form. Sharing the
 // `control` lets a parent (a controller card) submit the current values
 // directly — so staging always uses what the operator just typed.
 // `locked` (the overlay is live) disables every field that cannot live-update.
@@ -41,13 +21,17 @@ export function OverlayWidgetFields({
   model, projectId, control, locked = false,
 }: {
   model: string
-  /** The tournament whose teams a `team` field picks from. */
+  /** The tournament whose teams and sponsors the fields pick from. */
   projectId: string
   // Third generic (transformed values) is `unknown` when a zod resolver is set.
   control: Control<Record<string, unknown>, unknown, unknown>
   locked?: boolean
 }) {
-  const fields = orderFields(describeModel(model))
+  const fields = describeModel(model)
+  // After a refused stage, any change re-checks every field: a model's rule may
+  // put its error on one field while the operator fixes it in another.
+  const { isSubmitted } = useFormState({ control })
+  const rules = isSubmitted ? { deps: fields.map((f) => f.name) } : undefined
   return (
     <Box sx={{
       display: 'grid',
@@ -60,9 +44,11 @@ export function OverlayWidgetFields({
         const disabled = locked && !f.can_live_update
         return (
           <Box key={f.name}
-            sx={{ gridColumn: `span ${spanOf(f)}` }}>
+            data-field={f.name}
+            sx={{ gridRow: String(f.row), gridColumn: `${f.column}/span ${f.span}` }}>
             <Controller name={f.name}
               control={control}
+              rules={rules}
               render={({ field, fieldState }) => {
                 // The error line appears only with an error, keeping the rows
                 // tight; a failed stage opens the fields, so the shift is expected.
@@ -81,7 +67,6 @@ export function OverlayWidgetFields({
                     <TextField select
                       fullWidth
                       variant="filled"
-                      size="small"
                       label={f.label}
                       disabled={disabled || !(f.choices ?? []).length}
                       value={field.value ?? ''}
@@ -107,6 +92,16 @@ export function OverlayWidgetFields({
                       error={fieldState.error?.message} />
                   )
                 }
+                if (f.input_type === 'sponsors') {
+                  return (
+                    <SponsorsSelect projectId={projectId}
+                      label={f.label}
+                      disabled={disabled}
+                      value={Array.isArray(field.value) ? (field.value as number[]) : []}
+                      onChange={field.onChange}
+                      error={fieldState.error?.message} />
+                  )
+                }
                 if (f.input_type === 'selectmulti') {
                   const choices = f.choices ?? []
                   const value = Array.isArray(field.value) ? (field.value as string[]) : []
@@ -125,7 +120,6 @@ export function OverlayWidgetFields({
                   return (
                     <TextField fullWidth
                       variant="filled"
-                      size="small"
                       label={`${f.label} (JSON)`}
                       multiline
                       minRows={3}
@@ -140,7 +134,6 @@ export function OverlayWidgetFields({
                 return (
                   <TextField fullWidth
                     variant="filled"
-                    size="small"
                     label={f.label}
                     type={isNumber ? 'number' : 'text'}
                     disabled={disabled}
@@ -195,7 +188,6 @@ function TeamSelect({
     <TextField select
       fullWidth
       variant="filled"
-      size="small"
       label={label}
       disabled={disabled}
       value={picked ? picked.id : ''}
@@ -213,5 +205,34 @@ function TeamSelect({
         </MenuItem>
       ))}
     </TextField>
+  )
+}
+
+// A `sponsors` field: some of the tournament's sponsors (Data → Sponsors),
+// stored as ids in the picked order, which is their order on screen.
+function SponsorsSelect({
+  projectId, label, disabled, value, onChange, error,
+}: {
+  projectId: string
+  label: string
+  disabled: boolean
+  value: number[]
+  onChange: (ids: number[]) => void
+  error?: string
+}) {
+  const { data } = useListSponsorsQuery(projectId) as { data?: Sponsor[] }
+  const options: ChipOption[] = (data ?? []).map((s) => ({ value: String(s.id), label: s.name, imageUrl: s.logoUrl }))
+  // Only a loaded list can tell that a picked sponsor is gone. Until then its
+  // chip has no name yet.
+  const unknown = value.filter((id) => !data?.some((s) => s.id === id))
+    .map((id) => ({ value: String(id), label: data ? 'Deleted sponsor' : '…' }))
+  return (
+    <ChipMultiSelect label={label}
+      options={[...options, ...unknown]}
+      value={value.map(String)}
+      onChange={(ids) => onChange(ids.map(Number))}
+      disabled={disabled}
+      error={!!error}
+      helperText={error ?? (data && !data.length ? 'No sponsors yet — add them in Data → Sponsors' : undefined)} />
   )
 }
