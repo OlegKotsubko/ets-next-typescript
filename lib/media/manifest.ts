@@ -1,8 +1,9 @@
 // Everything a broadcast page needs to know about its tournament's media, keyed
 // by the rundown's public uuid — the only identifier /air and /preview hold.
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
-import { assets, rundowns, rundownOverlays, videos } from '@/db/schema'
+import { assets, rundowns, rundownOverlays, sponsors, videos } from '@/db/schema'
+import { sponsorPicks } from '@/lib/broadcast/sponsors'
 import type { Asset } from '@/lib/entities/assets'
 import type { Video } from '@/lib/entities/videos'
 
@@ -14,8 +15,7 @@ export type MediaManifest = {
   assets: ManifestAsset[]
   videos: ManifestVideo[]
   // Media already pinned to this rundown's overlay rows (stinger mixers,
-  // background beds). Nothing renders these yet — the stinger pass is deferred —
-  // but they are files the show will pull, so they are worth warming.
+  // background beds), plus the logos of the sponsors its titles have picked.
   overlayMedia: string[]
 }
 
@@ -33,9 +33,19 @@ export async function getRundownMediaManifest(rundownUuid: string): Promise<Medi
     db.select().from(rundownOverlays).where(eq(rundownOverlays.rundownId, rundown.id)),
   ])
 
+  const sponsorIds = [...new Set(overlayRows.flatMap((o) => (
+    sponsorPicks(o.model, o.data?.widget ?? {}).flatMap((p) => p.ids)
+  )))]
+  const sponsorLogos = sponsorIds.length
+    ? await db.select({ url: sponsors.logoUrl }).from(sponsors)
+      .where(and(inArray(sponsors.id, sponsorIds), eq(sponsors.projectId, projectId)))
+    : []
+
   const overlayMedia = [...new Set(
-    overlayRows
-      .flatMap((o) => [o.inMixer, o.outMixer, o.innerMixer, o.backgroundVideo, o.backgroundImage])
+    [
+      ...overlayRows.flatMap((o) => [o.inMixer, o.outMixer, o.innerMixer, o.backgroundVideo, o.backgroundImage]),
+      ...sponsorLogos.map((l) => l.url),
+    ]
       .filter((u): u is string => typeof u === 'string' && u.length > 0),
   )]
 

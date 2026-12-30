@@ -30,7 +30,7 @@ const overlay: RundownOverlay = {
   template: 'OpeningTimer', widgetName: 'Opening Timer', layer: 1, color: 1, displayFilter: null,
   previewImg: null, isFullscreen: false, hasNextButton: false, order: 1,
   ...noMedia,
-  data: { widget: { hours: 0, minutes: 5, seconds: 0, label: 'STARTS IN' } },
+  data: { widget: { hours: 0, minutes: 5, seconds: 0, text: 'STARTS IN' } },
 }
 const card = (
   <ControllerCard overlay={overlay}

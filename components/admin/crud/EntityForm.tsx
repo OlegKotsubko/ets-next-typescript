@@ -71,7 +71,6 @@ export function EntityForm<TRow extends { id: number }>({
             return (
               <TextField
                 select
-                size="small"
                 label={field.label}
                 value={rhf.value ?? ''}
                 onChange={rhf.onChange}
@@ -129,7 +128,6 @@ export function EntityForm<TRow extends { id: number }>({
             // date columns do, whatever format it displays.
             return (
               <TextField
-                size="small"
                 type="date"
                 required={field.required}
                 label={field.label}
@@ -145,7 +143,6 @@ export function EntityForm<TRow extends { id: number }>({
           }
           return (
             <TextField
-              size="small"
               required={field.required}
               label={field.label}
               value={rhf.value ?? ''}

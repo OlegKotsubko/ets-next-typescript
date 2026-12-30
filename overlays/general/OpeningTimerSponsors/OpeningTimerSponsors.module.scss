@@ -1,0 +1,73 @@
+.root {
+  position: fixed;
+  text-align: center;
+  inset: 0;
+  font-family: var(--font-display, sans-serif);
+  font-display: block;
+  color: var(--color-primary, #ffffff);
+  // Keeps TitleBackground's z-index -1 under the clock, inside this overlay.
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+// Sits above the text, in the flow — unlike the bed, which is absolute.
+// max-* rather than fixed dimensions: a logo is whatever shape the tournament
+// supplies, and `contain` keeps it from being stretched or cropped.
+.logo {
+  display: block;
+  max-width: 480px;
+  max-height: 220px;
+  margin: 0 auto 32px;
+  object-fit: contain;
+}
+
+.text {
+  font-size: 32px;
+  letter-spacing: 0.2em;
+  opacity: 0.85;
+}
+
+.subText {
+  margin: 8px 0 12px;
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+
+.time {
+  font-size: 120px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sponsors {
+  display: grid;
+  margin-top: 48px;
+}
+
+// All groups share one cell; only the active one is visible.
+.slide {
+  grid-area: 1 / 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 64px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+
+  &[data-slide='active'] {
+    opacity: 1;
+  }
+}
+
+.sponsor {
+  max-width: 240px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.sponsorName {
+  font-size: 40px;
+}

@@ -8,7 +8,7 @@ import type { OverlayPayload } from '@/lib/broadcast/types'
 const wait = (ms: number) => act(() => new Promise((r) => { setTimeout(r, ms) }))
 const timer: OverlayPayload = {
   id: 1, model: 'general-opening-timer', category: 'general', template: 'OpeningTimer', layer: 1,
-  displayFilter: null, isFullscreen: true, data: { widget: { hours: 0, minutes: 5, seconds: 0, label: 'STARTS IN' } },
+  displayFilter: null, isFullscreen: true, data: { widget: { hours: 0, minutes: 5, seconds: 0, text: 'STARTS IN' } },
 }
 const label = (c: HTMLElement) => c.querySelector('[data-anim="label"]') as HTMLElement
 const opacity = (el: HTMLElement) => (el.style.opacity === '' ? 1 : Number(el.style.opacity))

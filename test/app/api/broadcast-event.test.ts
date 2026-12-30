@@ -72,6 +72,12 @@ describe('broadcast event (thread-widget action) route', () => {
     expect(commandOn('air')).toBeUndefined()
   })
 
+  it('rejects next on a Text title, which has no buttons', async () => {
+    mockLookups({ id: 4, uuid: 'rd-uuid' }, { ...overlayRow, model: 'general-text' })
+    const res = await event.POST(body({ overlayId: 9, action: 'next', channel: 'air' }), P({ projectId: '3', id: '4' }))
+    expect(res.status).toBe(400)
+  })
+
   it('rejects the universal actions (air/update are not thread-widget commands)', async () => {
     stage('air')
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)

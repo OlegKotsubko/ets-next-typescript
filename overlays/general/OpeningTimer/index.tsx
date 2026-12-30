@@ -31,9 +31,16 @@ export default function OpeningTimer({ data }: { data: { widget: Data; command?:
             alt=""
             data-anim="logo" />
         )}
-        <div className={styles.label}
-          data-anim="label">
-          {data.widget.label}
+        {/* One animation target, so the sub text moves with the text. */}
+        <div data-anim="label">
+          <div className={styles.text}>
+            {data.widget.text}
+          </div>
+          {data.widget.sub_text ? (
+            <div className={styles.subText}>
+              {data.widget.sub_text}
+            </div>
+          ) : null}
         </div>
         <div className={styles.time}
           data-anim="time">

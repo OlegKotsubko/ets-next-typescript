@@ -32,7 +32,6 @@ export function PreviewSelect({
       <TextField select
         fullWidth
         id={id}
-        size="small"
         variant="filled"
         disabled={disabled}
         label={label}

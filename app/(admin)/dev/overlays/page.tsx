@@ -13,6 +13,10 @@ const sampleTeams = {
   left_team: { id: 1, name: 'Team Alpha', logo: null },
   right_team: { id: 2, name: 'Team Omega', logo: null },
 }
+// ... and a timer's sponsors (data.sponsors), enough to see them rotate.
+const sampleSponsors = {
+  sponsors: ['Acme', 'Globex', 'Initech'].map((name, i) => ({ id: i + 1, name, logo: null })),
+}
 
 // Placeholder theme variables (the active tournament theme supplies these on air).
 const themeVars: React.CSSProperties = {
@@ -94,7 +98,7 @@ export default function DevOverlaysPage() {
         >
           <div ref={stageRef}
             key={`${model}-${nonce}`}>
-            {render ? <render.Component data={{ widget, teams: sampleTeams }} /> : null}
+            {render ? <render.Component data={{ widget, teams: sampleTeams, sponsors: sampleSponsors }} /> : null}
           </div>
         </div>
       </Box>

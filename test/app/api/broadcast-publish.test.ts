@@ -57,6 +57,31 @@ describe('preview/air publisher routes', () => {
     expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ data: { widget: { text: 'Home' } } }))
   })
 
+  it('a timer with sponsors is staged with their names and logos under data.sponsors', async () => {
+    mockLookups({ id: 4, uuid: 'rd-uuid' }, {
+      ...overlayRow, model: 'general-opening-timer-sponsors', data: { widget: { sponsors: [2, 1] } },
+    })
+    dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([
+      { id: 1, name: 'Acme', logo: '/a.png' }, { id: 2, name: 'Globex', logo: '/g.png' },
+    ]) }) })
+    const res = await preview.POST(body({ overlayId: 9 }), P({ projectId: '3', id: '4' }))
+    expect(res.status).toBe(200)
+    expect(getSnapshot('rd-uuid', 'preview')[0].data.sponsors?.sponsors.map((s) => s.name)).toEqual(['Globex', 'Acme'])
+  })
+
+  it('a timer with fewer sponsors than it shows per slide is refused, on preview and on air', async () => {
+    const row = {
+      ...overlayRow, model: 'general-opening-timer-sponsors', data: { widget: { sponsors: [2, 1], sponsors_per_slide: 3 } },
+    }
+    for (const route of [preview, air]) {
+      mockLookups({ id: 4, uuid: 'rd-uuid' }, row)
+      const res = await route.POST(body({ overlayId: 9 }), P({ projectId: '3', id: '4' }))
+      expect(res.status).toBe(400)
+      expect((await res.json()).error.field_mapping[0].field).toBe('sponsors_per_slide')
+    }
+    expect(getSnapshot('rd-uuid', 'preview')).toEqual([])
+  })
+
   describe('a HUD (team fields)', () => {
     const board = {
       ...overlayRow, id: 12, model: 'general-hud', template: 'Hud',

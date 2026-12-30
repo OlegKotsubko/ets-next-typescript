@@ -35,13 +35,11 @@ export function CustomFieldsField({
       </Typography>
       {rows.map((row, i) => (
         <Box key={i}
-          sx={{ display: 'flex', gap: 1, mt: 1 }}>
-          <TextField size="small"
-            label="Name"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+          <TextField label="Name"
             value={row.name}
             onChange={(e) => edit(i, { name: e.target.value })} />
-          <TextField size="small"
-            fullWidth
+          <TextField fullWidth
             label="Value"
             value={row.value}
             onChange={(e) => edit(i, { value: e.target.value })} />

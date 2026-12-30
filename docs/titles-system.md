@@ -32,40 +32,61 @@ Each field carries the widget-schema attributes the real system exposes at `GET 
 ```ts
 // the descriptor each field serializes to
 type FieldDescriptor = {
-  input_type: 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object' | 'team';
+  input_type: 'text' | 'number' | 'select' | 'selectmulti' | 'checkbox' | 'list_object' | 'team' | 'sponsors';
   label: string;
   required: boolean;
   default?: unknown;
   choices?: [value: string, label: string][];   // for select / selectmulti
   min?: number; max?: number;                     // number only — mirrors the Zod bound onto the input
   can_live_update: boolean;                       // may this field change while on air?
+  row: number; column: number; span: number;      // place in the 6-column form, from the model's rows
 };
 ```
 
 `can_live_update` is load-bearing: the controller disables non-live fields once an overlay is on air, and only live fields are sent on a `live_update` (see [rundowns.md](./rundowns.md#edit-while-on-air)).
 
-```ts
-// overlays/general/Text/model.ts
-import { z } from 'zod';
+**One model holds the fields, the form layout and the buttons.** `defineModel` (`lib/overlays/widget-schema.ts`) takes **rows** of fields. The fields of a row share the 6-column grid equally, so a row holds 1, 2, 3 or 6 of them; any other count, or a name used twice, throws. The same model feeds the operator's form, the thread widget's buttons and the validation of what Preview and Air receive.
 
-export const model = z.object({
-  text: z.string().default('Text sample'),        // input_type 'text', can_live_update true
+```ts
+// models/OpeningTimer.ts
+export const OpeningTimer = defineModel({
+  fields: [
+    [number('hours', { … }), number('minutes', { … }), number('seconds', { … })],
+    [text('text', { default: 'STARTS IN', canLiveUpdate: true })],
+    [text('sub_text', { default: '', canLiveUpdate: true })],
+  ],
+  // Thread-widget buttons; the universal ones (air/preview/hide/update) are implicit.
+  actions: ['start', 'stop', 'reset'],
 });
 
-// Declared thread-widget actions (buttons the controller shows for this overlay);
-// universal actions (air/preview/hide/update) are implicit and never listed.
-export const actions = ['next'] as const;
-
+// overlays/general/OpeningTimer/model.ts
+export const { model, fields, actions } = OpeningTimer;
 export type Data = z.infer<typeof model>;
 ```
 
+**Extending a model.** `extend` returns a new model with the parent's rows and buttons first and its own below; the parent is unchanged:
+
+```ts
+// models/OpeningTimerSponsors.ts
+export const OpeningTimerSponsors = OpeningTimer.extend({
+  fields: [
+    [sponsors('sponsors')],
+    [number('rotation_interval', { … }), number('sponsors_per_slide', { … })],
+  ],
+});
+```
+
+**Rules across fields.** `check` receives the whole widget and returns a message per field that breaks a rule, or nothing; `extend` keeps the parent's check and adds its own. A message refuses the take and shows on that field, like any other invalid value. OpeningTimerSponsors uses it: `sponsors_per_slide` cannot be more than the number of picked sponsors (with none picked it does not matter).
+
+Models that titles share live in top-level `models/<Type>.ts`; a model only one title uses stays in that title's `model.ts`. Declared actions are also the `/broadcast/event` allow-list — see [preview-air.md](./preview-air.md#thread-widget-actions-event).
+
 **Team fields.** `team()` (`input_type: 'team'`) picks one of the tournament's teams (Data → Teams). The controller card renders it as a select fed by the teams list; the widget stores only the **team id**. On every take, `prepareTake` (`lib/broadcast/take.ts`) validates the widget against the model and resolves each team field to `{ id, name, logo }` (`lib/broadcast/teams.ts`; the logo is the team's `ets_logo`, else its `logo`), delivered as **`data.teams[<field name>]`**. A required team that is empty fails with *Choose a team*; an id that no longer belongs to the tournament fails with *Team not found — pick it again*. Either way the take is refused (400 `field_mapping`) and the card opens on the error, so the title never reaches the canvas. A renamed team shows its new name on the next take.
+
+**Sponsor fields.** `sponsors()` (`input_type: 'sponsors'`) picks any number of the tournament's sponsors (Data → Sponsors). The widget stores their ids in the picked order, and a take resolves them to **`data.sponsors[<field name>] = [{ id, name, logo }]`** in that order (`lib/broadcast/sponsors.ts`). A sponsor that no longer exists refuses the take, and its chip reads *Deleted sponsor*. The field never live-updates, because only a take resolves ids. **OpeningTimerSponsors** uses it: the logos rotate in groups of `sponsors_per_slide` every `rotation_interval` seconds (`lib/overlays/useSlides.ts`), independently of the countdown.
 
 **Hud** (`overlays/general/Hud/model.ts`, key `general-hud`; formerly the general Scoreboard, renamed by migration `0007`) is the first model built this way: `left_team` / `right_team` (required, not live-updatable) and `left_score` / `right_score` (whole numbers ≥ 0, default 0, live-updatable so the score changes while on air).
 
 **New overlays start from declared defaults.** Placing an overlay in a rundown stores `defaultWidget(model)` (every field's `default`), not `model.parse({})`: a model with required fields, like Hud's teams, is not valid until the operator fills it in on the controller.
-
-**Shared field/action contracts** live once in top-level `models/<Type>.ts` — e.g. `models/Timer.ts` exports `TimerFields` (`hours` 0–24 / `minutes` 0–59 / `seconds` 0–59 / `label`, all live-updatable) and `TimerActions = ['start','stop','reset']`; an overlay's `model.ts` composes them with `.omit()`/`.extend()` and re-exports `actions`. Declared actions become the controller's thread-widget buttons and the `/broadcast/event` allow-list — see [preview-air.md](./preview-air.md#thread-widget-actions-event).
 
 ### `index.tsx` — the render component
 
@@ -125,7 +146,7 @@ Overlays are discovered into a registry keyed by `model`. The etalon uses `requi
 ## Adding a new overlay
 
 1. `mkdir overlays/<CATEGORY>/<TEMPLATE>/`.
-2. Write (or reuse) the shared model in `models/`, then compose `model.ts` and re-export `actions`.
+2. Write `model.ts` with `defineModel`, or re-export (or `extend`) a shared one from `models/`.
 3. Write `index.tsx` (+ `.module.scss`), `settings.ts`, `animationIn.ts` / `animationOut.ts`.
 4. Regenerate the registry (`npm run titles:generate`, run automatically by `predev`/`prebuild`).
 

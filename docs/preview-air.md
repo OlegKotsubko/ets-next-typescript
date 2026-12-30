@@ -66,7 +66,7 @@ The reducer stamps the action onto the overlay's payload as **`data.command = { 
 
 Taking a **full-screen** overlay (`is_fullscreen`) first hides everything currently on air, then shows the staged set — computed once, server-side, in the take handler (not in each renderer). Non-full-screen takes stack additively onto the current air set. The renderer just draws whatever set it is told.
 
-**AIR** (`air_all`) applies the same rule to the whole staged preview set. If the set contains a fullscreen title, air becomes exactly that set. If it has none, its titles are added to what is already on air: a fullscreen title on air stays, with the new titles over it. A staged title that is already on air is updated, not doubled, and an empty preview leaves air as it is. This differs from the etalon, which replaced air on every AIR.
+**AIR** (`air_all`) applies the same rule to the whole staged preview set. If the set contains a fullscreen title, air becomes exactly that set. If it has none, its titles are added to what is already on air: a fullscreen title on air stays, with the new titles over it. A staged title that is already on air is updated, not doubled. Buttons pressed on preview are not taken along: a timer started on preview reaches air stopped, and one already on air keeps running as it was. An empty preview leaves air as it is. This differs from the etalon, which replaced air on every AIR.
 
 ## Stingers & mixers
 
@@ -101,9 +101,9 @@ A broadcast page knows only its **rundown uuid**; it has no project context and 
 
 **Public**, like the SSE stream beside it — an OBS browser source cannot carry a session cookie, so the unguessable uuid is the bearer token, granting exactly what `/air/[uuid]` already grants. Served `no-store`: an operator who adds an asset and refreshes the source must get the new manifest.
 
-`overlayMedia` is the distinct, non-null set of `in_mixer` / `out_mixer` / `inner_mixer` / `background_video` / `background_image` values on this rundown's overlay rows. They are the files the show pulls at take time, so they are warmed.
+`overlayMedia` is the distinct, non-null set of `in_mixer` / `out_mixer` / `inner_mixer` / `background_video` / `background_image` values on this rundown's overlay rows, plus the logos of the sponsors those overlays have picked. They are the files the show pulls at take time, so they are warmed.
 
-**Scope.** Project `assets` + `videos`. **Not** player photos, team logos, or sponsor/talent images — those are per-entity and unbounded, and warming hundreds of player photos costs more than the stutter it prevents. Revisit when a match-payload pass makes it knowable which players a rundown will show.
+**Scope.** Project `assets` + `videos`. **Not** player photos, team logos, talent images, or sponsors no overlay has picked — those are per-entity and unbounded, and warming hundreds of player photos costs more than the stutter it prevents. Revisit when a match-payload pass makes it knowable which players a rundown will show.
 
 ### Warm-up
 

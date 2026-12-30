@@ -4,7 +4,7 @@ import { getOverlayRender } from '@/lib/overlays/render'
 
 function mountTimer(background?: { video: string | null; image: string | null }) {
   const r = getOverlayRender('general-opening-timer')!
-  const { container } = render(<r.Component data={{ widget: { hours: 0, minutes: 5, seconds: 0, label: 'STARTS IN' }, background }} />)
+  const { container } = render(<r.Component data={{ widget: { hours: 0, minutes: 5, seconds: 0, text: 'STARTS IN' }, background }} />)
   return { r, root: container.firstElementChild as HTMLElement }
 }
 

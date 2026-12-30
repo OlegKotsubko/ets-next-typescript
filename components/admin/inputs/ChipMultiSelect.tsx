@@ -27,7 +27,6 @@ export function ChipMultiSelect({
 
   return (
     <Autocomplete multiple
-      size="small"
       disableCloseOnSelect
       sx={{ '& .MuiFilledInput-root': { minHeight: 56, alignItems: 'flex-end' } }}
       options={all}

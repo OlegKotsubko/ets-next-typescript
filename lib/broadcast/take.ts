@@ -1,6 +1,7 @@
 import type { rundownOverlays } from '@/db/schema'
 import { getOverlayModel } from '@/lib/overlays/catalog'
 import { toOverlayPayload } from './payload'
+import { resolveSponsors } from './sponsors'
 import { resolveTeams } from './teams'
 import type { OverlayPayload } from './types'
 
@@ -18,7 +19,7 @@ const refuse = (field_mapping: FieldError[]): Take => ({
 
 // Builds what a preview/air take publishes. The widget (the operator's edit,
 // or the stored row when none is sent) must pass the overlay's model, and its
-// team fields must resolve to teams of this tournament; otherwise the take is
+// team and sponsor fields must resolve within this tournament; otherwise the take is
 // refused with field errors for the controller card — a HUD with no
 // teams never reaches the canvas.
 export async function prepareTake(projectId: number, overlay: OverlayRow, edited?: Record<string, unknown>): Promise<Take> {
@@ -33,6 +34,8 @@ export async function prepareTake(projectId: number, overlay: OverlayRow, edited
   }
   const resolved = await resolveTeams(projectId, overlay.model, widget)
   if (!resolved.ok) return refuse(resolved.field_mapping)
+  const picked = await resolveSponsors(projectId, overlay.model, widget)
+  if (!picked.ok) return refuse(picked.field_mapping)
 
   const payload = toOverlayPayload(overlay)
   // Keep the rest of data (the template background) — only the widget is edited.
@@ -40,6 +43,7 @@ export async function prepareTake(projectId: number, overlay: OverlayRow, edited
     ...payload.data,
     widget,
     ...(Object.keys(resolved.teams).length ? { teams: resolved.teams } : {}),
+    ...(Object.keys(picked.sponsors).length ? { sponsors: picked.sponsors } : {}),
   }
   return { ok: true, payload, widget }
 }

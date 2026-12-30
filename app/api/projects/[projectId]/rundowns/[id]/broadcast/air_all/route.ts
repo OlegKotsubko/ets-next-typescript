@@ -29,8 +29,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const fullscreen = staged.some((o) => o.isFullscreen)
   const stinger = fullscreen ? parsedStinger.stinger : undefined
   if (stinger) playStinger(rundown.uuid, 'air', stinger)
-  const taken = stinger ? staged.map(withoutMixers) : staged
-  const base = fullscreen ? [] : getSnapshot(rundown.uuid, 'air')
+  const onAir = getSnapshot(rundown.uuid, 'air')
+  // A button pressed on preview (a timer's start) stays on preview: a title
+  // reaches air with only the last button pressed there, if any.
+  const taken = (stinger ? staged.map(withoutMixers) : staged).map((o) => ({
+    ...o, data: { ...o.data, command: onAir.find((a) => a.id === o.id)?.data.command },
+  }))
+  const base = fullscreen ? [] : onAir
   publish(rundown.uuid, 'air', { type: 'air', data: taken.reduce(upsertById, base) })
   return new Response(null, { status: 200 })
 }

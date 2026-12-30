@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { timerWidget, TimerActions } from '@/models/Timer'
+import { OpeningTimer } from '@/models/OpeningTimer'
 
-export const { model, fields } = timerWidget()
-export const actions = TimerActions
+export const { model, fields, actions } = OpeningTimer
 export type Data = z.infer<typeof model>

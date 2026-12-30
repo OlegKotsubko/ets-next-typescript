@@ -70,4 +70,14 @@ describe('GET /api/broadcast/[rundownUuid]/media', () => {
     const { overlayMedia } = await res.json()
     expect(overlayMedia.sort()).toEqual(['/media/3/bed.webm', '/media/3/in.webm', '/media/3/out.webm'])
   })
+
+  it('adds the logos of the sponsors its titles have picked', async () => {
+    mockManifest({
+      rundown: { id: 4, projectId: 3 },
+      overlays: [{ model: 'general-opening-timer-sponsors', data: { widget: { sponsors: [1, 2] } } }],
+    })
+    dbMock.select.mockReturnValueOnce(rows([{ url: '/media/3/acme.png' }, { url: null }]))
+    const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
+    expect((await res.json()).overlayMedia).toEqual(['/media/3/acme.png'])
+  })
 })
