@@ -1,10 +1,12 @@
 import { z } from 'zod'
+import { customFieldsSchema } from './customFields'
+import { requiredText } from './helpers'
 import { mediaUrl } from './mediaUrl'
 
 export const createTalentSchema = z.object({
-  nickname: z.string().min(1).max(60),
+  nickname: requiredText('Nickname', { max: 60 }),
   socialLinks: z.record(z.string(), z.string()).default({}),
-  extraText: z.string().optional(),
+  customFields: customFieldsSchema.optional(),
   photoUrl: mediaUrl.nullable().optional(), // null clears it
 })
 export const updateTalentSchema = createTalentSchema.partial()

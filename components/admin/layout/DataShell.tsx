@@ -18,7 +18,7 @@ export function DataShell({ projectId, children }: { projectId: string; children
   const pathname = usePathname()
   const { data: project } = useGetProjectQuery(projectId)
   const dataHref = `/projects/${projectId}/data`
-  const slug = pathname.slice(dataHref.length + 1).split('/')[0]
+  const [slug, record] = pathname.slice(dataHref.length + 1).split('/')
   const sectionLabel = dataSectionLabel(slug)
 
   return (
@@ -86,10 +86,18 @@ export function DataShell({ projectId, children }: { projectId: string; children
                 Data
               </Typography>
             )}
+            {sectionLabel && record && (
+              <MuiLink component={Link}
+                href={`${dataHref}/${slug}`}
+                underline="hover"
+                color="text.secondary">
+                {sectionLabel}
+              </MuiLink>
+            )}
             {sectionLabel && (
               <Typography color="text.primary"
                 aria-current="page">
-                {sectionLabel}
+                {record ? (record === 'new' ? 'New' : `#${record}`) : sectionLabel}
               </Typography>
             )}
           </Breadcrumbs>

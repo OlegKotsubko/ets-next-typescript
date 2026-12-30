@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { requiredText } from './helpers'
 import { mediaUrl } from './mediaUrl'
 
 export const createVideoSchema = z.object({
-  name: z.string().min(1).max(120),
+  name: requiredText('Name', { max: 120 }),
   url: mediaUrl,
   videoType: z.enum(['mixer', 'background']).default('background'),
 })

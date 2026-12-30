@@ -9,7 +9,11 @@ const f = (name: string, extra: Partial<FieldDescriptor> = {}): FieldDescriptor 
   name, input_type: 'text', label: name, required: false, can_live_update: false, ...extra,
 })
 
-const listTeams = vi.fn((_projectId: string) => ({ data: [{ id: 1, name: 'Alpha' }, { id: 2, name: 'Bravo' }] }))
+const listTeams = vi.fn((_projectId: string) => ({ data: [
+  { id: 1, name: 'Alpha' },
+  { id: 2, name: 'Bravo', logos: [{ photoType: 'logo', url: '/plain.png' }, { photoType: 'ets_logo', url: '/ets.png' }] },
+],
+}))
 vi.mock('@/store/apis/teamsApi', () => ({ useListTeamsQuery: (p: string) => listTeams(p) }))
 
 vi.mock('@/lib/overlays/catalog', () => ({
@@ -79,5 +83,17 @@ describe('OverlayWidgetFields — team picker', () => {
     expect(options).toEqual(['Alpha', 'Bravo'])
     await user.click(screen.getByRole('option', { name: 'Bravo' }))
     expect(values.left_team).toBe(2)
+  })
+
+  it('shows the on-air logo beside each team, in the list and once picked', async () => {
+    const user = userEvent.setup()
+    render(<TeamHarness onValues={() => {}} />)
+    const combobox = screen.getByRole('combobox', { name: 'Left team' })
+    await user.click(combobox)
+    expect(screen.getByRole('option', { name: 'Alpha' }).querySelector('img')).toHaveAttribute('src', '/placeholders/image-square.png')
+    expect(screen.getByRole('option', { name: 'Bravo' }).querySelector('img')).toHaveAttribute('src', '/ets.png')
+    await user.click(screen.getByRole('option', { name: 'Bravo' }))
+    expect(combobox).toHaveTextContent('Bravo')
+    expect(combobox.querySelector('img')).toHaveAttribute('src', '/ets.png')
   })
 })

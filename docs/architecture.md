@@ -48,7 +48,7 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 | `/projects` | protected | **Tournament gallery** — the project cards and **Add project** (title, status, `overlayPacks`; everything incl. the logo is edited — and the tournament deleted — on the Data overview). |
 | `/projects/[projectId]` | protected | **Workspace picker** (etalon `Navigation`) — Data · Overlays · MIDI tiles; MIDI inert until built. |
 | `/projects/[projectId]/data` | protected | **Data overview** — the tournament's own settings form (title, status, overlay packs, logo) and links to each section. |
-| `/projects/[projectId]/data/<section>` | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Themes, Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
+| `/projects/[projectId]/data/<section>`, `…/<section>/[id]` (a record; `new` adds one; not Themes) | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Themes, Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
 | `/projects/[projectId]/rundowns/[rundownId]` | protected | **Overlay editor** — build the rundown's ordered overlay list, configure each. See [rundowns.md](./rundowns.md). |
 | `/projects/[projectId]/rundowns/[rundownId]/controller` | protected | **Live control panel** — stage → AIR-all, per-overlay show/hide, live-update. |

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { teamLogos, teams } from '@/db/schema'
+import { onAirLogo } from '@/lib/entities/teams'
 import { describeModel } from '@/lib/overlays/catalog'
 import type { TeamInfo } from './types'
 
@@ -8,9 +9,6 @@ type FieldError = { field: string; message: string }
 export type ResolvedTeams =
   | { ok: true; teams: Record<string, TeamInfo> }
   | { ok: false; field_mapping: FieldError[] }
-
-// Overlays render the ETS logo; a team without one falls back to its plain logo.
-const LOGO_PREFERENCE = ['ets_logo', 'logo']
 
 // Turns each `team` widget field (a team id) into what the overlay renders —
 // the team's name and logo — looked up within this tournament only. An id that
@@ -34,13 +32,7 @@ export async function resolveTeams(
     .where(inArray(teamLogos.teamId, ids))
 
   const byId = new Map(found.map((t) => [t.id, t]))
-  const logoOf = (id: number) => {
-    for (const type of LOGO_PREFERENCE) {
-      const hit = logos.find((l) => l.teamId === id && l.photoType === type)
-      if (hit) return hit.url
-    }
-    return null
-  }
+  const logoOf = (id: number) => onAirLogo(logos.filter((l) => l.teamId === id))
 
   const missing = picked.filter((p) => !byId.has(p.id))
   if (missing.length) {

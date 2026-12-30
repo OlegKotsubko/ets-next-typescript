@@ -1,24 +1,27 @@
 'use client'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useParams, useRouter } from 'next/navigation'
 import {
-  Box, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
-  IconButton, Snackbar, Alert, Tooltip,
+  Alert, Box, Button, IconButton, LinearProgress, Link as MuiLink, Snackbar, Tooltip,
 } from '@mui/material'
-import { DataGrid, type GridColDef } from '@mui/x-data-grid'
-import EditIcon from '@mui/icons-material/Edit'
+import { DataGrid, type GridColDef, type GridSortModel } from '@mui/x-data-grid'
+import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { useForm, Controller } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { copyText } from '@/lib/clipboard'
 import { entityPlural, type EntityDef } from '@/lib/entities/types'
-import { MediaWidget } from './MediaWidget'
-import { SocialLinksField } from './SocialLinksField'
-import { TypedImagesField } from './TypedImagesField'
-import { RosterField } from './RosterField'
+import { ImageCell, IMAGE_CELL_WIDTH } from './ImageCell'
+import { EntityForm } from './EntityForm'
 import { PageHeader } from './PageHeader'
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog'
 
 type EntityApi = Record<string, any>
 
+/**
+ * One Data section: its table at `/data/<section>`, and the record form at
+ * `/data/<section>/<id>` (or `/new`). Rendered by the section's layout, so the
+ * table's page, sorting and search survive opening a record.
+ */
 export function CrudPage<TRow extends { id: number }>({
   projectId, entityDef, api,
 }: {
@@ -26,19 +29,18 @@ export function CrudPage<TRow extends { id: number }>({
   entityDef: EntityDef<TRow>
   api: EntityApi
 }) {
-  const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState<TRow | null>(null)
+  const router = useRouter()
+  const { id: recordId } = useParams<{ id?: string }>()
   const [deleting, setDeleting] = useState<TRow | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // Just deleted from its own page: it is gone from the list before the table is back.
+  const [deletedId, setDeletedId] = useState<number | null>(null)
+  const [notice, setNotice] = useState<{ text: string; severity: 'success' | 'error' } | null>(null)
   const [search, setSearch] = useState('')
-  // Which media fields in the open form are mid-upload; Save waits for all of them.
-  const [busyFields, setBusyFields] = useState<Record<string, boolean>>({})
-  const setFieldBusy = useCallback((name: string, busy: boolean) => {
-    setBusyFields((prev) => (!!prev[name] === busy ? prev : { ...prev, [name]: busy }))
-  }, [])
-  const uploading = Object.values(busyFields).some(Boolean)
+  const [pagination, setPagination] = useState({ page: 0, pageSize: 25 })
+  const [sort, setSort] = useState<GridSortModel>([{ field: 'id', sort: 'asc' }])
 
   const plural = entityPlural(entityDef)
+  const listHref = `/projects/${projectId}/data/${plural.toLowerCase()}`
   const listHookName = `useList${plural}Query`
   const createHookName = `useCreate${entityDef.entityName}Mutation`
   const updateHookName = `useUpdate${entityDef.entityName}Mutation`
@@ -46,46 +48,22 @@ export function CrudPage<TRow extends { id: number }>({
 
   type Mutate<TArgs> = () => [(args: TArgs) => Promise<unknown> & { unwrap: () => Promise<unknown> }, unknown]
 
-  const useListQuery = api[listHookName] as (projectId: string) => { data?: TRow[] }
+  const useListQuery = api[listHookName] as (projectId: string) => { data?: TRow[]; isFetching?: boolean; isError?: boolean }
   const useCreateMutation = api[createHookName] as Mutate<{ projectId: string; data: unknown }>
   const useUpdateMutation = api[updateHookName] as Mutate<{ projectId: string; id: number; data: unknown }>
   const useDeleteMutation = api[deleteHookName] as Mutate<{ projectId: string; id: number }>
 
-  const { data: rows = [] } = useListQuery(projectId)
+  const { data, isFetching, isError } = useListQuery(projectId)
+  const rows = useMemo(() => data ?? [], [data])
+  const editing = rows.find((r) => String(r.id) === recordId) ?? null
   const [createRow] = useCreateMutation()
   const [updateRow] = useUpdateMutation()
   const [deleteRow] = useDeleteMutation()
 
-  const {
-    control, handleSubmit, reset, setValue, getValues,
-  } = useForm({ resolver: zodResolver(entityDef.createSchema) })
-
-  function openCreate() {
-    setEditing(null)
-    reset({})
-    setBusyFields({})
-    setOpen(true)
-  }
-
-  function openEdit(row: TRow) {
-    setEditing(row)
-    reset(row)
-    setBusyFields({})
-    setOpen(true)
-  }
-
-  async function onSubmit(data: Record<string, unknown>) {
-    // Nullable DB columns come back as null and empty text fields as ''; both
-    // would fail `z.*.optional()`. Strip them so optional fields validate.
-    // The exception: a media field the operator emptied while editing keeps its
-    // null, which is what clears the saved file.
-    const mediaFields = new Set(entityDef.fields.filter((f) => f.widget === 'media').map((f) => f.name))
-    const cleaned = Object.fromEntries(
-      Object.entries(data).filter(([k, v]) => v !== '' && (v !== null || (editing !== null && mediaFields.has(k)))),
-    )
-    if (editing) await updateRow({ projectId, id: editing.id, data: cleaned })
-    else await createRow({ projectId, data: cleaned })
-    setOpen(false)
+  async function save(values: Record<string, unknown>) {
+    if (editing) await updateRow({ projectId, id: editing.id, data: values })
+    else await createRow({ projectId, data: values })
+    router.push(listHref)
   }
 
   // A row's human label for dialogs/notices: its first listed column, else its id.
@@ -93,6 +71,14 @@ export function CrudPage<TRow extends { id: number }>({
     const first = entityDef.columns[0]
     const value = first ? row[first.field] : undefined
     return typeof value === 'string' && value ? `"${value}"` : `#${row.id}`
+  }
+
+  async function copyUrl(url: string) {
+    // A locally stored file has a root-relative address; copy one that works anywhere.
+    const copied = await copyText(new URL(url, window.location.origin).href)
+    setNotice(copied
+      ? { text: 'URL copied to clipboard', severity: 'success' }
+      : { text: 'Could not copy the URL', severity: 'error' })
   }
 
   const visibleRows = useMemo(() => {
@@ -104,11 +90,43 @@ export function CrudPage<TRow extends { id: number }>({
 
   const columns: GridColDef[] = [
     { field: 'id', headerName: 'ID', width: 80 },
-    ...entityDef.columns.map((c) => ({ field: c.field, headerName: c.headerName, flex: 1, minWidth: 140 })),
+    {
+      field: '__image',
+      headerName: entityDef.listImage.headerName,
+      width: IMAGE_CELL_WIDTH[entityDef.listImage.shape] + 48,
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+          <ImageCell url={entityDef.listImage.url(params.row as TRow)}
+            shape={entityDef.listImage.shape}
+            fit={entityDef.listImage.fit} />
+        </Box>
+      ),
+    },
+    ...entityDef.columns.map((c, i): GridColDef => ({
+      field: c.field,
+      headerName: c.headerName,
+      flex: 1,
+      minWidth: 140,
+      // The whole row opens the record; its name is the real link, for the
+      // keyboard and for opening in a new tab.
+      ...(i === 0 && {
+        renderCell: (params) => (
+          <MuiLink component={Link}
+            href={`${listHref}/${(params.row as TRow).id}`}
+            color="inherit"
+            underline="hover">
+            {params.value || `#${(params.row as TRow).id}`}
+          </MuiLink>
+        ),
+      }),
+    })),
     {
       field: '__actions',
       headerName: 'Actions',
-      width: 112,
+      width: entityDef.copyUrl ? 112 : 88,
       align: 'right',
       headerAlign: 'right',
       sortable: false,
@@ -116,14 +134,15 @@ export function CrudPage<TRow extends { id: number }>({
       disableColumnMenu: true,
       renderCell: (params) => (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5, height: '100%' }}>
-          <Tooltip title="Edit">
-            <IconButton size="small"
-              color="primary"
-              aria-label={`Edit ${entityDef.entityName} ${(params.row as TRow).id}`}
-              onClick={() => openEdit(params.row as TRow)}>
-              <EditIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          {entityDef.copyUrl && (
+            <Tooltip title="Copy URL">
+              <IconButton size="small"
+                aria-label={`Copy URL of ${entityDef.entityName} ${(params.row as TRow).id}`}
+                onClick={() => copyUrl(entityDef.copyUrl!(params.row as TRow))}>
+                <ContentCopyIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip title="Delete">
             <IconButton size="small"
               color="error"
@@ -137,21 +156,9 @@ export function CrudPage<TRow extends { id: number }>({
     },
   ]
 
-  return (
-    <Box>
-      <PageHeader title={plural}
-        entity={entityDef.entityName}
-        onAdd={openCreate}
-        search={search}
-        onSearch={setSearch} />
-      <DataGrid rows={visibleRows}
-        columns={columns}
-        getRowId={(r) => (r as TRow).id}
-        autoHeight
-        disableRowSelectionOnClick
-        initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-        pageSizeOptions={[10, 25, 50, 100]}
-        sx={{ bgcolor: 'background.shark' }} />
+  // Shared by the table and the record's own page.
+  const feedback = (
+    <>
       <ConfirmDeleteDialog open={deleting !== null}
         title={`Delete ${entityDef.entityName}?`}
         description={deleting ? `${entityDef.entityName} ${rowLabel(deleting)} will be permanently deleted.` : ''}
@@ -160,109 +167,83 @@ export function CrudPage<TRow extends { id: number }>({
           if (!deleting) return
           const label = rowLabel(deleting)
           await deleteRow({ projectId, id: deleting.id }).unwrap()
-          setNotice(`${entityDef.entityName} ${label} has been deleted`)
+          if (recordId) {
+            setDeletedId(deleting.id)
+            router.push(listHref)
+          }
+          setNotice({ text: `${entityDef.entityName} ${label} has been deleted`, severity: 'success' })
         }} />
       <Snackbar open={notice !== null}
         autoHideDuration={4000}
         onClose={() => setNotice(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
-        <Alert severity="success"
+        <Alert severity={notice?.severity}
           variant="filled"
           onClose={() => setNotice(null)}>
-          {notice}
+          {notice?.text}
         </Alert>
       </Snackbar>
-      <Dialog open={open}
-        onClose={() => setOpen(false)}
-        fullWidth
-        maxWidth="sm">
-        <DialogTitle>
-          {editing ? `Edit ${entityDef.entityName}` : `Add ${entityDef.entityName}`}
-        </DialogTitle>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {entityDef.fields.map((field) => (
-              <Controller
-                key={`${editing ? editing.id : 'new'}-${field.name}`}
-                name={field.name}
-                control={control}
-                render={({ field: rhf, fieldState }) => {
-                  if (field.widget === 'select') {
-                    return (
-                      <TextField
-                        select
-                        label={field.label}
-                        value={rhf.value ?? ''}
-                        onChange={rhf.onChange}
-                        error={!!fieldState.error}
-                        helperText={fieldState.error?.message}
-                      >
-                        {field.options?.map((o) => <MenuItem key={o.value}
-                          value={o.value}>
-                          {o.label}
-                        </MenuItem>)}
-                      </TextField>
-                    )
-                  }
-                  if (field.widget === 'media') {
-                    return <MediaWidget projectId={projectId}
-                      field={field}
-                      value={rhf.value ?? null}
-                      onChange={(next, item) => {
-                        rhf.onChange(next)
-                        // Save the operator typing a name for every upload —
-                        // but never overwrite one they already entered.
-                        const target = field.autoNameField
-                        if (target && item && 'mimeType' in item && !getValues(target)) setValue(target, item.name)
-                      }}
-                      onBusyChange={setFieldBusy}
-                      error={fieldState.error?.message} />
-                  }
-                  if (field.widget === 'social-links') {
-                    return <SocialLinksField label={field.label}
-                      value={rhf.value ?? {}}
-                      onChange={rhf.onChange} />
-                  }
-                  if (field.widget === 'typed-images') {
-                    return <TypedImagesField projectId={projectId}
-                      label={field.label}
-                      onBusyChange={(busy) => setFieldBusy(field.name, busy)}
-                      photoTypes={field.photoTypes ?? []}
-                      value={rhf.value ?? []}
-                      onChange={rhf.onChange} />
-                  }
-                  if (field.widget === 'roster') {
-                    return <RosterField label={field.label}
-                      projectId={projectId}
-                      value={rhf.value ?? []}
-                      onChange={rhf.onChange} />
-                  }
-                  return (
-                    <TextField
-                      label={field.label}
-                      value={rhf.value ?? ''}
-                      onChange={rhf.onChange}
-                      multiline={field.widget === 'textarea'}
-                      error={!!fieldState.error}
-                      helperText={fieldState.error?.message}
-                    />
-                  )
-                }}
-              />
-            ))}
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setOpen(false)}>
-Cancel
-            </Button>
-            <Button type="submit"
-              variant="contained"
-              disabled={uploading}>
-Save
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+    </>
+  )
+
+  if (recordId && recordId !== 'new' && !editing) {
+    if (isFetching || recordId === String(deletedId)) return <LinearProgress aria-label={`Loading ${entityDef.entityName}`} />
+    return (
+      <Alert severity={isError ? 'error' : 'warning'}
+        action={(
+          <Button color="inherit"
+            size="small"
+            component={Link}
+            href={listHref}>
+            {`Back to ${plural}`}
+          </Button>
+        )}>
+        {isError
+          ? `Could not load this ${entityDef.entityName.toLowerCase()}.`
+          : `There is no ${entityDef.entityName.toLowerCase()} "${recordId}" in this tournament.`}
+      </Alert>
+    )
+  }
+
+  if (recordId) {
+    return (
+      <>
+        <EntityForm key={recordId}
+          projectId={projectId}
+          entityDef={entityDef}
+          row={editing}
+          title={editing ? `Edit ${entityDef.entityName} ${rowLabel(editing)}` : `Add ${entityDef.entityName}`}
+          onSave={save}
+          onCancel={() => router.push(listHref)}
+          onDelete={editing ? () => setDeleting(editing) : undefined} />
+        {feedback}
+      </>
+    )
+  }
+
+  return (
+    <Box>
+      <PageHeader title={plural}
+        entity={entityDef.entityName}
+        onAdd={() => router.push(`${listHref}/new`)}
+        search={search}
+        onSearch={setSearch} />
+      <DataGrid rows={visibleRows}
+        columns={columns}
+        getRowId={(r) => (r as TRow).id}
+        autoHeight
+        disableRowSelectionOnClick
+        onRowClick={({ id }, event) => {
+          // Links and buttons inside the row do their own thing.
+          if (!(event.target as HTMLElement).closest('a, button')) router.push(`${listHref}/${id}`)
+        }}
+        paginationModel={pagination}
+        onPaginationModelChange={setPagination}
+        sortModel={sort}
+        onSortModelChange={setSort}
+        pageSizeOptions={[10, 25, 50, 100]}
+        sx={{ 'bgcolor': 'background.shark', '& .MuiDataGrid-row': { cursor: 'pointer' } }} />
+      {feedback}
     </Box>
   )
 }

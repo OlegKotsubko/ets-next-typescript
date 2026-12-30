@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { z } from 'zod'
+import { asc } from 'drizzle-orm'
 import { pgTable, serial, integer, text } from 'drizzle-orm/pg-core'
 
 const getSessionMock = vi.fn()
@@ -42,6 +43,15 @@ describe('createCrudHandlers', () => {
     const { GET } = createCrudHandlers({ table: widgets as never, createSchema, updateSchema })
     const res = await GET(req(), { params: Promise.resolve({ projectId: PROJECT_A }) })
     expect(res.status).toBe(401)
+  })
+
+  it('GET lists the rows by id', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    const orderBy = vi.fn().mockResolvedValue([])
+    dbMock.select.mockReturnValue({ from: () => ({ where: () => ({ orderBy }) }) })
+    const { GET } = createCrudHandlers({ table: widgets as never, createSchema, updateSchema })
+    await GET(req(), { params: Promise.resolve({ projectId: PROJECT_A }) })
+    expect(orderBy).toHaveBeenCalledWith(asc(widgets.id))
   })
 
   it('POST returns 400 on invalid body', async () => {

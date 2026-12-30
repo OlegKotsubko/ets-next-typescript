@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { PgTable, PgColumn } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import { db } from '@/db'
@@ -29,7 +29,9 @@ export function createCrudHandlers<TTable extends AnyTable>(config: {
       const unauthorized = await requireSession(req)
       if (unauthorized) return unauthorized
       const { projectId } = await params
-      const rows = await db_.select().from(table).where(eq(table.projectId, Number(projectId)))
+      // Without an order Postgres moves a row whenever it is updated.
+      const rows = await db_.select().from(table)
+        .where(eq(table.projectId, Number(projectId))).orderBy(asc(table.id))
       return Response.json(rows)
     },
 

@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { players, playerPhotos } from '@/db/schema'
 import { createPlayerSchema } from '@/db/schemas/players'
@@ -11,7 +11,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
   const { projectId } = await params
-  const rows = await db.select().from(players).where(eq(players.projectId, Number(projectId)))
+  const rows = await db.select().from(players)
+    .where(eq(players.projectId, Number(projectId))).orderBy(asc(players.id))
   // The edit dialog is seeded from this list, so each player carries its
   // photos (else it reopens empty, and saving would wipe them).
   const ids = rows.map((p) => p.id)

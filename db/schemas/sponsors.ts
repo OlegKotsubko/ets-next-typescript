@@ -1,11 +1,13 @@
 import { z } from 'zod'
-import { mediaUrl } from './mediaUrl'
-import { nullableId } from './helpers'
+import { customFieldsSchema } from './customFields'
+import { requiredMedia } from './mediaUrl'
+import { nullableId, requiredText } from './helpers'
 
 export const createSponsorSchema = z.object({
-  name: z.string().min(1).max(120),
-  logoUrl: mediaUrl.nullable().optional(), // null clears it
+  name: requiredText('Name', { max: 120 }),
+  logoUrl: requiredMedia('Logo'), // replaceable, never cleared
   videoId: nullableId,
+  customFields: customFieldsSchema.optional(),
 })
 export const updateSponsorSchema = createSponsorSchema.partial()
 export type CreateSponsorInput = z.infer<typeof createSponsorSchema>

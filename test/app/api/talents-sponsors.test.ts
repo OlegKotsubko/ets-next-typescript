@@ -15,6 +15,8 @@ function body(o: unknown) {
 }
 const params = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
 
+const customFields = [{ name: 'Rank', value: '1' }]
+
 describe('talents + sponsors CRUD', () => {
   beforeEach(() => vi.clearAllMocks())
 
@@ -29,9 +31,9 @@ describe('talents + sponsors CRUD', () => {
     const returning = vi.fn().mockResolvedValue([{ id: 1, nickname: 'Caster' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
-    const res = await talents.POST(body({ nickname: 'Caster' }), params({ projectId: '7' }))
+    const res = await talents.POST(body({ nickname: 'Caster', customFields }), params({ projectId: '7' }))
     expect(res.status).toBe(201)
-    expect(values).toHaveBeenCalledWith(expect.objectContaining({ nickname: 'Caster', projectId: 7 }))
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ nickname: 'Caster', projectId: 7, customFields }))
   })
 
   it('sponsors POST coerces a string videoId to a number', async () => {
@@ -39,10 +41,10 @@ describe('talents + sponsors CRUD', () => {
     const returning = vi.fn().mockResolvedValue([{ id: 1, name: 'ACME' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
-    const res = await sponsors.POST(body({ name: 'ACME', videoId: '5' }), params({ projectId: '2' }))
+    const res = await sponsors.POST(body({ name: 'ACME', logoUrl: '/a.png', videoId: '5', customFields }), params({ projectId: '2' }))
     expect(res.status).toBe(201)
     const arg = values.mock.calls[0][0]
-    expect(arg).toMatchObject({ name: 'ACME', projectId: 2, videoId: 5 })
+    expect(arg).toMatchObject({ name: 'ACME', projectId: 2, videoId: 5, customFields })
     expect(typeof arg.videoId).toBe('number')
   })
 })

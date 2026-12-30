@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { themes } from '@/db/schema'
 import { createThemeSchema } from '@/db/schemas/themes'
@@ -9,7 +9,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   const unauthorized = await requireSession(req)
   if (unauthorized) return unauthorized
   const { projectId } = await params
-  return Response.json(await db.select().from(themes).where(eq(themes.projectId, Number(projectId))))
+  return Response.json(await db.select().from(themes)
+    .where(eq(themes.projectId, Number(projectId))).orderBy(asc(themes.id)))
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {

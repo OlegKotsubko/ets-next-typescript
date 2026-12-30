@@ -53,13 +53,14 @@ export function TypedImagesField({
         color="text.secondary">
         {label}
       </Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: 2, mt: 1 }}>
         {photoTypes.map((pt) => (
           <MediaField key={pt}
             projectId={projectId}
             label={pt}
             kind="image"
             shape="square"
+            compact
             value={byType.get(pt) ?? null}
             onChange={(url) => setUrl(pt, url as string | null)}
             onBusyChange={busyHandlers[pt]} />

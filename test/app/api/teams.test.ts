@@ -12,7 +12,10 @@ const route = await import('@/app/api/projects/[projectId]/teams/route')
 function body(o: unknown) {
   return new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(o) })
 }
-const selectOnce = (rows: unknown[]) => ({ from: () => ({ where: () => Promise.resolve(rows) }) })
+// The entity list is ordered; its child rows are awaited straight after where().
+const selectOnce = (rows: unknown[]) => ({
+  from: () => ({ where: () => Object.assign(Promise.resolve(rows), { orderBy: () => Promise.resolve(rows) }) }),
+})
 const params = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
 
 describe('teams composite route', () => {
@@ -31,13 +34,14 @@ describe('teams composite route', () => {
     const res = await route.POST(
       body({
         name: 'Alpha',
+        customFields: [{ name: 'Rank', value: '1' }],
         logos: [{ photoType: 'logo', url: 'https://x/l.png' }],
         roster: [{ playerId: 9, isCaptain: true, isStandIn: false }],
       }),
       params({ projectId: '2' }),
     )
     expect(res.status).toBe(201)
-    expect(teamValues.mock.calls[0][0]).toMatchObject({ name: 'Alpha', projectId: 2 })
+    expect(teamValues.mock.calls[0][0]).toMatchObject({ name: 'Alpha', projectId: 2, customFields: [{ name: 'Rank', value: '1' }] })
     expect(logoValues).toHaveBeenCalledWith([{ photoType: 'logo', url: 'https://x/l.png', teamId: 4 }])
     expect(rosterValues).toHaveBeenCalledWith([{ playerId: 9, isCaptain: true, isStandIn: false, teamId: 4 }])
   })

@@ -30,7 +30,7 @@ export function MediaWidget({
       value={value}
       valueAs={field.valueAs}
       library={field.library ? items : undefined}
-      removable={!field.required}
+      required={field.required}
       onChange={onChange}
       onBusyChange={busy}
       error={error} />

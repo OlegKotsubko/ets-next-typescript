@@ -22,7 +22,7 @@ function fileName(url: string) {
  */
 export function MediaField({
   projectId, label, kind, shape, value, valueAs = 'url', library, onChange, onBusyChange, error, disabled = false,
-  removable = true, compact = false,
+  required = false, compact = false,
 }: {
   projectId: string
   label: string
@@ -36,8 +36,8 @@ export function MediaField({
   onBusyChange?: (busy: boolean) => void
   error?: string
   disabled?: boolean
-  /** False for a required field: it can be replaced but not emptied. */
-  removable?: boolean
+  /** Marked with an asterisk; the file can be replaced but not removed. */
+  required?: boolean
   /** A smaller preview, for tight rows. */
   compact?: boolean
 }) {
@@ -94,10 +94,10 @@ export function MediaField({
   }
 
   return (
-    <Box>
+    <Box sx={{ minWidth: 0 }}>
       <Typography variant="caption"
         color="text.secondary">
-        {label}
+        {required ? `${label} *` : label}
       </Typography>
       <Stack direction="row"
         spacing={2}
@@ -123,7 +123,7 @@ export function MediaField({
           {hasValue && (
             <Typography variant="body2"
               noWrap
-              sx={{ maxWidth: 260 }}>
+              sx={{ maxWidth: 'min(260px, 100%)' }}>
               {picked?.name ?? (url ? fileName(url) : '')}
             </Typography>
           )}
@@ -151,7 +151,7 @@ export function MediaField({
                 {hasValue ? 'Library' : 'Choose from library'}
               </Button>
             )}
-            {hasValue && removable && (
+            {hasValue && !required && (
               <Button color="error"
                 size="small"
                 disabled={disabled || uploading}

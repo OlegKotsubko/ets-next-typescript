@@ -13,8 +13,13 @@ const idRoute = await import('@/app/api/projects/[projectId]/players/[id]/route'
 function body(o: unknown) {
   return new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(o) })
 }
-const selectOnce = (rows: unknown[]) => ({ from: () => ({ where: () => Promise.resolve(rows) }) })
+// The entity list is ordered; its child rows are awaited straight after where().
+const selectOnce = (rows: unknown[]) => ({
+  from: () => ({ where: () => Object.assign(Promise.resolve(rows), { orderBy: () => Promise.resolve(rows) }) }),
+})
 const params = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
+
+const customFields = [{ name: 'Rank', value: '1' }]
 
 describe('players composite route', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -28,12 +33,12 @@ describe('players composite route', () => {
       .mockReturnValueOnce({ values: playerValues })
       .mockReturnValueOnce({ values: photoValues })
     const res = await route.POST(
-      body({ nickname: 'x', projectId: 999, photos: [{ photoType: 'avatar', url: 'https://x/a.png' }] }),
+      body({ nickname: 'x', customFields, projectId: 999, photos: [{ photoType: 'avatar', url: 'https://x/a.png' }] }),
       params({ projectId: '3' }),
     )
     expect(res.status).toBe(201)
     const inserted = playerValues.mock.calls[0][0]
-    expect(inserted).toMatchObject({ nickname: 'x', projectId: 3 })
+    expect(inserted).toMatchObject({ nickname: 'x', projectId: 3, customFields })
     expect('photos' in inserted).toBe(false)
     expect(photoValues).toHaveBeenCalledWith([{ photoType: 'avatar', url: 'https://x/a.png', playerId: 7 }])
   })
@@ -71,6 +76,7 @@ describe('players composite route', () => {
     const res = await idRoute.PATCH(body({ nickname: 'y' }), params({ projectId: '3', id: '7' }))
     expect(res.status).toBe(200)
     expect(dbMock.delete).not.toHaveBeenCalled()
+    expect(set.mock.calls[0][0]).not.toHaveProperty('customFields')
   })
 
   it('GET returns each player with its own photos (they seed the edit form)', async () => {

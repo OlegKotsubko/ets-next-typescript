@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { entityPlural } from '@/lib/entities/types'
+import { DATA_SECTIONS } from '@/lib/dataSections'
 import { playersEntityDef } from '@/lib/entities/players'
 import { teamsEntityDef } from '@/lib/entities/teams'
 import { talentsEntityDef } from '@/lib/entities/talents'
@@ -26,6 +27,10 @@ const PAIRS = [
 ] as const
 
 describe('CrudPage hook names', () => {
+  it('every plural is its section address (CrudPage links to /data/<plural>)', () => {
+    const slugs = DATA_SECTIONS.map((s) => s.slug as string)
+    for (const [def] of PAIRS) expect(slugs).toContain(entityPlural(def).toLowerCase())
+  })
   it.each(PAIRS.map(([def, api]) => [def.entityName, def, api] as const))(
     '%s api exposes every hook CrudPage looks up',
     (_name, def, api) => {

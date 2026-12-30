@@ -3,6 +3,7 @@ import {
   doublePrecision, index, uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
+import type { CustomField } from './schemas/customFields'
 
 // --- better-auth core tables (drizzleAdapter usePlural: true) ---------------
 // Column set matches better-auth 1.6's generated Drizzle schema. If better-auth
@@ -81,11 +82,10 @@ export const players = pgTable('players', {
   firstName: text('first_name'),
   lastName: text('last_name'),
   country: text('country'),
-  gameId: text('game_id'),
-  position: text('position'),
-  role: text('role'),
+  game: text('game'),
   birthDate: date('birth_date'),
   socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
+  customFields: jsonb('custom_fields').$type<CustomField[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('players_project_idx').on(t.projectId)])
@@ -106,9 +106,8 @@ export const teams = pgTable('teams', {
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   country: text('country'),
-  region: text('region'),
-  opendotaId: text('opendota_id'),
   socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
+  customFields: jsonb('custom_fields').$type<CustomField[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('teams_project_idx').on(t.projectId)])
@@ -136,7 +135,7 @@ export const talents = pgTable('talents', {
   projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
   nickname: text('nickname').notNull(),
   socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
-  extraText: text('extra_text'),
+  customFields: jsonb('custom_fields').$type<CustomField[]>().notNull().default([]),
   photoUrl: text('photo_url'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -161,6 +160,7 @@ export const sponsors = pgTable('sponsors', {
   name: text('name').notNull(),
   logoUrl: text('logo_url'),
   videoId: integer('video_id').references(() => videos.id, { onDelete: 'set null' }),
+  customFields: jsonb('custom_fields').$type<CustomField[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('sponsors_project_idx').on(t.projectId)])

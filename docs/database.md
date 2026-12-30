@@ -65,11 +65,11 @@ export const players = pgTable('players', {
   nickname: text('nickname').notNull(),
   firstName: text('first_name'),
   lastName: text('last_name'),
+  game: text('game'),
   country: text('country'),
-  gameId: text('game_id'),
-  position: text('position'),
-  role: text('role'),
+  birthDate: date('birth_date'),
   socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}), // {type: link}
+  customFields: jsonb('custom_fields').$type<CustomField[]>().notNull().default([]), // ordered [{name, value}]
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('players_project_idx').on(t.projectId)]);
