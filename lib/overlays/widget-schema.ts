@@ -15,6 +15,7 @@ export type FieldDescriptor = {
   min?: number // number only — the admin input's clamp, mirroring the Zod bound
   max?: number
   can_live_update: boolean
+  needs_players?: boolean // team only — a team without players refuses the take
   // Where the field sits in the operator's form: a 6-column grid, counted from 1.
   row: number
   column: number
@@ -74,13 +75,13 @@ export function selectMulti(name: string, o: Common & { choices: [string, string
     descriptor: base('selectmulti', o, { default: o.default, choices: o.choices }),
   }
 }
-export function team(name: string, o: Common = {}): FieldSpec {
+export function team(name: string, o: Common & { needsPlayers?: boolean } = {}): FieldSpec {
   // An empty picker sends '' or null; treat both as "nothing picked" so a
   // required team fails with one clear message instead of a type error.
   const id = z.number({ required_error: 'Choose a team', invalid_type_error: 'Choose a team' })
     .int().positive('Choose a team')
   const zod = z.preprocess((v) => (v === '' || v === null ? undefined : v), o.required ? id : id.optional())
-  return { name, zod, descriptor: base('team', o) }
+  return { name, zod, descriptor: base('team', o, o.needsPlayers ? { needs_players: true } : {}) }
 }
 export function sponsors(name: string, o: Omit<Common, 'required' | 'canLiveUpdate'> = {}): FieldSpec {
   // Never live-updatable: only a take turns the ids into names and logos.

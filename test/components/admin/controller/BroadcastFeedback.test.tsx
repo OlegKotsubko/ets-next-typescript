@@ -1,3 +1,4 @@
+import { cloneElement } from 'react'
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { Provider } from 'react-redux'
@@ -74,5 +75,17 @@ describe('ControllerCard staleness', () => {
     store.dispatch(broadcastFailed({ message: 'gone', stale: true, overlayId: 999 }))
     renderWith(store, card)
     expect(screen.getByRole('button', { name: /stage to preview/i })).toBeEnabled()
+  })
+})
+
+describe('ControllerCard button ids', () => {
+  it('are fixed per overlay, the air one only while on air', () => {
+    const { unmount } = renderWith(makeStore(), card)
+    expect(document.getElementById('5_widget-preview-button')).toHaveAccessibleName('Stage to preview')
+    expect(document.getElementById('5_widget-air-button')).toBeNull()
+    unmount()
+    renderWith(makeStore(), cloneElement(card, { isPreview: true, isAir: true }))
+    expect(document.getElementById('5_widget-preview-button')).toHaveAccessibleName('Hide from preview')
+    expect(document.getElementById('5_widget-air-button')).toHaveAccessibleName('Hide')
   })
 })

@@ -52,6 +52,23 @@ The switcher is **preview → air**, a composition of many overlays (not one-at-
 
 Overlays carry an explicit **`layer` (1–7)** for z-order and a **`display_filter`** so a take routes only to the filtered browser sources that match (`?filter=N`). See [preview-air.md](./preview-air.md) for the SSE side and the full-screen-clears-air rule.
 
+### Button ids for outside systems
+
+Broadcasters bind hardware buttons to the controller page, so its buttons carry fixed DOM ids (`components/admin/controller/buttonIds.ts`). The names are the etalon's; treat them as a public contract. `{id}` is the overlay's id in this rundown.
+
+| Button | `id` |
+|---|---|
+| Main **Hide** / **AIR** | `Hide_Main_Button` / `Air_Main_Button` |
+| Tile: stage to preview, or hide from preview when staged | `{id}_widget-preview-button` |
+| Tile: hide (air + preview), present only while on air | `{id}_widget-air-button` |
+| Thread: **Start** / **Stop** (one button that switches) | `{id}_{preview\|air}_thread-widget-start-button` |
+| Thread: **Reset**, **Next**, any other declared action | `{id}_{preview\|air}_thread-widget-{action}-button` |
+| Thread: × (hide) | `{id}_{preview\|air}_thread-widget-hide-button` |
+
+- An id that starts with a digit is not a valid `#id` selector: use `document.getElementById(...)` or `[id="…"]`.
+- Thread buttons exist only while the title is on that channel, and a tile hidden by the colour filter is not on the page. Look a button up on each press rather than keeping a reference.
+- The etalon gave the thread's × the tile's id; here it has its own, so every id is unique.
+
 ## Edit-while-on-air
 
 Operators expect to tweak text mid-show (as in vMix/Wirecast). A field's **`can_live_update`** flag gates this: editing such a field while the overlay is on air sends a `live_update` (not a full re-take), and the on-air render merges the new `data.widget` in place without replaying the enter animation.

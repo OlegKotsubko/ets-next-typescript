@@ -45,6 +45,7 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
 
   const dataHref = projectId ? `/projects/${projectId}/data` : ''
   const overlaysHref = projectId ? `/projects/${projectId}/rundowns` : ''
+  const rundownHref = projectId && rundownId ? `/projects/${projectId}/rundowns/${rundownId}` : ''
   // No tab is selected on the project landing page (/projects/[id]).
   const tab = (overlaysHref && pathname.startsWith(overlaysHref) && overlaysHref)
     || (dataHref && pathname.startsWith(dataHref) && dataHref)
@@ -81,9 +82,10 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           </>
         )}
 
-        {projectId && rundownId && rundown && (
+        {/* On the rundown's own page the link would point at itself. */}
+        {rundownHref && rundown && pathname !== rundownHref && (
           <Box component={Link}
-            href={`/projects/${projectId}/rundowns/${rundown.id}`}
+            href={rundownHref}
             sx={{
               display: 'flex',
               alignItems: 'center',

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import {
   listOverlays, getOverlayModel, describeModel, isDeclaredAction, getPack, getPackLogo,
 } from '@/lib/overlays/catalog'
+import { getOverlayRender } from '@/lib/overlays/render'
 import { scanOverlayDirs, scanPackDirs, buildSources, findPackLogo } from '@/lib/overlays/codegen'
 
 describe('overlay registry', () => {
@@ -34,6 +35,31 @@ describe('overlay registry', () => {
     expect(readFileSync('lib/overlays/catalog.generated.ts', 'utf8')).toBe(catalog)
     expect(readFileSync('lib/overlays/components.generated.ts', 'utf8')).toBe(components)
     expect(readFileSync('lib/overlays/packs.generated.ts', 'utf8')).toBe(packs)
+  })
+})
+
+describe('default exit animation', () => {
+  it('codegen leaves animationOut out for a title without the file', () => {
+    const root = mkdtempSync(join(tmpdir(), 'titles-'))
+    for (const t of ['Plain', 'Own']) {
+      mkdirSync(join(root, 'p', t), { recursive: true })
+      writeFileSync(join(root, 'p', t, 'settings.ts'), '')
+    }
+    writeFileSync(join(root, 'p', 'Own', 'animationOut.ts'), '')
+    const { components } = buildSources(scanOverlayDirs(root))
+    expect(components).toContain("import POwnAnimationOut from '@/overlays/p/Own/animationOut'")
+    expect(components).not.toContain('PPlainAnimationOut')
+    expect(components).toMatch(/template: 'Plain'.*animationOut: null \}/)
+  })
+
+  it('such a title fades out in 0.3 s', () => {
+    const root = document.createElement('div')
+    const tl = getOverlayRender('general-roster')!.animationOut(root) as unknown as {
+      duration: () => number; progress: (p: number) => unknown
+    }
+    expect(tl.duration()).toBeCloseTo(0.3, 5)
+    tl.progress(1)
+    expect(root.style.opacity).toBe('0')
   })
 })
 

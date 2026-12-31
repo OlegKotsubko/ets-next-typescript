@@ -14,6 +14,7 @@ const samplePlayers = (firstId: number) => ['One', 'Two', 'Three', 'Four', 'Five
   isCaptain: i === 0, isStandIn: false, photos: {},
 }))
 const sampleTeams = {
+  team: { id: 1, name: 'Team Alpha', logo: null, players: samplePlayers(1) },
   left_team: { id: 1, name: 'Team Alpha', logo: null, players: samplePlayers(1) },
   right_team: { id: 2, name: 'Team Omega', logo: null, players: samplePlayers(6) },
 }
