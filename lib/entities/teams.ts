@@ -3,6 +3,7 @@ import type { CustomField } from '@/db/schemas/customFields'
 import type { EntityDef } from './types'
 
 export type TeamLogo = { photoType: string; url: string }
+// A roster is listed in seat order: the first member sits in seat 1.
 export type TeamRosterMember = { playerId: number; isCaptain: boolean; isStandIn: boolean }
 
 export type Team = {
@@ -22,6 +23,11 @@ const LOGO_TYPES = ['logo', 'ets_logo', 'ets_graphics']
 
 // Overlays render the ETS logo; a team without one falls back to its plain logo.
 const ON_AIR_LOGOS = ['ets_logo', 'logo']
+
+/** The `team_players` rows of a roster: its order is the seating. */
+export const rosterRows = <T extends TeamRosterMember>(teamId: number, roster: T[]) => (
+  roster.map((r, i) => ({ ...r, teamId, seat: i + 1 }))
+)
 
 /** The logo a title shows for a team, or null when it has none it can use. */
 export function onAirLogo(logos: TeamLogo[] = []): string | null {

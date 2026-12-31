@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { createTeamSchema } from '@/db/schemas/teams'
 import { requireSession } from '@/lib/crud/requireSession'
+import { rosterRows } from '@/lib/entities/teams'
 
 // Teams fan out to two child tables (team_logos, team_players), so they use
 // bespoke handlers. Child writes are sequential (no neon-http transactions).
@@ -19,7 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
   const [logos, roster] = ids.length
     ? await Promise.all([
       db.select().from(teamLogos).where(inArray(teamLogos.teamId, ids)),
-      db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, ids)),
+      db.select().from(teamPlayers).where(inArray(teamPlayers.teamId, ids))
+        .orderBy(asc(teamPlayers.seat), asc(teamPlayers.id)),
     ])
     : [[], []]
   return Response.json(rows.map((t) => ({
@@ -42,7 +44,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     await db.insert(teamLogos).values(logos.map((l) => ({ ...l, teamId: row.id })))
   }
   if (roster?.length) {
-    await db.insert(teamPlayers).values(roster.map((r) => ({ ...r, teamId: row.id })))
+    await db.insert(teamPlayers).values(rosterRows(row.id, roster))
   }
   return Response.json(row, { status: 201 })
 }

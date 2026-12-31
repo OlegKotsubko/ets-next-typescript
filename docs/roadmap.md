@@ -33,7 +33,7 @@ These are **shipped features in the etalon** (`ets-react-poc`) and its Django ba
 
 Real in the etalon, but decided against for the monolith (2026-12-24):
 
-- **Matches, brackets and seatings.** The tables, API routes, Data pages and the controller's Match panel are removed (migration `0006`). Overlays that need teams pick them in their own widget fields instead.
+- **Matches, brackets and seatings.** The tables, API routes, Data pages and the controller's Match panel are removed (migration `0006`). Overlays that need teams pick them in their own widget fields instead. Seating lives on the team now: the roster's order (see [data-entities.md](./data-entities.md#teams)).
 - **Bluetooth heart-rate.** No section, tab or tile.
 - **ATEM camera switching.** It was driven by match seatings, so it goes with them.
 

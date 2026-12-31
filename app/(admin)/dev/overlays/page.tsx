@@ -9,9 +9,13 @@ import { useEnterAnimation } from '@/lib/overlays/useEnterAnimation'
 // Dev-only harness to eyeball overlays with sample data + GSAP. The real
 // /preview·/air SSE pages arrive with the broadcast pass.
 // What the take routes resolve a HUD's team fields to (data.teams).
+const samplePlayers = (firstId: number) => ['One', 'Two', 'Three', 'Four', 'Five'].map((nickname, i) => ({
+  id: firstId + i, seat: i + 1, nickname, firstName: null, lastName: null, country: null,
+  isCaptain: i === 0, isStandIn: false, photos: {},
+}))
 const sampleTeams = {
-  left_team: { id: 1, name: 'Team Alpha', logo: null },
-  right_team: { id: 2, name: 'Team Omega', logo: null },
+  left_team: { id: 1, name: 'Team Alpha', logo: null, players: samplePlayers(1) },
+  right_team: { id: 2, name: 'Team Omega', logo: null, players: samplePlayers(6) },
 }
 // ... and a timer's sponsors (data.sponsors), enough to see them rotate.
 const sampleSponsors = {

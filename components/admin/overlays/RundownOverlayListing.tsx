@@ -2,18 +2,14 @@
 import { useState } from 'react'
 import { Box, Card, Typography } from '@mui/material'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { moveItem } from '@/lib/moveItem'
 import { scrollSx } from '@/components/admin/controller/ControllerPrimitives'
 import { OverlayColorFilter } from './OverlayColorFilter'
 import { OverlayCard } from './OverlayCard'
 
 /** Exported for testing: move `dragId` to `targetId`'s slot. */
 export function reorderIds(ids: number[], dragId: number, targetId: number): number[] {
-  const from = ids.indexOf(dragId)
-  const to = ids.indexOf(targetId)
-  if (from < 0 || to < 0 || from === to) return ids
-  const next = ids.filter((id) => id !== dragId)
-  next.splice(to, 0, dragId)
-  return next
+  return moveItem(ids, ids.indexOf(dragId), ids.indexOf(targetId))
 }
 
 // Port of etalon RundownOverlayListing: "Templates" header with the color
