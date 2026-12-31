@@ -4,7 +4,7 @@ import { join } from 'node:path'
 // Pure codegen logic (no file writes) so tests can import buildSources without
 // side effects. scripts/generate-overlay-registry.ts is the thin runner.
 
-export type OverlayDir = { category: string; template: string }
+export type OverlayDir = { category: string; template: string; hasAnimationOut: boolean }
 
 export function scanOverlayDirs(root = 'overlays'): OverlayDir[] {
   const dirs: OverlayDir[] = []
@@ -15,7 +15,9 @@ export function scanOverlayDirs(root = 'overlays'): OverlayDir[] {
     for (const template of readdirSync(catPath).sort()) {
       const tplPath = join(catPath, template)
       if (!statSync(tplPath).isDirectory()) continue
-      if (existsSync(join(tplPath, 'settings.ts'))) dirs.push({ category, template })
+      if (existsSync(join(tplPath, 'settings.ts'))) {
+        dirs.push({ category, template, hasAnimationOut: existsSync(join(tplPath, 'animationOut.ts')) })
+      }
     }
   }
   return dirs
@@ -66,7 +68,7 @@ export function buildSources(
   const compImports: string[] = []
   const compEntries: string[] = []
 
-  for (const { category, template } of sorted) {
+  for (const { category, template, hasAnimationOut } of sorted) {
     const id = pascal(category) + pascal(template)
     const path = `@/overlays/${category}/${template}`
     catImports.push(`import ${id}Settings from '${path}/settings'`)
@@ -78,10 +80,11 @@ export function buildSources(
 
     compImports.push(`import ${id}Component from '${path}'`)
     compImports.push(`import ${id}AnimationIn from '${path}/animationIn'`)
-    compImports.push(`import ${id}AnimationOut from '${path}/animationOut'`)
+    // Without the file the registry falls back to a plain fade (render.ts).
+    if (hasAnimationOut) compImports.push(`import ${id}AnimationOut from '${path}/animationOut'`)
     compEntries.push(
       `  { category: '${category}', template: '${template}', Component: ${id}Component, `
-      + `animationIn: ${id}AnimationIn, animationOut: ${id}AnimationOut },`,
+      + `animationIn: ${id}AnimationIn, animationOut: ${hasAnimationOut ? `${id}AnimationOut` : 'null'} },`,
     )
   }
 

@@ -6,7 +6,7 @@ vi.mock('@/db', () => ({ db: dbMock }))
 vi.mock('@/lib/overlays/catalog', () => ({
   describeModel: (model: string) => (model === 'board'
     ? [{ name: 'left_team', input_type: 'team' }, { name: 'right_team', input_type: 'team' }, { name: 'left_score', input_type: 'number' }]
-    : [{ name: 'text', input_type: 'text' }]),
+    : [{ name: 'text', input_type: 'text' }, ...(model === 'roster' ? [{ name: 'team', input_type: 'team', needs_players: true }] : [])]),
 }))
 const { resolveTeams } = await import('@/lib/broadcast/teams')
 
@@ -66,6 +66,14 @@ describe('resolveTeams', () => {
       },
     ])
     expect(r.teams.right_team.players.map((p) => [p.seat, p.nickname])).toEqual([[1, 'Yan']])
+  })
+  it('a title that draws players is refused for a team without any', async () => {
+    rows([{ id: 1, name: 'Alpha' }])
+    expect(await resolveTeams(3, 'roster', { team: 1 })).toEqual({
+      ok: false, field_mapping: [{ field: 'team', message: 'This team has no players — add them in Data → Teams' }],
+    })
+    rows([{ id: 1, name: 'Alpha' }], [], [member(1, 30, 'Zed')])
+    expect((await resolveTeams(3, 'roster', { team: 1 })).ok).toBe(true)
   })
   it('an id that is not a team of this tournament comes back as a field error', async () => {
     rows([{ id: 1, name: 'Alpha' }]) // 9 was deleted, or belongs to another tournament

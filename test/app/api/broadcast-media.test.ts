@@ -80,4 +80,23 @@ describe('GET /api/broadcast/[rundownUuid]/media', () => {
     const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
     expect((await res.json()).overlayMedia).toEqual(['/media/3/acme.png'])
   })
+
+  it('adds the photos of the players its titles draw, one per player', async () => {
+    mockManifest({
+      rundown: { id: 4, projectId: 3 },
+      overlays: [
+        { model: 'general-roster', data: { widget: { team: 1 } } },
+        { model: 'general-hud', data: { widget: { left_team: 2, right_team: 3 } } }, // draws no players
+      ],
+    })
+    const members = [{ teamId: 1, id: 8, nickname: 'Ann' }, { teamId: 1, id: 9, nickname: 'Bob' }]
+    dbMock.select
+      .mockReturnValueOnce({ from: () => ({ innerJoin: () => ({ where: () => ({ orderBy: () => Promise.resolve(members) }) }) }) })
+      .mockReturnValueOnce(rows([
+        { playerId: 8, photoType: 'avatar', url: '/media/3/ann-a.png' },
+        { playerId: 8, photoType: 'roster', url: '/media/3/ann-r.png' },
+      ]))
+    const res = await route.GET(req(), P({ rundownUuid: 'rd-uuid' }))
+    expect((await res.json()).overlayMedia).toEqual(['/media/3/ann-r.png'])
+  })
 })

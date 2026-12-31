@@ -1,5 +1,6 @@
 import { catalog } from './catalog.generated'
 import { components } from './components.generated'
+import { fadeOut } from './fadeOut'
 import type { OverlaySize } from './size'
 import type { OverlayAnimation, OverlayComponent, OverlaySettings } from './types'
 
@@ -23,7 +24,7 @@ for (const row of catalog) {
       model: row.settings.model,
       Component: comp.Component as unknown as OverlayComponent,
       animationIn: comp.animationIn as OverlayAnimation,
-      animationOut: comp.animationOut as OverlayAnimation,
+      animationOut: (comp.animationOut ?? fadeOut) as OverlayAnimation,
       size: (row.settings as OverlaySettings).size,
     })
   }

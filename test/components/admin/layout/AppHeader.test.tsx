@@ -3,10 +3,11 @@ import { render, screen } from '@testing-library/react'
 import { AppHeader } from '@/components/admin/layout/AppHeader'
 
 let params: Record<string, string> = {}
+let pathname = '/x'
 let image: string | null = null
 vi.mock('next/navigation', () => ({
   useParams: () => params,
-  usePathname: () => '/x',
+  usePathname: () => pathname,
   useRouter: () => ({ push: vi.fn() }),
 }))
 vi.mock('@/lib/auth-client', () => ({ signOut: vi.fn() }))
@@ -20,7 +21,7 @@ vi.mock('@/store/apis/rundownsApi', () => ({
 }))
 
 describe('AppHeader', () => {
-  beforeEach(() => { params = {} })
+  beforeEach(() => { params = {}; pathname = '/x' })
 
   it('shows neither tournament nor rundown on the tournament listing', () => {
     render(<AppHeader userLabel="me@x.com" />)
@@ -35,11 +36,20 @@ describe('AppHeader', () => {
     expect(screen.queryByText('Cached Rundown')).toBeNull()
   })
 
-  it('shows both inside a rundown', () => {
+  it('shows no rundown on the rundown\'s own page, where the link would lead nowhere new', () => {
     params = { projectId: '1', rundownId: '4' }
+    pathname = '/projects/1/rundowns/4'
     render(<AppHeader userLabel="me@x.com" />)
     expect(screen.getByText('Cached Tournament')).toBeInTheDocument()
-    expect(screen.getByText('Cached Rundown')).toBeInTheDocument()
+    expect(screen.queryByText('Cached Rundown')).toBeNull()
+  })
+
+  it('shows both on the controller, linking back to the rundown', () => {
+    params = { projectId: '1', rundownId: '4' }
+    pathname = '/projects/1/rundowns/4/controller'
+    render(<AppHeader userLabel="me@x.com" />)
+    expect(screen.getByText('Cached Tournament')).toBeInTheDocument()
+    expect(screen.getByText('Cached Rundown').closest('a')).toHaveAttribute('href', '/projects/1/rundowns/4')
   })
 
   it('shows the rundown\'s own picture, or the icon when it has none', () => {

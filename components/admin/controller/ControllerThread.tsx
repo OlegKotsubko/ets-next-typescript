@@ -4,6 +4,7 @@ import {
 } from '@mui/material'
 import { useAirAllMutation, useHideAllMutation } from '@/store/apis/broadcastApi'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { AIR_MAIN_BUTTON_ID, HIDE_MAIN_BUTTON_ID } from './buttonIds'
 import { ControllerThreadWidget } from './ControllerThreadWidget'
 import { scrollSx } from './ControllerPrimitives'
 import { useControllerStinger } from './StingerContext'
@@ -129,14 +130,16 @@ function ThreadButtons({ projectId, rundownId }: { projectId: string; rundownId:
       <Box sx={{
         display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', alignItems: 'center', gap: 1, p: 1, height: '100%',
       }}>
-        <Button color="warning"
+        <Button id={HIDE_MAIN_BUTTON_ID}
+          color="warning"
           variant="contained"
           size="large"
           sx={big}
           onClick={hideEverything}>
           Hide
         </Button>
-        <Button color="error"
+        <Button id={AIR_MAIN_BUTTON_ID}
+          color="error"
           variant="contained"
           size="large"
           sx={big}

@@ -14,7 +14,7 @@ overlays/GGL/Scoreboard/
 ├── model.ts           # the widget schema — operator-editable fields
 ├── settings.ts        # presentation: model key, preview image map, color, full-screen, mixers
 ├── animationIn.ts     # GSAP enter timeline
-├── animationOut.ts    # GSAP exit timeline
+├── animationOut.ts    # GSAP exit timeline (optional; without it the title fades out in 0.3 s)
 └── Scoreboard.module.scss
 ```
 
@@ -80,7 +80,7 @@ export const OpeningTimerSponsors = OpeningTimer.extend({
 
 Models that titles share live in top-level `models/<Type>.ts`; a model only one title uses stays in that title's `model.ts`. Declared actions are also the `/broadcast/event` allow-list — see [preview-air.md](./preview-air.md#thread-widget-actions-event).
 
-**Team fields.** `team()` (`input_type: 'team'`) picks one of the tournament's teams (Data → Teams). The controller card renders it as a select fed by the teams list; the widget stores only the **team id**. On every take, `prepareTake` (`lib/broadcast/take.ts`) validates the widget against the model and resolves each team field to `{ id, name, logo, players }` (`lib/broadcast/teams.ts`; the logo is the team's `ets_logo`, else its `logo`), delivered as **`data.teams[<field name>]`**. `players` is the roster in seat order (`lib/broadcast/lineups.ts`): `{ id, seat, nickname, firstName, lastName, country, isCaptain, isStandIn, photos }`, with `photos` keyed by photo type. It is looked up on every take, so reseating a team reaches a title already on air only when it is taken again. A required team that is empty fails with *Choose a team*; an id that no longer belongs to the tournament fails with *Team not found — pick it again*. Either way the take is refused (400 `field_mapping`) and the card opens on the error, so the title never reaches the canvas. A renamed team shows its new name on the next take.
+**Team fields.** `team()` (`input_type: 'team'`) picks one of the tournament's teams (Data → Teams). The controller card renders it as a select fed by the teams list; the widget stores only the **team id**. On every take, `prepareTake` (`lib/broadcast/take.ts`) validates the widget against the model and resolves each team field to `{ id, name, logo, players }` (`lib/broadcast/teams.ts`; the logo is the team's `ets_logo`, else its `logo`), delivered as **`data.teams[<field name>]`**. `players` is the roster in seat order (`lib/broadcast/lineups.ts`): `{ id, seat, nickname, firstName, lastName, country, isCaptain, isStandIn, photos }`, with `photos` keyed by photo type. A title that draws players declares `team('team', { needsPlayers: true })`: a team without players is then refused on its field, and the players' photos (`lineupPhoto`: `roster`, else `avatar`) are preloaded by the broadcast page. The line-up is looked up on every take, so reseating a team reaches a title already on air only when it is taken again. A required team that is empty fails with *Choose a team*; an id that no longer belongs to the tournament fails with *Team not found — pick it again*. Either way the take is refused (400 `field_mapping`) and the card opens on the error, so the title never reaches the canvas. A renamed team shows its new name on the next take.
 
 **Sponsor fields.** `sponsors()` (`input_type: 'sponsors'`) picks any number of the tournament's sponsors (Data → Sponsors). The widget stores their ids in the picked order, and a take resolves them to **`data.sponsors[<field name>] = [{ id, name, logo }]`** in that order (`lib/broadcast/sponsors.ts`). A sponsor that no longer exists refuses the take, and its chip reads *Deleted sponsor*. The field never live-updates, because only a take resolves ids. **OpeningTimerSponsors** uses it: the logos rotate in groups of `sponsors_per_slide` every `rotation_interval` seconds (`lib/overlays/useSlides.ts`), independently of the countdown.
 
@@ -129,7 +129,7 @@ A template with no `preview` (or an empty one) shows the wide placeholder (`publ
 
 ### Animations & mixers
 
-Each overlay ships **GSAP** enter/exit timelines (`animationIn.ts` / `animationOut.ts`) keyed off the render's `onShow` flag: enter on show, exit-then-clear on hide. Video **stinger mixers** (`in_mixer` / `out_mixer` + cut points on the `rundown_overlays` row) are played by the canvas host around the reveal — overlays need no code for them. A background bed (`background_video` / `background_image`) arrives as `data.background`; an overlay that wants it places `<TitleBackground background={data.background} />` inside its root (with `isolation: isolate` on that root). The controller's global stinger (`play_mixer`) covers fullscreen takes and suppresses those per-template mixers. `inner_mixer` (a slide-transition stinger) is not built yet. See [preview-air.md](./preview-air.md#stingers--mixers).
+Each overlay ships **GSAP** enter/exit timelines (`animationIn.ts` / `animationOut.ts`) (`animationOut.ts` is optional: without it codegen writes `animationOut: null` and `render.ts` plays `fadeOut`, 0.3 s; after adding or removing the file, run `titles:generate`) keyed off the render's `onShow` flag: enter on show, exit-then-clear on hide. Video **stinger mixers** (`in_mixer` / `out_mixer` + cut points on the `rundown_overlays` row) are played by the canvas host around the reveal — overlays need no code for them. A background bed (`background_video` / `background_image`) arrives as `data.background`; an overlay that wants it places `<TitleBackground background={data.background} />` inside its root (with `isolation: isolate` on that root). The controller's global stinger (`play_mixer`) covers fullscreen takes and suppresses those per-template mixers. `inner_mixer` (a slide-transition stinger) is not built yet. See [preview-air.md](./preview-air.md#stingers--mixers).
 
 ## Styling rules
 
@@ -147,7 +147,7 @@ Overlays are discovered into a registry keyed by `model`. The etalon uses `requi
 
 1. `mkdir overlays/<CATEGORY>/<TEMPLATE>/`.
 2. Write `model.ts` with `defineModel`, or re-export (or `extend`) a shared one from `models/`.
-3. Write `index.tsx` (+ `.module.scss`), `settings.ts`, `animationIn.ts` / `animationOut.ts`.
+3. Write `index.tsx` (+ `.module.scss`), `settings.ts`, `animationIn.ts`. Add `animationOut.ts` only for an exit other than the default 0.3 s fade.
 4. Regenerate the registry (`npm run titles:generate`, run automatically by `predev`/`prebuild`).
 
 **No migration** — overlay config lives in `rundown_overlay_data.data.widget`.

@@ -3,7 +3,8 @@ import { render, screen } from '@testing-library/react'
 import { getOverlayRender } from '@/lib/overlays/render'
 import { defaultWidget } from '@/lib/overlays/catalog'
 
-const MODELS = ['general-text', 'general-hud', 'general-opening-timer', 'general-opening-timer-sponsors', 'general-intro']
+const MODELS = ['general-text', 'general-hud', 'general-opening-timer', 'general-opening-timer-sponsors', 'general-intro',
+  'general-roster']
 const sampleTeams = {
   left_team: { id: 1, name: 'Team A', logo: '/a.png' },
   right_team: { id: 2, name: 'Team B', logo: null },

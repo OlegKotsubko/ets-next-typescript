@@ -6,6 +6,7 @@ import LayersSharpIcon from '@mui/icons-material/LayersSharp'
 import { getCatalogEntry } from '@/lib/overlays/catalog'
 import { useEventMutation, useHideMutation } from '@/store/apis/broadcastApi'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
+import { threadButtonId } from './buttonIds'
 import { ThreadWidgetButtons } from './ThreadWidgetButtons'
 
 function IconTile({ children }: { children: React.ReactNode }) {
@@ -77,7 +78,8 @@ export function ControllerThreadWidget({
             {overlay.widgetName}
           </Typography>
         </Box>
-        <IconButton size="small"
+        <IconButton id={threadButtonId(overlay.id, type, 'hide')}
+          size="small"
           aria-label={type === 'air' ? `Hide ${overlay.widgetName} from air` : `Hide ${overlay.widgetName} from preview`}
           onClick={onClose}
           sx={{
@@ -93,6 +95,7 @@ export function ControllerThreadWidget({
       </Box>
       {actions.length ? (
         <ThreadWidgetButtons actions={actions}
+          idOf={(action) => threadButtonId(overlay.id, type, action)}
           onAction={(action) => sendEvent({ ...ctx, action, channel: type })} />
       ) : null}
     </Card>

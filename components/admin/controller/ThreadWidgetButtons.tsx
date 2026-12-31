@@ -11,9 +11,11 @@ import { Box, Button } from '@mui/material'
 // Any other declared action gets a plain button. Running state is local to the
 // controller — the renderer owns the actual clock, and nothing is persisted.
 export function ThreadWidgetButtons({
-  actions, onAction,
+  actions, idOf, onAction,
 }: {
   actions: readonly string[]
+  /** The DOM id of an action's button. */
+  idOf: (action: string) => string
   onAction: (action: string) => void
 }) {
   const [running, setRunning] = useState(false)
@@ -32,6 +34,7 @@ export function ThreadWidgetButtons({
     if (hasTimer && a === 'start') {
       return [(
         <Button key="start"
+          id={idOf('start')}
           size="small"
           variant="contained"
           color={running ? 'primary' : 'success'}
@@ -43,6 +46,7 @@ export function ThreadWidgetButtons({
     if (a === 'reset') {
       return [(
         <Button key="reset"
+          id={idOf('reset')}
           size="small"
           variant="contained"
           color="warning"
@@ -56,6 +60,7 @@ export function ThreadWidgetButtons({
     if (a === 'toggle') {
       return [(
         <Button key="toggle"
+          id={idOf('toggle')}
           size="small"
           variant="contained"
           color={toggled ? 'primary' : 'warning'}
@@ -66,6 +71,7 @@ export function ThreadWidgetButtons({
     }
     return [(
       <Button key={a}
+        id={idOf(a)}
         size="small"
         variant="contained"
         color="success"

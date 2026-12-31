@@ -24,6 +24,7 @@ import type { RootState } from '@/store'
 import { overlayColor } from '@/components/admin/overlays/overlayColors'
 import { OverlayThumbnail } from '@/components/admin/overlays/OverlayThumbnail'
 import { OverlayWidgetFields } from '@/components/admin/overlays/OverlayWidgetFields'
+import { cardButtonId } from './buttonIds'
 import { MetaItem, WidgetButton } from './ControllerPrimitives'
 import { useControllerStinger } from './StingerContext'
 
@@ -149,7 +150,8 @@ export function ControllerCard({
                 {/* span: MUI needs a live element to hang the tooltip on when
                     the button inside is disabled. */}
                 <span>
-                  <WidgetButton aria-label={isPreview ? 'Hide from preview' : 'Stage to preview'}
+                  <WidgetButton id={cardButtonId(overlay.id, 'preview')}
+                    aria-label={isPreview ? 'Hide from preview' : 'Stage to preview'}
                     disabled={isStale}
                     isActive={isPreview}
                     activeColor="secondary.main"
@@ -161,7 +163,8 @@ export function ControllerCard({
               {isAir ? (
                 <Tooltip title="Hide (air + preview)">
                   <span>
-                    <WidgetButton aria-label="Hide"
+                    <WidgetButton id={cardButtonId(overlay.id, 'air')}
+                      aria-label="Hide"
                       disabled={isStale}
                       isActive
                       activeColor="warning.main"

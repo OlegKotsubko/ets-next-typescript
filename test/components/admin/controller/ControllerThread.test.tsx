@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ControllerThread } from '@/components/admin/controller/ControllerThread'
+import { ThreadWidgetButtons } from '@/components/admin/controller/ThreadWidgetButtons'
+import { threadButtonId } from '@/components/admin/controller/buttonIds'
 import type { RundownOverlay } from '@/store/apis/rundownOverlaysApi'
 import { noMedia } from '@/test/fixtures/rundownOverlay'
 import { StingerProvider } from '@/components/admin/controller/StingerContext'
@@ -107,6 +109,31 @@ describe('ControllerThread', () => {
     expect(hideAll.mock.calls.map(([a]) => a.channel)).toEqual(['air', 'preview'])
     await user.click(screen.getByRole('button', { name: 'AIR' }))
     expect(airAll).toHaveBeenCalledWith({ projectId: '3', rundownId: '4' })
+  })
+
+  // Hardware buttons are bound to these ids: a change here breaks broadcasters.
+  it('gives every button its fixed id, for outside systems', async () => {
+    const user = userEvent.setup()
+    const { container } = renderThread({ previewIds: new Set([1]), airIds: new Set([1, 2]) })
+    const byId = (id: string) => document.getElementById(id)
+    expect(byId('Hide_Main_Button')).toHaveTextContent('Hide')
+    expect(byId('Air_Main_Button')).toHaveTextContent('AIR')
+    expect(byId('1_preview_thread-widget-start-button')).toHaveTextContent('Start')
+    expect(byId('1_preview_thread-widget-reset-button')).toHaveTextContent('Reset')
+    expect(byId('1_air_thread-widget-hide-button')).toHaveAccessibleName('Hide Opening Timer from air')
+    expect(byId('2_air_thread-widget-hide-button')).toHaveAccessibleName('Hide Hud from air')
+    // One key starts and stops: the id stays while the label flips.
+    await user.click(byId('1_air_thread-widget-start-button')!)
+    expect(byId('1_air_thread-widget-start-button')).toHaveTextContent('Stop')
+    const ids = [...container.querySelectorAll('button[id]')].map((b) => b.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('a Next button has its id too', () => {
+    render(<ThreadWidgetButtons actions={['next']}
+      idOf={(a) => threadButtonId(7, 'air', a)}
+      onAction={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveAttribute('id', '7_air_thread-widget-next-button')
   })
 
   describe('stinger', () => {
