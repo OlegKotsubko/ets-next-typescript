@@ -45,10 +45,12 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
 
   const dataHref = projectId ? `/projects/${projectId}/data` : ''
   const overlaysHref = projectId ? `/projects/${projectId}/rundowns` : ''
+  const midiHref = projectId ? `/projects/${projectId}/midi` : ''
   const rundownHref = projectId && rundownId ? `/projects/${projectId}/rundowns/${rundownId}` : ''
   // No tab is selected on the project landing page (/projects/[id]).
   const tab = (overlaysHref && pathname.startsWith(overlaysHref) && overlaysHref)
     || (dataHref && pathname.startsWith(dataHref) && dataHref)
+    || (midiHref && pathname.startsWith(midiHref) && midiHref)
     || false
 
   return (
@@ -76,8 +78,9 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
                 component={Link}
                 href={overlaysHref} />
               <Tab label="MIDI"
-                value="midi"
-                disabled />
+                value={midiHref}
+                component={Link}
+                href={midiHref} />
             </Tabs>
           </>
         )}

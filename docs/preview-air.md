@@ -124,6 +124,8 @@ The stream **replays the current set** to every newly-connecting client (as `air
 
 Publishing is an in-process pub/sub keyed by `(rundownUuid, channel)`, holding a stateful snapshot per key (for replay). The AIR/TAKE/preview/hide routes (Node — they need `auth` + `db`, and look up the rundown's uuid by its id) call `publish()`; the SSE stream `subscribe()`s and forwards.
 
+A publish on Air also names the signed-in user (`by`), so a MIDI page following that user hears what they changed ([midi.md](./midi.md)).
+
 ### Caveat: single-server pub/sub
 
 The bus lives in process memory and only works when publisher and subscriber share one process — true in `next dev` and on a single always-on server. A multi-instance/serverless deployment needs a cross-instance broker (Redis pub/sub, Postgres `LISTEN/NOTIFY`); out of MVP scope.

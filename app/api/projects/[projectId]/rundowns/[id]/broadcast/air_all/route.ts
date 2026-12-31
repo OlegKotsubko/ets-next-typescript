@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundowns } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { sessionUser } from '@/lib/crud/sessionUser'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
 import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinger'
@@ -14,8 +14,8 @@ export const runtime = 'nodejs'
 // already on air (a title already there is updated, not doubled). The etalon
 // replaced air on every take; keeping air under non-fullscreen takes is ours.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
+  const user = await sessionUser(req)
+  if (user instanceof Response) return user
   const { id } = await params
   const body = await req.json().catch(() => ({})) as { stinger?: unknown }
   const parsedStinger = parseStinger(body.stinger)
@@ -36,6 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     ...o, data: { ...o.data, command: onAir.find((a) => a.id === o.id)?.data.command },
   }))
   const base = fullscreen ? [] : onAir
-  publish(rundown.uuid, 'air', { type: 'air', data: taken.reduce(upsertById, base) })
+  const by = { userId: user.id, projectId: rundown.projectId }
+  publish(rundown.uuid, 'air', { type: 'air', data: taken.reduce(upsertById, base) }, by)
   return new Response(null, { status: 200 })
 }

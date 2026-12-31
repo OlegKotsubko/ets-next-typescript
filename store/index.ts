@@ -14,6 +14,7 @@ import { rundownsApi } from './apis/rundownsApi'
 import { themeApi } from './apis/themeApi'
 import { rundownOverlaysApi } from './apis/rundownOverlaysApi'
 import { broadcastApi } from './apis/broadcastApi'
+import { midiNotesApi } from './apis/midiNotesApi'
 
 const rootReducer = combineReducers({
   editor,
@@ -29,6 +30,7 @@ const rootReducer = combineReducers({
   [themeApi.reducerPath]: themeApi.reducer,
   [rundownOverlaysApi.reducerPath]: rundownOverlaysApi.reducer,
   [broadcastApi.reducerPath]: broadcastApi.reducer,
+  [midiNotesApi.reducerPath]: midiNotesApi.reducer,
 })
 
 const entityMiddleware = [
@@ -43,6 +45,7 @@ const entityMiddleware = [
   themeApi.middleware,
   rundownOverlaysApi.middleware,
   broadcastApi.middleware,
+  midiNotesApi.middleware,
 ] as any[]
 
 export const store = configureStore({

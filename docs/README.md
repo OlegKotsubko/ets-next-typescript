@@ -22,5 +22,6 @@ This folder is the single source of truth for ETS architecture, conventions, and
 ## Operations
 
 - [deployment.md](./deployment.md) — a single always-on Node server on Hetzner behind Caddy; Neon (or self-hosted) Postgres; object-storage media; the single-instance SSE/bus model.
-- [roadmap.md](./roadmap.md) — MVP scope and Beta items (MIDI), and what was dropped.
+- [roadmap.md](./roadmap.md) — MVP scope, later items, and what was dropped.
+- [midi.md](./midi.md) — sending MIDI notes when a followed user puts titles on air.
 - [branding.md](./branding.md) — the D\TS brand: colours, logo, favicon, and per-pack card images.

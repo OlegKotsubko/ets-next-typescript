@@ -75,4 +75,4 @@ Operators expect to tweak text mid-show (as in vMix/Wirecast). A field's **`can_
 
 ## Roadmap
 
-Scheduled / timed transitions, transition animations between overlays, and multi-*channel* rundowns (independent air buses) are not in the core. Real subsystems that hang off the controller — **MIDI** triggers, **thread widgets** at scale — are documented in [roadmap.md](./roadmap.md).
+Scheduled / timed transitions, transition animations between overlays, and multi-*channel* rundowns (independent air buses) are not in the core. **MIDI** notes sent when titles go on air have their own page: [midi.md](./midi.md).

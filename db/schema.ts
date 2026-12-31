@@ -243,3 +243,20 @@ export const rundownOverlays = pgTable('rundown_overlays', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('rundown_overlays_rundown_idx').on(t.rundownId, t.order)])
+
+// One MIDI note a user's MIDI page plays when the user it follows does `action`
+// to this title on air (docs/midi.md). `userId` is whose list it is.
+export const midiNotes = pgTable('midi_notes', {
+  id: serial('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+  overlayId: integer('overlay_id').notNull().references(() => rundownOverlays.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  color: integer('color').notNull().default(1), // 1..7 UI tag color
+  action: text('action').notNull(), // on | off | update | an action the title declares
+  note: integer('note').notNull(), // 0..127
+  velocity: integer('velocity').notNull(), // 1..127
+  order: integer('order').notNull().default(0),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (t) => [index('midi_notes_list_idx').on(t.projectId, t.userId, t.order)])

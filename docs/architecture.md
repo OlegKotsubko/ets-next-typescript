@@ -46,13 +46,13 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 |---|---|---|
 | `/login` | public | Email + password sign-in (session cookie). See [auth.md](./auth.md). |
 | `/projects` | protected | **Tournament gallery** — the project cards and **Add project** (title, status, `overlayPacks`; everything incl. the logo is edited — and the tournament deleted — on the Data overview). |
-| `/projects/[projectId]` | protected | **Workspace picker** (etalon `Navigation`) — Data · Overlays · MIDI tiles; MIDI inert until built. |
+| `/projects/[projectId]` | protected | **Workspace picker** (etalon `Navigation`) — Data · Overlays · MIDI tiles. |
 | `/projects/[projectId]/data` | protected | **Data overview** — the tournament's own settings form (title, status, overlay packs, logo) and links to each section. |
 | `/projects/[projectId]/data/<section>`, `…/<section>/[id]` (a record; `new` adds one; not Theme) | protected | CRUD for the entities absorbed from the backoffice: Players, Teams, Talents, Sponsors, Theme (CSS and fonts), Assets, Videos — a section sidebar, breadcrumbs, search, paging, and delete confirmation. See [data-entities.md](./data-entities.md). |
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
 | `/projects/[projectId]/rundowns/[rundownId]` | protected | **Overlay editor** — build the rundown's ordered overlay list, configure each. See [rundowns.md](./rundowns.md). |
 | `/projects/[projectId]/rundowns/[rundownId]/controller` | protected | **Live control panel** — stage → AIR-all, per-overlay show/hide, live-update. |
-| `/projects/[projectId]/midi` | — | *Not built* (header tab disabled). Map MIDI notes → overlay/event actions. See [roadmap.md](./roadmap.md). |
+| `/projects/[projectId]/midi` | protected | **MIDI** — follow a user and send notes to a MIDI device when they put titles on air. See [midi.md](./midi.md). |
 | `/preview/[rundownUuid]` | public | Operator preview channel for a rundown. See [preview-air.md](./preview-air.md). |
 | `/air/[rundownUuid]` | public | On-air channel — OBS/vMix browser source (add `?filter=N` to route by `display_filter`). |
 | `/api/projects/[projectId]/...` | protected | REST endpoints, all `project_id`-scoped (broadcast publishers under `…/rundowns/[id]/broadcast/…`). |
@@ -80,7 +80,7 @@ Reused across docs; each is detailed in the file noted.
 
 ## Roadmap subsystems
 
-Real, shipped in the etalon, staged for the monolith: **MIDI** control surfaces, the **WebSocket timer**, and **MRI** (Marvel Rivals) proxy draft/stats streams. Matches/brackets/seatings, Bluetooth heart-rate and ATEM camera switching are dropped. See [roadmap.md](./roadmap.md).
+Real, shipped in the etalon, staged for the monolith: the **WebSocket timer**, and **MRI** (Marvel Rivals) proxy draft/stats streams. Matches/brackets/seatings, Bluetooth heart-rate and ATEM camera switching are dropped. See [roadmap.md](./roadmap.md).
 
 ## Legacy provenance
 

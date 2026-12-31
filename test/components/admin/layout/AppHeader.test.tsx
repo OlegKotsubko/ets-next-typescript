@@ -64,6 +64,15 @@ describe('AppHeader', () => {
     expect(screen.getByTestId('ImageIcon')).toBeInTheDocument()
   })
 
+  it('opens MIDI from its tab, and marks it there', () => {
+    params = { projectId: '1' }
+    pathname = '/projects/1/midi'
+    render(<AppHeader userLabel="me@x.com" />)
+    const tab = screen.getByRole('tab', { name: 'MIDI' })
+    expect(tab).toHaveAttribute('href', '/projects/1/midi')
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('has the File Management button', () => {
     render(<AppHeader userLabel="me@x.com" />)
     expect(screen.getByRole('button', { name: 'File Management' })).toBeInTheDocument()

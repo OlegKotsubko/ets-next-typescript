@@ -39,6 +39,10 @@ describe('committed migrations (corrected baseline)', () => {
     expect(sql).toMatch(/alter table "team_players" add column "seat" integer/)
     expect(sql).toMatch(/row_number\(\) over \(partition by "team_id" order by "id"\)/)
   })
+  it('create the MIDI notes, deleted along with their title', () => {
+    expect(sql).toMatch(/create table (if not exists )?"midi_notes"/)
+    expect(sql).toMatch(/foreign key \("overlay_id"\) references "public"\."rundown_overlays"\("id"\) on delete cascade/)
+  })
   it('does not seed a singleton project', () => {
     expect(sql).not.toContain('insert into "projects"')
   })

@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
-  publish, subscribe, getSnapshot, resetBus,
+  publish, subscribe, getSnapshot, resetBus, followUser,
 } from '@/lib/broadcast/bus'
 import type { OverlayPayload } from '@/lib/broadcast/types'
 
@@ -37,5 +37,47 @@ describe('broadcast bus', () => {
     off()
     publish('u1', 'air', { type: 'hide_all' })
     expect(seen).toEqual([])
+  })
+})
+
+describe('following a user', () => {
+  beforeEach(() => resetBus())
+  const anna = { userId: 'anna', projectId: 3 }
+
+  it('delivers what that user changes on air, across their rundowns', () => {
+    const seen: unknown[] = []
+    followUser(anna, (c) => seen.push(c))
+    publish('u1', 'air', { type: 'air', data: [ov] }, anna)
+    publish('u2', 'air', { type: 'air', data: [{ ...ov, id: 2 }] }, anna)
+    publish('u1', 'air', { type: 'hide_all' }, anna)
+    expect(seen).toEqual([
+      [{ overlayId: 1, action: 'on' }], [{ overlayId: 2, action: 'on' }], [{ overlayId: 1, action: 'off' }],
+    ])
+  })
+  it('stays silent for other users, other tournaments, preview and empty changes', () => {
+    const follower = vi.fn()
+    followUser(anna, follower)
+    publish('u1', 'air', { type: 'air', data: [ov] }, { userId: 'ben', projectId: 3 })
+    publish('u2', 'air', { type: 'air', data: [ov] }, { userId: 'anna', projectId: 4 })
+    publish('u3', 'preview', { type: 'preview', data: [ov] }, anna)
+    publish('u4', 'air', { type: 'hide_all' }, anna)
+    publish('u5', 'air', { type: 'air', data: [ov] })
+    expect(follower).not.toHaveBeenCalled()
+  })
+  it('a failing follower stops neither the broadcast nor the other followers', () => {
+    const viewer = vi.fn()
+    const other = vi.fn()
+    subscribe('u1', 'air', viewer)
+    followUser(anna, () => { throw new Error('closed') })
+    followUser(anna, other)
+    expect(() => publish('u1', 'air', { type: 'air', data: [ov] }, anna)).not.toThrow()
+    expect(viewer).toHaveBeenCalledTimes(1)
+    expect(other).toHaveBeenCalledTimes(1)
+  })
+  it('stops after unfollowing', () => {
+    const follower = vi.fn()
+    followUser(anna, follower)()
+    publish('u1', 'air', { type: 'air', data: [ov] }, anna)
+    expect(follower).not.toHaveBeenCalled()
   })
 })
