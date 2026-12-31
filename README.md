@@ -44,4 +44,4 @@ Full docs live in [`docs/`](./docs/README.md). Start there for architecture, the
 ## Status
 
 **MVP** — Auth, Project creation, Data CRUD, Overlays (rundowns), Controller, Preview, Air.
-**Beta (not in MVP)** — MIDI control surfaces, Bluetooth presenter remotes. See [`docs/roadmap.md`](./docs/roadmap.md).
+**Beta (not in MVP)** — the WebSocket timer and live game data. See [`docs/roadmap.md`](./docs/roadmap.md).

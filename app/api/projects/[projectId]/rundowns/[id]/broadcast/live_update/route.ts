@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundowns, rundownOverlays } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { sessionUser } from '@/lib/crud/sessionUser'
 import { publish } from '@/lib/broadcast/bus'
 import { describeModel } from '@/lib/overlays/catalog'
 
@@ -10,8 +10,8 @@ export const runtime = 'nodejs'
 // Publishes a live_update on BOTH channels (an overlay may be on preview and/or
 // air); the renderer merges by id where present. Only can_live_update fields pass.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
+  const user = await sessionUser(req)
+  if (user instanceof Response) return user
   const { id } = await params
   const { overlayId, widget } = await req.json() as { overlayId: number; widget: Record<string, unknown> }
 
@@ -31,6 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const filtered = Object.fromEntries(Object.entries(widget).filter(([k]) => liveFields.has(k)))
   const data = { id: Number(overlayId), widget: filtered }
   publish(rundown.uuid, 'preview', { type: 'live_update', data })
-  publish(rundown.uuid, 'air', { type: 'live_update', data })
+  const by = { userId: user.id, projectId: rundown.projectId }
+  publish(rundown.uuid, 'air', { type: 'live_update', data }, by)
   return new Response(null, { status: 200 })
 }

@@ -1,3 +1,4 @@
+import { airChanges, type AirChange } from './airChanges'
 import { applyEvent } from './liveReducer'
 import type { BroadcastEvent, Channel, OverlayPayload } from './types'
 
@@ -17,10 +18,38 @@ function ensure(uuid: string, channel: Channel): Entry {
   return e
 }
 
-export function publish(uuid: string, channel: Channel, event: BroadcastEvent): void {
+// Who pressed the button, and in which tournament. A MIDI page follows a user,
+// not a rundown (docs/midi.md).
+export type Actor = { userId: string; projectId: number }
+type Follower = (changes: AirChange[]) => void
+const followers = new Map<string, Set<Follower>>()
+const actorKey = ({ userId, projectId }: Actor) => `${projectId}:${userId}`
+
+/** Hears what `actor` changes on air, in any rundown of that tournament. */
+export function followUser(actor: Actor, cb: Follower): () => void {
+  const k = actorKey(actor)
+  const set = followers.get(k) ?? new Set()
+  followers.set(k, set.add(cb))
+  return () => {
+    set.delete(cb)
+    if (set.size === 0 && followers.get(k) === set) followers.delete(k)
+  }
+}
+
+export function publish(uuid: string, channel: Channel, event: BroadcastEvent, by?: Actor): void {
   const e = ensure(uuid, channel)
-  e.snapshot = applyEvent(e.snapshot, event)
+  const before = e.snapshot
+  e.snapshot = applyEvent(before, event)
   for (const cb of e.subs) cb(event)
+
+  const listening = by && channel === 'air' ? followers.get(actorKey(by)) : undefined
+  if (!listening) return
+  const changes = airChanges(before, e.snapshot, event)
+  if (changes.length === 0) return
+  for (const cb of listening) {
+    // A broken follower must never fail the take it is told about.
+    try { cb(changes) } catch (err) { console.error('MIDI follower failed', err) }
+  }
 }
 
 export function subscribe(uuid: string, channel: Channel, cb: (e: BroadcastEvent) => void): () => void {
@@ -35,4 +64,5 @@ export function getSnapshot(uuid: string, channel: Channel): OverlayPayload[] {
 
 export function resetBus(): void {
   channels.clear()
+  followers.clear()
 }

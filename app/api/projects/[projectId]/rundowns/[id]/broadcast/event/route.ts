@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundowns, rundownOverlays } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { sessionUser } from '@/lib/crud/sessionUser'
 import { publish } from '@/lib/broadcast/bus'
 import { isDeclaredAction } from '@/lib/overlays/catalog'
 
@@ -16,8 +16,8 @@ export const runtime = 'nodejs'
 const CHANNELS = ['preview', 'air'] as const
 type Channel = typeof CHANNELS[number]
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
+  const user = await sessionUser(req)
+  if (user instanceof Response) return user
   const { id } = await params
   const { overlayId, action, channel } = await req.json() as { overlayId: number; action: string; channel: Channel }
   if (!CHANNELS.includes(channel)) {
@@ -35,6 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   // The timestamp is the identity of this press: it re-fires an action the
   // renderer has already seen (start → stop → start).
   const data = { id: Number(overlayId), action, at: Date.now() }
-  publish(rundown.uuid, channel, { type: 'event', data })
+  const by = { userId: user.id, projectId: rundown.projectId }
+  publish(rundown.uuid, channel, { type: 'event', data }, by)
   return new Response(null, { status: 200 })
 }

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundowns, rundownOverlays } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { sessionUser } from '@/lib/crud/sessionUser'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
 import { prepareTake } from '@/lib/broadcast/take'
@@ -10,8 +10,8 @@ import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinge
 export const runtime = 'nodejs'
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
+  const user = await sessionUser(req)
+  if (user instanceof Response) return user
   const { projectId, id } = await params
   const body = await req.json() as { overlayId: number; stinger?: unknown }
   const { overlayId } = body
@@ -30,6 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const base = payload.isFullscreen ? [] : getSnapshot(rundown.uuid, 'air')
   const stinger = payload.isFullscreen ? parsedStinger.stinger : undefined
   if (stinger) playStinger(rundown.uuid, 'air', stinger)
-  publish(rundown.uuid, 'air', { type: 'air', data: upsertById(base, stinger ? withoutMixers(payload) : payload) })
+  const by = { userId: user.id, projectId: rundown.projectId }
+  publish(rundown.uuid, 'air', { type: 'air', data: upsertById(base, stinger ? withoutMixers(payload) : payload) }, by)
   return new Response(null, { status: 200 })
 }
