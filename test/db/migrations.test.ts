@@ -35,6 +35,10 @@ describe('committed migrations (corrected baseline)', () => {
   it('re-point placed Scoreboard overlays at the Hud key', () => {
     expect(sql).toMatch(/update "rundown_overlays" set "model" = 'general-hud', "template" = 'hud' where "model" = 'general-scoreboard'/)
   })
+  it('seats existing rosters in the order they were added', () => {
+    expect(sql).toMatch(/alter table "team_players" add column "seat" integer/)
+    expect(sql).toMatch(/row_number\(\) over \(partition by "team_id" order by "id"\)/)
+  })
   it('does not seed a singleton project', () => {
     expect(sql).not.toContain('insert into "projects"')
   })

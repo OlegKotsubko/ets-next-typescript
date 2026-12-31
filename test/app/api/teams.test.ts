@@ -8,6 +8,7 @@ const dbMock = { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.f
 vi.mock('@/db', () => ({ db: dbMock }))
 
 const route = await import('@/app/api/projects/[projectId]/teams/route')
+const idRoute = await import('@/app/api/projects/[projectId]/teams/[id]/route')
 
 function body(o: unknown) {
   return new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(o) })
@@ -36,14 +37,29 @@ describe('teams composite route', () => {
         name: 'Alpha',
         customFields: [{ name: 'Rank', value: '1' }],
         logos: [{ photoType: 'logo', url: 'https://x/l.png' }],
-        roster: [{ playerId: 9, isCaptain: true, isStandIn: false }],
+        roster: [{ playerId: 9, isCaptain: true, isStandIn: false }, { playerId: 3 }],
       }),
       params({ projectId: '2' }),
     )
     expect(res.status).toBe(201)
     expect(teamValues.mock.calls[0][0]).toMatchObject({ name: 'Alpha', projectId: 2, customFields: [{ name: 'Rank', value: '1' }] })
     expect(logoValues).toHaveBeenCalledWith([{ photoType: 'logo', url: 'https://x/l.png', teamId: 4 }])
-    expect(rosterValues).toHaveBeenCalledWith([{ playerId: 9, isCaptain: true, isStandIn: false, teamId: 4 }])
+    // The roster's order is the seating: seats count from 1.
+    expect(rosterValues).toHaveBeenCalledWith([
+      { playerId: 9, isCaptain: true, isStandIn: false, teamId: 4, seat: 1 },
+      { playerId: 3, isCaptain: false, isStandIn: false, teamId: 4, seat: 2 },
+    ])
+  })
+
+  it('PATCH stores the new seat order', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    dbMock.update.mockReturnValueOnce({ set: () => ({ where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }) }) })
+    dbMock.delete.mockReturnValueOnce({ where: () => Promise.resolve() })
+    const values = vi.fn().mockResolvedValue(undefined)
+    dbMock.insert.mockReturnValueOnce({ values })
+    const res = await idRoute.PATCH(body({ roster: [{ playerId: 3 }, { playerId: 9 }] }), params({ projectId: '2', id: '4' }))
+    expect(res.status).toBe(200)
+    expect(values.mock.calls[0][0].map((r: { playerId: number; seat: number }) => [r.playerId, r.seat])).toEqual([[3, 1], [9, 2]])
   })
 
   it('POST rejects a name shorter than 2 chars', async () => {

@@ -9,7 +9,21 @@ export type OverlayCommand = { action: string; at: number }
 export type OverlayBackground = { video: string | null; image: string | null }
 
 // A `team` widget field resolved server-side at take time (lib/broadcast/teams.ts).
-export type TeamInfo = { id: number; name: string; logo: string | null }
+export type TeamInfo = { id: number; name: string; logo: string | null; players: PlayerInfo[] }
+
+// One player of a team, in seat order (lib/broadcast/lineups.ts). `photos` is
+// keyed by photo type (avatar, left, right, …) and holds only those uploaded.
+export type PlayerInfo = {
+  id: number
+  seat: number
+  nickname: string
+  firstName: string | null
+  lastName: string | null
+  country: string | null
+  isCaptain: boolean
+  isStandIn: boolean
+  photos: Record<string, string>
+}
 
 // One sponsor of a `sponsors` widget field, resolved the same way (lib/broadcast/sponsors.ts).
 export type SponsorInfo = { id: number; name: string; logo: string | null }

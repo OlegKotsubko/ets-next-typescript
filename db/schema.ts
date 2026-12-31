@@ -127,6 +127,8 @@ export const teamPlayers = pgTable('team_players', {
   playerId: integer('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
   isCaptain: boolean('is_captain').notNull().default(false),
   isStandIn: boolean('is_stand_in').notNull().default(false),
+  // Where the player sits, from 1: left to right as seen on screen.
+  seat: integer('seat').notNull().default(0),
 }, (t) => [uniqueIndex('team_players_unique').on(t.teamId, t.playerId)])
 
 // --- Talents ----------------------------------------------------------------

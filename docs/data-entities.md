@@ -75,7 +75,7 @@ export const createPlayerSchema = z.object({
 
 ## Teams
 
-Absorbed from `team-management-service`. A team has logos (by type) and a roster (with captain / stand-in flags).
+Absorbed from `team-management-service`. A team has logos (by type) and a roster (with captain / stand-in flags) whose **order is the seating**: seat 1 is the leftmost player as seen on screen. The team form reorders it by dragging a row's handle (or the arrow keys on it), and `rosterRows` (`lib/entities/teams.ts`) numbers `seat` from the submitted order. Substitutes go last; a five-player title reads seats 1–5.
 
 ```ts
 export const teams = pgTable('teams', {
@@ -104,6 +104,7 @@ export const teamPlayers = pgTable('team_players', {
   playerId: integer('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
   isCaptain: boolean('is_captain').notNull().default(false),
   isStandIn: boolean('is_stand_in').notNull().default(false),
+  seat: integer('seat').notNull().default(0),          // from 1; written from the roster's order
 }, (t) => [uniqueIndex('team_players_unique').on(t.teamId, t.playerId)]);
 ```
 

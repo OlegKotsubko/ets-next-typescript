@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { teamLogos, teams } from '@/db/schema'
 import { onAirLogo } from '@/lib/entities/teams'
 import { describeModel } from '@/lib/overlays/catalog'
+import { loadLineups } from './lineups'
 import type { TeamInfo } from './types'
 
 type FieldError = { field: string; message: string }
@@ -11,7 +12,7 @@ export type ResolvedTeams =
   | { ok: false; field_mapping: FieldError[] }
 
 // Turns each `team` widget field (a team id) into what the overlay renders —
-// the team's name and logo — looked up within this tournament only. An id that
+// the team's name, logo and players in seat order — looked up within this tournament only. An id that
 // no longer resolves (deleted, or another tournament's) is a field error, so
 // the take is refused the same way an invalid field is.
 export async function resolveTeams(
@@ -38,9 +39,10 @@ export async function resolveTeams(
   if (missing.length) {
     return { ok: false, field_mapping: missing.map((p) => ({ field: p.field, message: 'Team not found — pick it again' })) }
   }
+  const lineups = await loadLineups(projectId, ids)
   const resolved = Object.fromEntries(picked.map((p) => {
     const t = byId.get(p.id)!
-    return [p.field, { id: t.id, name: t.name, logo: logoOf(t.id) }]
+    return [p.field, { id: t.id, name: t.name, logo: logoOf(t.id), players: lineups.get(t.id) ?? [] }]
   }))
   return { ok: true, teams: resolved }
 }

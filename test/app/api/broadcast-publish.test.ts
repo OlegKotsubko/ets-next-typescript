@@ -25,7 +25,7 @@ const overlayRow = {
 }
 
 describe('preview/air publisher routes', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); dbMock.select.mockReset(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
 
   it('preview publishes the overlay onto the rundown preview snapshot', async () => {
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)
@@ -87,10 +87,11 @@ describe('preview/air publisher routes', () => {
       ...overlayRow, id: 12, model: 'general-hud', template: 'Hud',
       data: { widget: { left_score: 0, right_score: 0 } },
     }
-    // After the rundown + overlay lookups, resolveTeams reads teams then logos.
+    // After the rundown + overlay lookups, resolveTeams reads teams, logos, then players (none here).
     const teamRows = (found: unknown[], logos: unknown[] = []) => dbMock.select
       .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(found) }) })
       .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(logos) }) })
+      .mockReturnValueOnce({ from: () => ({ innerJoin: () => ({ where: () => ({ orderBy: () => Promise.resolve([]) }) }) }) })
 
     it('preview without both teams is refused with a field error and stages nothing', async () => {
       mockLookups({ id: 4, uuid: 'rd-uuid' }, board)
@@ -116,8 +117,8 @@ describe('preview/air publisher routes', () => {
       const [staged] = getSnapshot('rd-uuid', 'preview')
       expect(staged.data.widget).toEqual(widget)
       expect(staged.data.teams).toEqual({
-        left_team: { id: 1, name: 'Alpha', logo: null },
-        right_team: { id: 2, name: 'Bravo', logo: '/b.png' },
+        left_team: { id: 1, name: 'Alpha', logo: null, players: [] },
+        right_team: { id: 2, name: 'Bravo', logo: '/b.png', players: [] },
       })
       // Only the ids are stored on the row — names are looked up on every take.
       expect(setMock).toHaveBeenCalledWith(expect.objectContaining({ data: { widget } }))

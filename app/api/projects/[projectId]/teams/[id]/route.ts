@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { updateTeamSchema } from '@/db/schemas/teams'
 import { requireSession } from '@/lib/crud/requireSession'
+import { rosterRows } from '@/lib/entities/teams'
 import { deleteUnreferencedMedia } from '@/lib/storage/cleanup'
 
 export async function PATCH(
@@ -26,7 +27,7 @@ export async function PATCH(
   }
   if (roster !== undefined) {
     await db.delete(teamPlayers).where(eq(teamPlayers.teamId, row.id))
-    if (roster.length) await db.insert(teamPlayers).values(roster.map((r) => ({ ...r, teamId: row.id })))
+    if (roster.length) await db.insert(teamPlayers).values(rosterRows(row.id, roster))
   }
   return Response.json(row)
 }

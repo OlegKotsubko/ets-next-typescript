@@ -10,15 +10,21 @@ vi.mock('@/lib/overlays/catalog', () => ({
 }))
 const { resolveTeams } = await import('@/lib/broadcast/teams')
 
-// Queue the two lookups resolveTeams makes: teams, then their logos.
-function rows(teamRows: unknown[], logoRows: unknown[] = []) {
+// Queue the lookups resolveTeams makes: teams, their logos, their players in
+// seat order, and (only when there are players) the players' photos.
+function rows(teamRows: unknown[], logoRows: unknown[] = [], memberRows: unknown[] = [], photoRows: unknown[] = []) {
   dbMock.select
     .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(teamRows) }) })
     .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(logoRows) }) })
+    .mockReturnValueOnce({ from: () => ({ innerJoin: () => ({ where: () => ({ orderBy: () => Promise.resolve(memberRows) }) }) }) })
+  if (memberRows.length) dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve(photoRows) }) })
 }
+const member = (teamId: number, id: number, nickname: string, over = {}) => ({
+  teamId, id, nickname, firstName: null, lastName: null, country: null, isCaptain: false, isStandIn: false, ...over,
+})
 
 describe('resolveTeams', () => {
-  beforeEach(() => { vi.clearAllMocks() })
+  beforeEach(() => { dbMock.select.mockReset() })
 
   it('a model without team fields needs no lookup', async () => {
     expect(await resolveTeams(3, 'text', { text: 'hi' })).toEqual({ ok: true, teams: {} })
@@ -33,15 +39,33 @@ describe('resolveTeams', () => {
     expect(await resolveTeams(3, 'board', { left_team: 1, right_team: 2, left_score: 0 })).toEqual({
       ok: true,
       teams: {
-        left_team: { id: 1, name: 'Alpha', logo: '/a-ets.png' },
-        right_team: { id: 2, name: 'Bravo', logo: '/b.png' },
+        left_team: { id: 1, name: 'Alpha', logo: '/a-ets.png', players: [] },
+        right_team: { id: 2, name: 'Bravo', logo: '/b.png', players: [] },
       },
     })
   })
   it('a team with no logo resolves with logo null', async () => {
     rows([{ id: 1, name: 'Alpha' }])
     const r = await resolveTeams(3, 'board', { left_team: 1 })
-    expect(r).toEqual({ ok: true, teams: { left_team: { id: 1, name: 'Alpha', logo: null } } })
+    expect(r).toEqual({ ok: true, teams: { left_team: { id: 1, name: 'Alpha', logo: null, players: [] } } })
+  })
+  it('gives each team its players in seat order, with their photos by type', async () => {
+    rows(
+      [{ id: 1, name: 'Alpha' }, { id: 2, name: 'Bravo' }],
+      [],
+      [member(1, 30, 'Zed', { isCaptain: true }), member(2, 20, 'Yan'), member(1, 10, 'Ann', { isStandIn: true })],
+      [{ playerId: 10, photoType: 'avatar', url: '/ann.png' }, { playerId: 10, photoType: 'left', url: '/ann-l.png' }],
+    )
+    const r = await resolveTeams(3, 'board', { left_team: 1, right_team: 2 })
+    if (!r.ok) throw new Error('refused')
+    expect(r.teams.left_team.players).toEqual([
+      { id: 30, seat: 1, nickname: 'Zed', firstName: null, lastName: null, country: null, isCaptain: true, isStandIn: false, photos: {} },
+      {
+        id: 10, seat: 2, nickname: 'Ann', firstName: null, lastName: null, country: null, isCaptain: false, isStandIn: true,
+        photos: { avatar: '/ann.png', left: '/ann-l.png' },
+      },
+    ])
+    expect(r.teams.right_team.players.map((p) => [p.seat, p.nickname])).toEqual([[1, 'Yan']])
   })
   it('an id that is not a team of this tournament comes back as a field error', async () => {
     rows([{ id: 1, name: 'Alpha' }]) // 9 was deleted, or belongs to another tournament
