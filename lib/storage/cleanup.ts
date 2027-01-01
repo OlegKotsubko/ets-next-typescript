@@ -2,7 +2,7 @@ import { getTableColumns, getTableName, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { db } from '@/db'
 import { MEDIA_COLUMNS } from '@/lib/media/columns'
-import { deleteObjectByUrl, isBucketUrl } from './index'
+import { deleteObjectByUrl, isInBucketFolder } from './index'
 
 /** The media addresses held by a row of `table` (a deleted row, as `.returning()` gives it). */
 export function mediaUrlsOf(table: PgTable, row: Record<string, unknown>): string[] {
@@ -25,17 +25,22 @@ async function isReferenced(url: string): Promise<boolean> {
 
 /**
  * After rows were deleted: removes their files from the bucket, but only the
- * ones that are ours and that no remaining row uses. A video picked as an
+ * ones in this tournament's own folder and that no remaining row uses. A video picked as an
  * overlay's mixer, or a logo shared by two rows, stays until its last user goes.
+ *
+ * The folder matters because a row may hold any address: without the check,
+ * saving another tournament's file (or a shared one) and deleting the row would
+ * delete that file.
  *
  * Never throws: the rows are already gone, so a failure here must not turn the
  * delete into an error. It is logged, and the file is left behind.
  */
-export async function deleteUnreferencedMedia(urls: Array<string | null | undefined>): Promise<void> {
+export async function deleteUnreferencedMedia(projectId: number, urls: Array<string | null | undefined>): Promise<void> {
   const unique = Array.from(new Set(urls.filter((u): u is string => Boolean(u))))
   for (const url of unique) {
     try {
-      if (!isBucketUrl(url)) continue // a local path, another host, or no bucket configured
+      // A local path, another host or folder, or no bucket configured.
+      if (!isInBucketFolder(url, String(projectId))) continue
       if (await isReferenced(url)) continue
       await deleteObjectByUrl(url)
     } catch (err) {

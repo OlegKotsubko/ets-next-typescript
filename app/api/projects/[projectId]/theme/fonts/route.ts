@@ -38,6 +38,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const [row] = await db.insert(themeFonts).values({ projectId: pid, name, ...stored })
     .onConflictDoUpdate({ target: [themeFonts.projectId, themeFonts.name], set: stored })
     .returning()
-  if (previous) await deleteUnreferencedMedia([previous.url])
+  if (previous) await deleteUnreferencedMedia(Number(projectId), [previous.url])
   return Response.json({ id: row.id, name: row.name, url: row.url, sizeBytes: row.sizeBytes }, { status: 201 })
 }

@@ -44,6 +44,6 @@ export async function DELETE(req: Request, { params }: Params) {
     .where(and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.rundownId, Number(id))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
-  await deleteUnreferencedMedia(mediaUrlsOf(rundownOverlays, row))
+  await deleteUnreferencedMedia(Number(projectId), mediaUrlsOf(rundownOverlays, row))
   return new Response(null, { status: 204 })
 }

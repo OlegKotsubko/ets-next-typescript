@@ -12,6 +12,6 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ proje
     .where(and(eq(themeFonts.id, Number(id)), eq(themeFonts.projectId, Number(projectId))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
-  await deleteUnreferencedMedia([row.url])
+  await deleteUnreferencedMedia(Number(projectId), [row.url])
   return new Response(null, { status: 204 })
 }

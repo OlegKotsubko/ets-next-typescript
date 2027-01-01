@@ -83,7 +83,7 @@ export function createCrudHandlers<TTable extends AnyTable>(config: {
       const [row] = await db_.delete(table).where(filter).returning()
       if (!row) return new Response('Not found', { status: 404 })
       // The row is gone; drop its uploaded files too (unless another row uses them).
-      await deleteUnreferencedMedia(mediaUrlsOf(table, row))
+      await deleteUnreferencedMedia(Number(projectId), mediaUrlsOf(table, row))
       return new Response(null, { status: 204 })
     },
   }

@@ -45,6 +45,6 @@ export async function DELETE(
     .where(and(eq(teams.id, Number(id)), eq(teams.projectId, Number(projectId))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
-  await deleteUnreferencedMedia(logos.map((l) => l.url))
+  await deleteUnreferencedMedia(Number(projectId), logos.map((l) => l.url))
   return new Response(null, { status: 204 })
 }
