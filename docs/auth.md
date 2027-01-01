@@ -30,7 +30,7 @@ Roles add up, and count in every tournament the person is assigned to. The rules
 
 - You cannot block, delete or demote yourself, so a superadmin always remains.
 - Names are required and cannot be an email: other operators see them (the MIDI sender list).
-- Deleting an account deletes its MIDI notes; its rundowns stay in the database, but nobody can open them any more. Prefer blocking.
+- Deleting an account deletes its rundowns in every tournament, their templates and files (`deleteRundowns` in `lib/access/rundown.ts`), and its MIDI notes; whatever it has on preview or air is taken off, as nobody else could hide it. Other people's MIDI notes for those templates go too. Blocking keeps everything.
 - The admin plugin's own endpoints (`/api/auth/admin/*`) and `/api/auth/change-password` answer 404. Only `/api/users` uses the plugin, on the server, because it adds the rules above.
 
 ## Environment variables

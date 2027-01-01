@@ -38,6 +38,7 @@ At `/projects/[projectId]/rundowns/[rundownId]` the operator **builds** the rund
 
 - **Add an overlay** — pick from the overlays available to the tournament's discipline plus the cross-discipline `general` set (see [projects-system.md](./projects-system.md#which-overlays-a-tournament-can-use)). Set its `widget_name`, `layer`, `color`, `display_filter`, `is_fullscreen`, and under **More settings** its mixers (`in_mixer` / `out_mixer` with cut points, `inner_mixer`) and `background_video` / `background_image`, each picked from the tournament's Videos / Assets.
 - **Configure it** — a form generated from the overlay's widget schema (generic `DefaultWidget`, or one of ~50 bespoke forms via a `CustomWidgetFormSwitcher` in the etalon; React Hook Form + `zodResolver` in the monolith). As in the etalon, this form lives on the overlay's **controller card**, not in the editor. Fields flagged `can_live_update` can be changed while the overlay is on air.
+- **Delete a rundown** — also deletes its templates and their files, and takes whatever it has on preview or air off, since nobody could hide it afterwards (`deleteRundowns` in `lib/access/rundown.ts`).
 - **Reorder / remove** — drag to reorder (`order`), delete to remove. `POST …/rundown-overlays/reorder` `{ rundown_overlay_ids: [...] }` rewrites `order`.
 
 ## The controller (live)

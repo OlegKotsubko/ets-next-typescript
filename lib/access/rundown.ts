@@ -1,6 +1,8 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray, type SQL } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundownOverlays, rundowns } from '@/db/schema'
+import { publish } from '@/lib/broadcast/bus'
+import { deleteUnreferencedMedia, mediaUrlsOf } from '@/lib/storage/cleanup'
 import type { AppUser } from './authorize'
 
 // Ids from the address are never enough on their own: a rundown must belong to
@@ -23,4 +25,26 @@ export async function findOverlay(rundownId: string, overlayId: number) {
   const [row] = await db.select().from(rundownOverlays)
     .where(and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.rundownId, Number(rundownId))))
   return row as typeof row | undefined
+}
+
+/**
+ * Deletes the matching rundowns with their templates and files. Nobody could
+ * press Hide afterwards, so whatever is on preview or air is taken off. `by` is
+ * whoever pressed Delete; the caller has checked that they may.
+ */
+export async function deleteRundowns(which: SQL, by: AppUser): Promise<void> {
+  const overlays = await db.delete(rundownOverlays)
+    .where(inArray(rundownOverlays.rundownId, db.select({ id: rundowns.id }).from(rundowns).where(which)))
+    .returning()
+  const removed = await db.delete(rundowns).where(which).returning()
+
+  const media = new Map<number, string[]>()
+  const collect = (projectId: number, urls: string[]) => media.set(projectId, [...media.get(projectId) ?? [], ...urls])
+  overlays.forEach((row) => collect(row.projectId, mediaUrlsOf(rundownOverlays, row)))
+  removed.forEach((row) => {
+    collect(row.projectId, mediaUrlsOf(rundowns, row))
+    publish(row.uuid, 'preview', { type: 'hide_all' })
+    publish(row.uuid, 'air', { type: 'hide_all' }, { userId: by.id, projectId: row.projectId })
+  })
+  for (const [projectId, urls] of media) await deleteUnreferencedMedia(projectId, urls)
 }
