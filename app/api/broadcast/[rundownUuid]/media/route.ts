@@ -3,7 +3,7 @@ import { getRundownMediaManifest } from '@/lib/media/manifest'
 // PUBLIC, like the SSE stream beside it: OBS/vMix browser sources cannot carry a
 // session cookie, so the unguessable rundown uuid IS the bearer token. Holding
 // the uuid already grants the live composition via /air/[uuid]; this grants the
-// same tournament's media list. Do not add requireSession here — it would take
+// same tournament's media list. Do not add authorize() here — it would take
 // the broadcast pages off air.
 export async function GET(_req: Request, { params }: { params: Promise<{ rundownUuid: string }> }) {
   const { rundownUuid } = await params

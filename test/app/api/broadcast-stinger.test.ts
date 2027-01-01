@@ -39,7 +39,7 @@ function record(channel: 'preview' | 'air') {
 }
 
 describe('global stinger on takes', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('preview of a fullscreen template with a stinger publishes play_mixer first, then the set without its own mixers', async () => {
     const events = record('preview')

@@ -24,7 +24,7 @@ const deleted = (rows: unknown[]) => dbMock.delete.mockReturnValue({ where: () =
 const childUrls = (rows: unknown[]) => dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve(rows) }) })
 
 describe('deleting a row also removes its files that nothing else uses', () => {
-  beforeEach(() => { vi.clearAllMocks(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('an asset: its url', async () => {
     deleted([{ id: 7, url: 'https://pub-1.r2.dev/1/a.png' }])
@@ -39,6 +39,7 @@ describe('deleting a row also removes its files that nothing else uses', () => {
     expect(cleanup).not.toHaveBeenCalled()
   })
   it('a placed overlay: its own background and mixers', async () => {
+    childUrls([{ id: 1 }]) // the rundown it is in
     deleted([{
       id: 3, inMixer: 'https://pub-1.r2.dev/1/in.webm', outMixer: null, innerMixer: null,
       backgroundVideo: 'https://pub-1.r2.dev/1/bg.mp4', backgroundImage: null, previewImg: '/overlays/previews/t.jpg',

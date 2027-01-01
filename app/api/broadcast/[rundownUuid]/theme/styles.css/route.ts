@@ -3,7 +3,7 @@ import { fontHref } from '@/lib/tournamentTheme/links'
 import { getRundownTheme } from '@/lib/tournamentTheme/load'
 
 // PUBLIC, like the media manifest: an OBS browser source has no session, and the
-// unguessable rundown uuid is its token. Do not add requireSession here.
+// unguessable rundown uuid is its token. Do not add authorize() here.
 export async function GET(_req: Request, { params }: { params: Promise<{ rundownUuid: string }> }) {
   const { rundownUuid } = await params
   const theme = await getRundownTheme(rundownUuid)

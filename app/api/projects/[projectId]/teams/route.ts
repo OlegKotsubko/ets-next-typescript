@@ -2,15 +2,15 @@ import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { teams, teamLogos, teamPlayers } from '@/db/schema'
 import { createTeamSchema } from '@/db/schemas/teams'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 import { rosterRows } from '@/lib/entities/teams'
 
 // Teams fan out to two child tables (team_logos, team_players), so they use
 // bespoke handlers. Child writes are sequential (no neon-http transactions).
 export async function GET(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'library', projectId)
+  if (user instanceof Response) return user
   const rows = await db.select().from(teams)
     .where(eq(teams.projectId, Number(projectId))).orderBy(asc(teams.id))
   // The edit dialog is seeded from this list, so each team carries its child
@@ -33,9 +33,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
   const parsed = createTeamSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const { logos, roster, ...fields } = parsed.data

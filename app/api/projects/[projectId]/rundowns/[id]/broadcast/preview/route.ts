@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { rundowns, rundownOverlays } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { rundownOverlays } from '@/db/schema'
+import { authorize } from '@/lib/access/authorize'
+import { findOverlay, findRundown } from '@/lib/access/rundown'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
 import { prepareTake } from '@/lib/broadcast/take'
@@ -15,17 +16,17 @@ export const runtime = 'nodejs'
 // validated against the overlay model and its team fields resolved (see
 // prepareTake) — invalid fields come back as field_mapping[] for the form.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId, id } = await params
+  const user = await authorize(req, 'rundowns', projectId)
+  if (user instanceof Response) return user
   const body = await req.json() as { overlayId: number; widget?: Record<string, unknown>; stinger?: unknown }
   const { overlayId, widget } = body
   const parsedStinger = parseStinger(body.stinger)
   if (!parsedStinger.ok) return Response.json({ error: 'stinger must be a URL string' }, { status: 400 })
 
-  const [rundown] = await db.select().from(rundowns).where(eq(rundowns.id, Number(id)))
+  const rundown = await findRundown(user, projectId, id)
   if (!rundown) return Response.json({ error: 'Rundown not found' }, { status: 404 })
-  const [overlay] = await db.select().from(rundownOverlays).where(eq(rundownOverlays.id, Number(overlayId)))
+  const overlay = await findOverlay(id, overlayId)
   if (!overlay) return Response.json({ error: 'Overlay not found' }, { status: 404 })
 
   const take = await prepareTake(Number(projectId), overlay, widget)

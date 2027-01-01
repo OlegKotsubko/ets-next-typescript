@@ -20,13 +20,14 @@ describe('rundown_overlays routes', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('POST returns 400 on an unknown overlay model', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await overlays.POST(body({ model: 'nope' }), P({ projectId: '3', id: '2' }))
     expect(res.status).toBe(400)
   })
 
   it('POST derives registry fields + default widget, using the URL projectId', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
+    dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([{ id: 2 }]) }) }) // the rundown
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([]) }) })
     const values = vi.fn().mockReturnValue({ returning: () => Promise.resolve([{ id: 1 }]) })
     dbMock.insert.mockReturnValue({ values })
@@ -38,8 +39,16 @@ describe('rundown_overlays routes', () => {
     }))
   })
 
+  it('POST refuses a rundown of another tournament', async () => {
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
+    dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([]) }) })
+    const res = await overlays.POST(body({ model: 'general-text' }), P({ projectId: '3', id: '2' }))
+    expect(res.status).toBe(404)
+    expect(dbMock.insert).not.toHaveBeenCalled()
+  })
+
   it('POST stores every setting of the form, so placing a template is one save', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ id: 1 }]) }) })
     const values = vi.fn().mockReturnValue({ returning: () => Promise.resolve([{ id: 2 }]) })
     dbMock.insert.mockReturnValue({ values })
@@ -58,7 +67,8 @@ describe('rundown_overlays routes', () => {
   })
 
   it('POST places a HUD before its teams are picked (required fields start empty)', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
+    dbMock.select.mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([{ id: 2 }]) }) }) // the rundown
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([]) }) })
     const values = vi.fn().mockReturnValue({ returning: () => Promise.resolve([{ id: 1 }]) })
     dbMock.insert.mockReturnValue({ values })
@@ -68,14 +78,14 @@ describe('rundown_overlays routes', () => {
   })
 
   it('PATCH rejects an invalid widget field', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ model: 'general-text' }]) }) })
     const res = await overlayItem.PATCH(body({ widget: { text: 123 } }), P({ projectId: '3', id: '2', overlayId: '9' }))
     expect(res.status).toBe(400)
   })
 
   it('PATCH accepts a valid widget field and stores it under data.widget', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ model: 'general-text' }]) }) })
     const set = vi.fn().mockReturnValue({ where: () => ({ returning: () => Promise.resolve([{ id: 9 }]) }) })
     dbMock.update.mockReturnValue({ set })
@@ -85,7 +95,7 @@ describe('rundown_overlays routes', () => {
   })
 
   it('reorder rewrites order sequentially', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const set = vi.fn().mockReturnValue({ where: () => Promise.resolve(undefined) })
     dbMock.update.mockReturnValue({ set })
     const res = await reorder.POST(body({ orderedIds: [30, 10, 20] }), P({ projectId: '3', id: '2' }))

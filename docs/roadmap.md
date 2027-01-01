@@ -4,7 +4,7 @@
 
 The core is everything described in the rest of the docs:
 
-- **Authentication.** Email + password (session cookie) via better-auth; no public sign-up. See [auth.md](./auth.md). *(The etalon's **guest-user** flow — a guest lands on their rundown's controller — is not built yet.)*
+- **Authentication.** Email + password (session cookie) via better-auth; no public sign-up. Superadmins manage accounts, roles and assigned tournaments on `/users`. See [auth.md](./auth.md). *(The etalon's **guest-user** flow — a guest lands on their rundown's controller — is not built yet.)*
 - **Tournaments.** `/projects` is a **tournament gallery** — browse, create, and enter (via the Data · Overlays · MIDI workspace picker); a tournament's fields (incl. logo) are also edited on its Data overview. See [projects-system.md](./projects-system.md#projects-are-tournaments).
 - **Tournament workspace.** App-header tabs: **Data**, **Overlays**, **MIDI**.
 - **MIDI.** A MIDI operator follows a user and sends notes to a device when that user puts titles on air. See [midi.md](./midi.md).
@@ -43,7 +43,7 @@ Real in the etalon, but decided against for the monolith (2026-12-24):
 
 - Scheduled / timed transitions; transition animations between overlays.
 - Multi-*channel* rundowns (independent air buses).
-- Multi-user concurrent editing; per-user roles/permissions; audit log.
+- Multi-user concurrent editing; roles that differ per tournament; audit log.
 - Cross-instance broadcast bus (Redis / Postgres `LISTEN`) for multi-instance deploys. See [preview-air.md](./preview-air.md#caveat-single-server-pubsub).
 
 ## When the core ships

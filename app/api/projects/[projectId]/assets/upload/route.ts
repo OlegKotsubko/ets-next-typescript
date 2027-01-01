@@ -1,13 +1,13 @@
 import { db } from '@/db'
 import { assets } from '@/db/schema'
-import { auth } from '@/lib/auth'
+import { authorize } from '@/lib/access/authorize'
 import { storageFailure, uploadAsset, validateUpload } from '@/lib/assets/upload'
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const session = await auth.api.getSession({ headers: req.headers })
-  if (!session) return new Response('Unauthorized', { status: 401 })
-
   const { projectId } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
+
   const formData = await req.formData()
   const file = formData.get('file')
   if (!(file instanceof File)) {

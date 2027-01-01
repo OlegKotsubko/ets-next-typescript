@@ -42,7 +42,7 @@ beforeEach(() => {
   queries.length = 0
   answers = []
   resetBus()
-  getSession.mockResolvedValue({ user: { id: 'anna' } })
+  getSession.mockResolvedValue({ user: { id: 'anna', role: 'superadmin' } })
 })
 
 describe('midi notes', () => {
@@ -50,7 +50,7 @@ describe('midi notes', () => {
     getSession.mockResolvedValue(null)
     const all = [
       root.GET(get(), P), root.POST(send(valid), P), item.PATCH(send(valid), P), item.DELETE(get(), P),
-      reorder.POST(send({ orderedIds: [1] }), P), titles.GET(get('?sender=ben'), P), stream.GET(get('?sender=ben'), P), users.GET(get()),
+      reorder.POST(send({ orderedIds: [1] }), P), titles.GET(get('?sender=ben'), P), stream.GET(get('?sender=ben'), P), users.GET(get(), P),
     ]
     expect((await Promise.all(all)).map((r) => r.status)).toEqual(all.map(() => 401))
     expect(queries).toEqual([])
@@ -133,10 +133,13 @@ describe('sender', () => {
     expect((await stream.GET(get(), P)).status).toBe(400)
   })
 
-  it('lists users by id and name only', async () => {
-    answers = [[['anna', 'Anna'], ['ben', 'Ben']]]
-    const res = await users.GET(get())
-    expect(await res.json()).toEqual([{ id: 'anna', name: 'Anna' }, { id: 'ben', name: 'Ben' }])
+  it('offers only people who can run titles in this tournament, by id and name', async () => {
+    answers = [
+      [['boss', 'Boss', 'superadmin'], ['anna', 'Anna', 'midi,title'], ['ben', 'Ben', 'title'], ['cat', 'Cat', 'data']],
+      [['anna'], ['cat']],
+    ]
+    const res = await users.GET(get(), P)
+    expect(await res.json()).toEqual([{ id: 'boss', name: 'Boss' }, { id: 'anna', name: 'Anna' }])
     expect(queries[0].sql).not.toContain('email')
   })
 

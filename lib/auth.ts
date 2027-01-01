@@ -1,7 +1,10 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { admin } from 'better-auth/plugins'
+import { defaultAc } from 'better-auth/plugins/admin/access'
 import { db } from '@/db'
 import * as schema from '@/db/schema'
+import type { Role } from '@/lib/access/roles'
 
 // The Neon HTTP driver has no transaction support (`db.transaction()` throws),
 // and better-auth's drizzle adapter wraps its insert-then-read-back in one — so
@@ -18,20 +21,34 @@ const authDb: typeof db = new Proxy(db, {
   },
 })
 
-// disableSignUp keeps POST /api/auth/sign-up/email closed in every deploy —
-// "no public sign-up" is a server property, not a missing UI. Only
-// scripts/create-user.ts opts out via its own instance.
-export function buildAuthOptions({ allowSignUp = false }: { allowSignUp?: boolean } = {}) {
-  return {
-    database: drizzleAdapter(authDb, { provider: 'pg', schema, usePlural: true }),
-    emailAndPassword: {
-      enabled: true,
-      disableSignUp: !allowSignUp,
-      autoSignIn: true,
-    },
-    secret: process.env.BETTER_AUTH_SECRET!,
-    baseURL: process.env.BETTER_AUTH_URL!,
-  }
-}
+// Everything the plugin can do to accounts, except acting as someone else.
+const superadmin = defaultAc.newRole({
+  user: ['create', 'list', 'get', 'update', 'set-role', 'ban', 'delete', 'set-password', 'set-email'],
+  session: ['list', 'revoke', 'delete'],
+})
+const nothing = defaultAc.newRole({ user: [], session: [] })
 
-export const auth = betterAuth(buildAuthOptions())
+const accounts = admin({
+  roles: {
+    superadmin, title: nothing, midi: nothing, data: nothing,
+  } satisfies Record<Role, unknown>,
+  adminRoles: ['superadmin'],
+  bannedUserMessage: 'This account is blocked. Ask a superadmin to unblock it.',
+})
+
+export const auth = betterAuth({
+  database: drizzleAdapter(authDb, { provider: 'pg', schema, usePlural: true }),
+  emailAndPassword: {
+    enabled: true,
+    // Keeps POST /api/auth/sign-up/email closed in every deploy: accounts are
+    // made by a superadmin (/users), the first one by scripts/create-user.ts.
+    disableSignUp: true,
+  },
+  plugins: [accounts],
+  // These are reached only through our /api/users routes, which add the rules
+  // they lack; over HTTP they answer 404. Only superadmins change passwords,
+  // their own included.
+  disabledPaths: [...Object.values(accounts.endpoints).map((e) => e.path), '/change-password'],
+  secret: process.env.BETTER_AUTH_SECRET!,
+  baseURL: process.env.BETTER_AUTH_URL!,
+})

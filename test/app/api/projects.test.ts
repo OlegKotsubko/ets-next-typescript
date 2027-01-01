@@ -31,7 +31,7 @@ describe('GET /api/projects (tournaments)', () => {
   })
 
   it('lists tournaments and no per-user favourite flag', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValueOnce(thenable([
       { id: 1, title: 'Major', status: 'ongoing' },
       { id: 2, title: 'Minor', status: 'draft' },
@@ -45,7 +45,7 @@ describe('GET /api/projects (tournaments)', () => {
   })
 
   it('rejects an invalid status filter with 400', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await route.GET(get('http://localhost/api/projects?status=bogus'))
     expect(res.status).toBe(400)
   })

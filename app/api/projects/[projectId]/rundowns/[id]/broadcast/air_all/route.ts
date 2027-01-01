@@ -1,7 +1,5 @@
-import { eq } from 'drizzle-orm'
-import { db } from '@/db'
-import { rundowns } from '@/db/schema'
-import { sessionUser } from '@/lib/crud/sessionUser'
+import { authorize } from '@/lib/access/authorize'
+import { findRundown } from '@/lib/access/rundown'
 import { getSnapshot, publish } from '@/lib/broadcast/bus'
 import { upsertById } from '@/lib/broadcast/liveReducer'
 import { parseStinger, playStinger, withoutMixers } from '@/lib/broadcast/stinger'
@@ -14,14 +12,14 @@ export const runtime = 'nodejs'
 // already on air (a title already there is updated, not doubled). The etalon
 // replaced air on every take; keeping air under non-fullscreen takes is ours.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const user = await sessionUser(req)
+  const { projectId, id } = await params
+  const user = await authorize(req, 'rundowns', projectId)
   if (user instanceof Response) return user
-  const { id } = await params
   const body = await req.json().catch(() => ({})) as { stinger?: unknown }
   const parsedStinger = parseStinger(body.stinger)
   if (!parsedStinger.ok) return Response.json({ error: 'stinger must be a URL string' }, { status: 400 })
 
-  const [rundown] = await db.select().from(rundowns).where(eq(rundowns.id, Number(id)))
+  const rundown = await findRundown(user, projectId, id)
   if (!rundown) return Response.json({ error: 'Rundown not found' }, { status: 404 })
 
   const staged = getSnapshot(rundown.uuid, 'preview')

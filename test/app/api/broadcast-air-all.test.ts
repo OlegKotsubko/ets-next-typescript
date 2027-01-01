@@ -25,7 +25,7 @@ const airIds = () => getSnapshot('rd', 'air').map((o) => o.id)
 describe('AIR (air_all) take rule', () => {
   beforeEach(() => {
     vi.clearAllMocks(); resetBus()
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValue({ from: () => ({ where: () => Promise.resolve([{ id: 4, uuid: 'rd' }]) }) })
   })
 

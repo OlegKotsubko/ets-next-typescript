@@ -1,13 +1,13 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { themeFonts } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 import { deleteUnreferencedMedia } from '@/lib/storage/cleanup'
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId, id } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
   const [row] = await db.delete(themeFonts)
     .where(and(eq(themeFonts.id, Number(id)), eq(themeFonts.projectId, Number(projectId))))
     .returning()

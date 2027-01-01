@@ -26,7 +26,7 @@ ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboar
 | `npm run db:generate` | Diff `db/schema.ts` vs `db/migrations/` → emit a new SQL migration. |
 | `npm run db:migrate` | Apply pending migrations to `$DATABASE_URL`. **Never inside `next build`.** |
 | `npm run db:studio` | Open Drizzle Studio. |
-| `npx tsx scripts/create-user.ts <email> <password>` | Bootstrap a user (no public sign-up). |
+| `npx tsx scripts/create-user.ts <email> <password> "<name>"` | Create the first superadmin; the rest are added on `/users`. |
 
 There is no `packages:generate`, `assets:sync`, or `projects:sync` — overlays are global (not per-tournament packages), and entity data is in Postgres.
 
@@ -49,6 +49,8 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + pa
 6. **Node runtime for the SSE route (not Edge).** The stream route runs on Node so it shares the in-process bus with the Node publisher routes — an Edge SSE route can't see a Node `publish()` (separate bundles/module state), which breaks the bus even in `next dev`. On an always-on server (the deploy target) the stream stays open indefinitely; on serverless the ~10s cap would force reconnects (softened by the client holding its set across EventSource reconnects). See `docs/preview-air.md` "Caveat: the Edge/Node runtime split".
 
 7. **Split UI: MUI for admin, SCSS + GSAP for overlays.** Overlays use `.module.scss` + CSS variables only (no MUI, no inline hex). Colors/fonts come from the **tournament's theme** (one per tournament: CSS + fonts from Data → Theme), linked in the first HTML of `/preview` and `/air` (`docs/projects-system.md` theming) — re-skinning is a theme change, not a code edit. Overlays animate with GSAP and composite video stinger mixers. `font-display: block` in broadcast.
+
+8. **Access goes by role and assigned tournament.** Roles (superadmin, title, midi, data) add up; operators work only in tournaments assigned to them (`project_members`). Every signed-in route starts with `authorize(req, area, projectId)` and layouts use `mayOpen()`; everyone, superadmins included, sees only the rundowns they created; ids from the URL are checked against the tournament and the owner (`lib/access/`). `test/access/routes.test.ts` fails for a route without a rule. See `docs/auth.md`.
 
 ## Route map
 
@@ -74,7 +76,7 @@ The bus lives in process memory; it only works when publisher and subscriber sha
 
 ## Roadmap
 
-Bluetooth heart-rate, the WebSocket timer, MRI (Marvel Rivals) proxy streams, ATEM camera switching (seating) — all real in the etalon, staged for a later pass. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, roles, audit log, bracket auto-progression. See `docs/roadmap.md`.
+Bluetooth heart-rate, the WebSocket timer, MRI (Marvel Rivals) proxy streams, ATEM camera switching (seating) — all real in the etalon, staged for a later pass. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, audit log, bracket auto-progression. See `docs/roadmap.md`.
 
 ## Legacy provenance
 

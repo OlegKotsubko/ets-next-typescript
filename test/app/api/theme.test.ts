@@ -37,7 +37,7 @@ const saved = { id: 7, projectId: 3, name: 'Mont.woff2', url: '/media/3/fonts/ne
 beforeEach(() => {
   vi.resetAllMocks()
   putObject.mockImplementation(async (key, bytes) => ({ url: `/media/${key}`, sizeBytes: bytes.byteLength }))
-  getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+  getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
 })
 
 describe('admin theme routes', () => {

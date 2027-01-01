@@ -165,15 +165,17 @@ Every entity follows the same five Route Handlers (Players shown; substitute tab
 
 ```ts
 // app/api/projects/[projectId]/players/route.ts
-export async function GET(_req, { params }) {
-  await requireSession();
+export async function GET(req, { params }) {
   const { projectId } = await params;
+  const user = await authorize(req, 'library', projectId);
+  if (user instanceof Response) return user;
   return Response.json(await db.select().from(players).where(eq(players.projectId, projectId)));
 }
 
 export async function POST(req, { params }) {
-  await requireSession();
   const { projectId } = await params;
+  const user = await authorize(req, 'data', projectId);
+  if (user instanceof Response) return user;
   const parsed = createPlayerSchema.parse(await req.json());
   const [row] = await db.insert(players).values({ ...parsed, projectId }).returning();
   return Response.json(row, { status: 201 });

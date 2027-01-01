@@ -2,15 +2,15 @@ import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { players, playerPhotos } from '@/db/schema'
 import { createPlayerSchema } from '@/db/schemas/players'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 
 // Players carry a child photos table, so they use bespoke handlers (the generic
 // factory only writes the parent row). Child writes are sequential — the
 // neon-http driver has no interactive transactions.
 export async function GET(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'library', projectId)
+  if (user instanceof Response) return user
   const rows = await db.select().from(players)
     .where(eq(players.projectId, Number(projectId))).orderBy(asc(players.id))
   // The edit dialog is seeded from this list, so each player carries its
@@ -26,9 +26,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
   const parsed = createPlayerSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const { photos, ...fields } = parsed.data

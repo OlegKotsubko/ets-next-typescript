@@ -40,7 +40,7 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 
 ## Route map
 
-`[projectId]` identifies the **tournament**; `[rundownUuid]` is the rundown's unguessable public token (treated as a share link, not a secret). Every signed-in page shares the app header (`components/admin/layout/AppHeader.tsx`): logo → gallery, the **Data / Overlays / MIDI** tabs, the current rundown (links to its editor), the tournament logo + title, and an account menu with **Log out**.
+`[projectId]` identifies the **tournament**; `[rundownUuid]` is the rundown's unguessable public token (treated as a share link, not a secret). Every signed-in page shares the app header (`components/admin/layout/AppHeader.tsx`): logo → gallery, the **Data / Overlays / MIDI** tabs, the current rundown (links to its editor), the tournament logo + title, and an account menu with **Users** and **Change password** (superadmins) and **Log out**. Tabs outside the person's roles are disabled.
 
 | Route | Auth | Purpose |
 |---|---|---|
@@ -52,6 +52,7 @@ Broadcast output is addressed by the **rundown's public UUID**: one rundown can 
 | `/projects/[projectId]/rundowns` | protected | List / create / rename / delete rundowns. |
 | `/projects/[projectId]/rundowns/[rundownId]` | protected | **Overlay editor** — build the rundown's ordered overlay list, configure each. See [rundowns.md](./rundowns.md). |
 | `/projects/[projectId]/rundowns/[rundownId]/controller` | protected | **Live control panel** — stage → AIR-all, per-overlay show/hide, live-update. |
+| `/users` | superadmins | Accounts, roles and assigned tournaments. See [auth.md](./auth.md#roles-and-access). |
 | `/projects/[projectId]/midi` | protected | **MIDI** — follow a user and send notes to a MIDI device when they put titles on air. See [midi.md](./midi.md). |
 | `/preview/[rundownUuid]` | public | Operator preview channel for a rundown. See [preview-air.md](./preview-air.md). |
 | `/air/[rundownUuid]` | public | On-air channel — OBS/vMix browser source (add `?filter=N` to route by `display_filter`). |

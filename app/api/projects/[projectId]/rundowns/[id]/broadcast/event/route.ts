@@ -1,7 +1,5 @@
-import { eq } from 'drizzle-orm'
-import { db } from '@/db'
-import { rundowns, rundownOverlays } from '@/db/schema'
-import { sessionUser } from '@/lib/crud/sessionUser'
+import { authorize } from '@/lib/access/authorize'
+import { findOverlay, findRundown } from '@/lib/access/rundown'
 import { publish } from '@/lib/broadcast/bus'
 import { isDeclaredAction } from '@/lib/overlays/catalog'
 
@@ -16,17 +14,17 @@ export const runtime = 'nodejs'
 const CHANNELS = ['preview', 'air'] as const
 type Channel = typeof CHANNELS[number]
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const user = await sessionUser(req)
+  const { projectId, id } = await params
+  const user = await authorize(req, 'rundowns', projectId)
   if (user instanceof Response) return user
-  const { id } = await params
   const { overlayId, action, channel } = await req.json() as { overlayId: number; action: string; channel: Channel }
   if (!CHANNELS.includes(channel)) {
     return Response.json({ error: "channel must be 'preview' or 'air'" }, { status: 400 })
   }
 
-  const [rundown] = await db.select().from(rundowns).where(eq(rundowns.id, Number(id)))
+  const rundown = await findRundown(user, projectId, id)
   if (!rundown) return Response.json({ error: 'Rundown not found' }, { status: 404 })
-  const [overlay] = await db.select().from(rundownOverlays).where(eq(rundownOverlays.id, Number(overlayId)))
+  const overlay = await findOverlay(id, overlayId)
   if (!overlay) return Response.json({ error: 'Overlay not found' }, { status: 404 })
   if (!isDeclaredAction(overlay.model, action)) {
     return Response.json({ error: `Undeclared action '${action}' for ${overlay.model}` }, { status: 400 })

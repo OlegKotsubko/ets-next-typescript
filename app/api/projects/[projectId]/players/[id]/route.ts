@@ -2,16 +2,16 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { players, playerPhotos } from '@/db/schema'
 import { updatePlayerSchema } from '@/db/schemas/players'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 import { deleteUnreferencedMedia } from '@/lib/storage/cleanup'
 
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ projectId: string; id: string }> },
 ) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId, id } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
   const parsed = updatePlayerSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const { photos, ...fields } = parsed.data
@@ -34,9 +34,9 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ projectId: string; id: string }> },
 ) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId, id } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
   // The photo rows cascade away with the player, so read their files first.
   const photos = await db.select({ url: playerPhotos.url }).from(playerPhotos).where(eq(playerPhotos.playerId, Number(id)))
   const [row] = await db.delete(players)

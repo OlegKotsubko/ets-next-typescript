@@ -23,7 +23,7 @@ describe('teams composite route', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('POST writes the team plus its logos and roster', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const teamReturning = vi.fn().mockResolvedValue([{ id: 4, projectId: 2, name: 'Alpha' }])
     const teamValues = vi.fn().mockReturnValue({ returning: teamReturning })
     const logoValues = vi.fn().mockResolvedValue(undefined)
@@ -52,7 +52,7 @@ describe('teams composite route', () => {
   })
 
   it('PATCH stores the new seat order', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.update.mockReturnValueOnce({ set: () => ({ where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }) }) })
     dbMock.delete.mockReturnValueOnce({ where: () => Promise.resolve() })
     const values = vi.fn().mockResolvedValue(undefined)
@@ -63,20 +63,20 @@ describe('teams composite route', () => {
   })
 
   it('POST rejects a name shorter than 2 chars', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await route.POST(body({ name: 'A' }), params({ projectId: '2' }))
     expect(res.status).toBe(400)
   })
 
   it('POST rejects a roster larger than 10', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const roster = Array.from({ length: 11 }, (_, i) => ({ playerId: i + 1 }))
     const res = await route.POST(body({ name: 'Alpha', roster }), params({ projectId: '2' }))
     expect(res.status).toBe(400)
   })
 
   it('GET returns each team with its own logos and roster (they seed the edit form)', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select
       .mockReturnValueOnce(selectOnce([{ id: 4, name: 'Alpha' }, { id: 5, name: 'Beta' }]))
       .mockReturnValueOnce(selectOnce([{ id: 1, teamId: 4, photoType: 'logo', url: '/media/2/a.png' }]))
@@ -96,7 +96,7 @@ describe('teams composite route', () => {
   })
 
   it('GET skips the child queries when the project has no teams', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select.mockReturnValueOnce(selectOnce([]))
     const res = await route.GET(new Request('http://localhost/x'), params({ projectId: '2' }))
     expect(await res.json()).toEqual([])
@@ -104,7 +104,7 @@ describe('teams composite route', () => {
   })
 
   it('POST accepts a locally uploaded logo path (/media/…), not only absolute URLs', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const teamValues = vi.fn().mockReturnValue({ returning: vi.fn().mockResolvedValue([{ id: 4 }]) })
     const logoValues = vi.fn().mockResolvedValue(undefined)
     dbMock.insert

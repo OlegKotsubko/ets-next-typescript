@@ -1,14 +1,14 @@
 import { followUser } from '@/lib/broadcast/bus'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 
 export const runtime = 'nodejs' // shares the in-process bus with the publishers
 
 // What `?sender=` changes on air, as it happens. Nothing is replayed on
 // connect: a cue for something already on air would come late.
 export async function GET(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'midi', projectId)
+  if (user instanceof Response) return user
   const sender = new URL(req.url).searchParams.get('sender')
   if (!sender) return Response.json({ error: 'sender is required' }, { status: 400 })
 

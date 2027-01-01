@@ -23,7 +23,7 @@ function mockRundown() {
 }
 
 describe('hide/hide_all/live_update routes', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('hide removes the overlay from the air snapshot', async () => {
     publish('rd-uuid', 'air', { type: 'air', data: [ov] })
