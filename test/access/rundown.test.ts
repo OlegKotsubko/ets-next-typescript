@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { drizzle } from 'drizzle-orm/pg-proxy'
+import { followUser, getSnapshot, publish, resetBus } from '@/lib/broadcast/bus'
+import type { OverlayPayload } from '@/lib/broadcast/types'
 
 // A small tournament: rundown 4 of tournament 3 belongs to Ben. The database
 // answers a query on it only when the asker's conditions allow it.
@@ -59,6 +61,24 @@ describe('rundowns are their owner\'s', () => {
     const ben = { id: 'ben', name: '', email: '', roles: ['title' as const] }
     expect(await findRundown(ben, '3', '4')).toMatchObject({ id: 4 })
     expect(queries[0].sql).toContain('"rundowns"."project_id" = ')
+  })
+
+  it('deleting one takes its titles off preview and air', async () => {
+    resetBus()
+    userId = 'ben'
+    const title = { id: 5, model: 'm', layer: 1 } as unknown as OverlayPayload
+    publish('uuid', 'preview', { type: 'preview', data: [title] })
+    publish('uuid', 'air', { type: 'air', data: [title] })
+    const heard = vi.fn()
+    followUser({ userId: 'ben', projectId: 3 }, heard)
+    const { DELETE } = await import('@/app/api/projects/[projectId]/rundowns/[id]/route')
+    expect((await DELETE(new Request('http://localhost/x', { method: 'DELETE' }), P)).status).toBe(204)
+    expect(getSnapshot('uuid', 'preview')).toEqual([])
+    expect(getSnapshot('uuid', 'air')).toEqual([])
+    expect(heard.mock.calls).toEqual([[[{ overlayId: 5, action: 'off' }]]])
+    const deletes = queries.filter(({ sql }) => sql.startsWith('delete'))
+    expect(deletes.map(({ sql }) => sql.split(' ')[2])).toEqual(['"rundown_overlays"', '"rundowns"'])
+    expect(deletes.map(({ params }) => params)).toEqual([[4], [4]])
   })
 
   it.each(['title', 'superadmin'])('a %s lists only their own', async (as) => {

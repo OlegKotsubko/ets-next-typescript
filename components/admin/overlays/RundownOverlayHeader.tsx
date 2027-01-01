@@ -191,7 +191,7 @@ export function RundownOverlayHeader({ rundown, projectId }: { rundown: Rundown;
         </DialogTitle>
         <DialogContent sx={{ pt: '16px !important' }}>
           <DialogContentText sx={{ color: 'background.porcelain' }}>
-            {`Are you sure you want to delete ${rundown.name}?`}
+            {`Are you sure you want to delete ${rundown.name}? Any of its titles on air will be taken off.`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

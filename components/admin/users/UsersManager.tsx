@@ -104,8 +104,9 @@ export function UsersManager({ myId }: { myId: string }) {
       ) : null}
       <ConfirmDeleteDialog open={deleting !== null}
         title="Delete user?"
-        description={`${deleting?.name} will be deleted together with their MIDI notes. Nobody will
-          be able to open their rundowns any more. To only stop them signing in, block them instead.`}
+        description={`${deleting?.name} will be deleted together with all their rundowns and templates and their MIDI
+          notes. Titles they have on air are taken off. This cannot be undone. To only stop them signing in, block
+          them instead.`}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           await remove(deleting!.id).unwrap()

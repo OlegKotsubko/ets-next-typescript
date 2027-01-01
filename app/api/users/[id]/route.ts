@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm'
+import { rundowns } from '@/db/schema'
 import { updateUserSchema } from '@/db/schemas/users'
 import { authorize } from '@/lib/access/authorize'
+import { deleteRundowns } from '@/lib/access/rundown'
 import { refusable, setTournaments } from '@/lib/access/users'
 import { auth } from '@/lib/auth'
 
@@ -46,6 +49,10 @@ export async function DELETE(req: Request, { params }: Params) {
   const me = await authorize(req, 'admin')
   if (me instanceof Response) return me
   const { id } = await params
+  if (id === me.id) return Response.json({ error: 'You cannot delete yourself' }, { status: 400 })
+  // Rundowns first: once the account is gone they have no owner to find them
+  // by. If the account then fails to delete, pressing Delete again finishes it.
+  await deleteRundowns(eq(rundowns.userId, id), me)
   const removed = await refusable(() => auth.api.removeUser({ body: { userId: id }, headers: req.headers }))
   if (removed instanceof Response) return removed
   return new Response(null, { status: 204 })

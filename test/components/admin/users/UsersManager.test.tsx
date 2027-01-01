@@ -90,6 +90,7 @@ describe('UsersManager', () => {
     await userEvent.click(button('Anna'))
     await userEvent.click(button('Delete'))
     const ask = (await screen.findByText('Delete user?')).closest('[role=dialog]') as HTMLElement
+    expect(ask).toHaveTextContent(/rundowns and templates/)
     await userEvent.click(within(ask).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(remove).toHaveBeenCalledWith('anna'))
   })
