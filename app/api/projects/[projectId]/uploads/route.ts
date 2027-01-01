@@ -1,4 +1,4 @@
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 import { storageFailure, uploadAsset, validateUpload } from '@/lib/assets/upload'
 
 /**
@@ -10,10 +10,10 @@ import { storageFailure, uploadAsset, validateUpload } from '@/lib/assets/upload
  * would insert a second row if a form used it.)
  */
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
-
   const { projectId } = await params
+  const user = await authorize(req, 'library', projectId)
+  if (user instanceof Response) return user
+
   const formData = await req.formData()
   const file = formData.get('file')
   if (!(file instanceof File)) {

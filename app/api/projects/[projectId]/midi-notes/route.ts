@@ -2,7 +2,7 @@ import { and, asc, count, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { midiNotes, rundownOverlays, rundowns } from '@/db/schema'
 import { midiNoteSchema } from '@/db/schemas/midi-notes'
-import { sessionUser } from '@/lib/crud/sessionUser'
+import { authorize } from '@/lib/access/authorize'
 import { noteTargetError } from '@/lib/midi/noteTarget'
 
 type Params = { params: Promise<{ projectId: string }> }
@@ -15,9 +15,9 @@ const ownNotes = (userId: string, projectId: string) => and(
 )
 
 export async function GET(req: Request, { params }: Params) {
-  const user = await sessionUser(req)
-  if (user instanceof Response) return user
   const { projectId } = await params
+  const user = await authorize(req, 'midi', projectId)
+  if (user instanceof Response) return user
   const rows = await db.select({
     id: midiNotes.id,
     overlayId: midiNotes.overlayId,
@@ -37,9 +37,9 @@ export async function GET(req: Request, { params }: Params) {
 }
 
 export async function POST(req: Request, { params }: Params) {
-  const user = await sessionUser(req)
-  if (user instanceof Response) return user
   const { projectId } = await params
+  const user = await authorize(req, 'midi', projectId)
+  if (user instanceof Response) return user
   const parsed = midiNoteSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const refused = await noteTargetError(Number(projectId), parsed.data)

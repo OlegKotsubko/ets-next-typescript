@@ -26,7 +26,7 @@ ETS ("Esports Titles System") serves broadcast graphics (lower-thirds, scoreboar
 | `npm run db:generate` | Diff `db/schema.ts` vs `db/migrations/` → emit a new SQL migration. |
 | `npm run db:migrate` | Apply pending migrations to `$DATABASE_URL`. **Never inside `next build`.** |
 | `npm run db:studio` | Open Drizzle Studio. |
-| `npx tsx scripts/create-user.ts <email> <password>` | Bootstrap a user (no public sign-up). |
+| `npx tsx scripts/create-user.ts <email> <password> "<name>"` | Create the first superadmin; the rest are added on `/users`. |
 | `npx tsx scripts/swap-media-host.ts <old-origin> <new-origin> [--dry-run]` | For the day a custom domain replaces the `r2.dev` media address: rewrite every saved media address to the new origin. See `docs/deployment.md` §6. |
 | `npx tsx scripts/generate-favicons.ts` | Re-render the PNG/ICO favicons from `app/(admin)/icon.svg`. See `docs/branding.md`. |
 
@@ -52,10 +52,13 @@ Next.js 16 (App Router) · React 19 · TypeScript · better-auth (**email** + pa
 
 7. **Split UI: MUI for admin, SCSS + GSAP for overlays.** Overlays use `.module.scss` + CSS variables only (no MUI, no inline hex). Colors/fonts come from the **tournament's theme** (one per tournament: CSS + fonts from Data → Theme), linked in the first HTML of `/preview` and `/air` (`docs/projects-system.md` theming) — re-skinning is a theme change, not a code edit. Overlays animate with GSAP and composite video stinger mixers. `font-display: block` in broadcast.
 
+8. **Access goes by role and assigned tournament.** Roles (superadmin, title, midi, data) add up; operators work only in tournaments assigned to them (`project_members`). Every signed-in route starts with `authorize(req, area, projectId)` and layouts use `mayOpen()`; everyone, superadmins included, sees only the rundowns they created; ids from the URL are checked against the tournament and the owner (`lib/access/`). `test/access/routes.test.ts` fails for a route without a rule. See `docs/auth.md`.
+
 ## Route map
 
 - `/login` (public) — email + password. (The etalon's guest-user flow — `is_guest && rundown` lands on that rundown's `/controller` — is not built yet.)
 - `/projects` (tournament gallery), `/projects/[projectId]` (workspace picker: Data · Overlays · MIDI tiles), `/projects/[projectId]/{data,data/<section>,data/<section>/[id],rundowns,rundowns/[rundownId],rundowns/[rundownId]/controller,midi}` (protected via `proxy.ts`, gating `/projects/*` and `/api/projects/*`). The app header (`components/admin/layout/AppHeader.tsx`) carries the workspace tabs **Data**, **Overlays**, **MIDI**.
+- `/users` (superadmins) — accounts, roles, assigned tournaments.
 - `/preview/[rundownUuid]`, `/air/[rundownUuid]` (**public** — OBS/vMix browser sources; rundown UUIDs are unguessable share-link tokens; `?filter=N` routes by `display_filter`). Transparent canvas; SSE-driven set of overlays.
 - `/api/projects/[projectId]/...` (protected REST; broadcast publishers under `…/rundowns/[id]/broadcast/…`) · `GET /api/broadcast/[rundownUuid]/stream?channel=preview|air` (public SSE, **Node**).
 - **Route groups:** admin pages under `app/(admin)/` (MUI + Redux); `/preview`, `/air` under `app/(broadcast)/` with a transparent, MUI-free root layout (OBS needs a genuinely transparent canvas; `CssBaseline` would paint `<body>`).
@@ -76,7 +79,7 @@ The bus lives in process memory; it only works when publisher and subscriber sha
 
 ## Roadmap
 
-The WebSocket timer, MRI (Marvel Rivals) proxy streams — all real in the etalon, staged for a later pass. Dropped: matches/brackets/seatings, Bluetooth heart-rate, ATEM camera switching. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, roles, audit log. See `docs/roadmap.md`.
+The WebSocket timer, MRI (Marvel Rivals) proxy streams — all real in the etalon, staged for a later pass. Dropped: matches/brackets/seatings, Bluetooth heart-rate, ATEM camera switching. Deferred entirely: scheduled/timed transitions, multi-channel rundowns, audit log. See `docs/roadmap.md`.
 
 ## Legacy provenance
 

@@ -28,7 +28,7 @@ function stage(channel: 'preview' | 'air') {
 const commandOn = (channel: 'preview' | 'air') => getSnapshot('rd-uuid', channel)[0]?.data.command
 
 describe('broadcast event (thread-widget action) route', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('publishes an air press onto air only — the staged copy keeps its own clock', async () => {
     stage('preview')

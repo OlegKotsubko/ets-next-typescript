@@ -3,19 +3,21 @@ import { db } from '@/db'
 import { rundownOverlays } from '@/db/schema'
 import { updateRundownOverlaySchema } from '@/db/schemas/rundown-overlays'
 import { getOverlayModel } from '@/lib/overlays/catalog'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
+import { findRundown } from '@/lib/access/rundown'
 import { deleteUnreferencedMedia, mediaUrlsOf } from '@/lib/storage/cleanup'
 
 type Params = { params: Promise<{ projectId: string; id: string; overlayId: string }> }
 
 export async function PATCH(req: Request, { params }: Params) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
-  const { projectId, overlayId } = await params
+  const { projectId, id, overlayId } = await params
+  const user = await authorize(req, 'rundowns', projectId)
+  if (user instanceof Response) return user
+  if (!await findRundown(user, projectId, id)) return Response.json({ error: 'Rundown not found' }, { status: 404 })
   const parsed = updateRundownOverlaySchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const { widget, ...fields } = parsed.data
-  const filter = and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.projectId, Number(projectId)))
+  const filter = and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.rundownId, Number(id)))
 
   const set: Record<string, unknown> = { ...fields, updatedAt: new Date() }
   if (widget !== undefined) {
@@ -34,13 +36,14 @@ export async function PATCH(req: Request, { params }: Params) {
 }
 
 export async function DELETE(req: Request, { params }: Params) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
-  const { projectId, overlayId } = await params
+  const { projectId, id, overlayId } = await params
+  const user = await authorize(req, 'rundowns', projectId)
+  if (user instanceof Response) return user
+  if (!await findRundown(user, projectId, id)) return Response.json({ error: 'Rundown not found' }, { status: 404 })
   const [row] = await db.delete(rundownOverlays)
-    .where(and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.projectId, Number(projectId))))
+    .where(and(eq(rundownOverlays.id, Number(overlayId)), eq(rundownOverlays.rundownId, Number(id))))
     .returning()
   if (!row) return new Response('Not found', { status: 404 })
-  await deleteUnreferencedMedia(mediaUrlsOf(rundownOverlays, row))
+  await deleteUnreferencedMedia(Number(projectId), mediaUrlsOf(rundownOverlays, row))
   return new Response(null, { status: 204 })
 }

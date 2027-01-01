@@ -1,13 +1,13 @@
-// Bootstrap an operator account. No public sign-up exists (disableSignUp on the
-// app instance), so this script builds its own sign-up-enabled instance.
-// Usage: npx tsx scripts/create-user.ts <email> <password>
+// Creates a superadmin: the way in to a new database. Everyone else is added
+// on the /users page.
+// Usage: npx tsx scripts/create-user.ts <email> <password> "<name>"
 import { config } from 'dotenv'
 
 config({ path: ['.env.local', '.env'] })
 
-const [, , email, password] = process.argv
-if (!email || !password) {
-  console.error('Usage: npx tsx scripts/create-user.ts <email> <password>')
+const [, , email, password, name] = process.argv
+if (!email || !password || !name) {
+  console.error('Usage: npx tsx scripts/create-user.ts <email> <password> "<name>"')
   process.exit(1)
 }
 
@@ -15,14 +15,18 @@ if (!email || !password) {
 // so tsx transpiles this to CJS, where top-level await is unavailable.
 async function main() {
   // Dynamic imports so dotenv runs before @/lib/auth reads process.env.
-  const { betterAuth } = await import('better-auth')
-  const { buildAuthOptions } = await import('../lib/auth')
+  const { createUserSchema } = await import('../db/schemas/users')
+  const { auth } = await import('../lib/auth')
 
-  const auth = betterAuth(buildAuthOptions({ allowSignUp: true }))
-
+  const input = createUserSchema.safeParse({ email, password, name, roles: ['superadmin'], projectIds: [] })
+  if (!input.success) {
+    console.error(input.error.issues.map((i) => i.message).join('\n'))
+    process.exit(1)
+  }
   try {
-    await auth.api.signUpEmail({ body: { email, password, name: email } })
-    console.log(`Created ${email}`)
+    // Without request headers this is a trusted server call.
+    await auth.api.createUser({ body: { email, password, name: input.data.name, role: 'superadmin' } })
+    console.log(`Created superadmin ${email}`)
   } catch (err) {
     console.error(`Failed to create ${email}:`, err instanceof Error ? err.message : err)
     process.exit(1)

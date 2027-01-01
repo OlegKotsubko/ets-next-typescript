@@ -8,7 +8,7 @@ vi.mock('@/db', () => ({ db: dbMock }))
 const putObject = vi.fn(async (key: string, bytes: ArrayBuffer, _type: string) => ({ url: `/media/${key}`, sizeBytes: bytes.byteLength }))
 const readObject = vi.fn()
 vi.mock('@/lib/storage', () => ({ putObject, readObject }))
-const cleanup = vi.fn(async (_urls: unknown) => undefined)
+const cleanup = vi.fn(async (_projectId: number, _urls: unknown) => undefined)
 vi.mock('@/lib/storage/cleanup', () => ({ deleteUnreferencedMedia: cleanup }))
 
 const theme = await import('@/app/api/projects/[projectId]/theme/route')
@@ -37,7 +37,7 @@ const saved = { id: 7, projectId: 3, name: 'Mont.woff2', url: '/media/3/fonts/ne
 beforeEach(() => {
   vi.resetAllMocks()
   putObject.mockImplementation(async (key, bytes) => ({ url: `/media/${key}`, sizeBytes: bytes.byteLength }))
-  getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+  getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
 })
 
 describe('admin theme routes', () => {
@@ -85,7 +85,7 @@ describe('admin theme routes', () => {
     select([{ ...saved, url: '/media/3/fonts/old.woff2' }])
     insert(saved)
     await fonts.POST(req('POST', woff2()), P({ projectId: '3' }))
-    expect(cleanup).toHaveBeenCalledWith(['/media/3/fonts/old.woff2'])
+    expect(cleanup).toHaveBeenCalledWith(3, ['/media/3/fonts/old.woff2'])
   })
 
   it('POST refuses a file that is not a font, storing nothing', async () => {
@@ -100,7 +100,7 @@ describe('admin theme routes', () => {
     const returning = vi.fn().mockResolvedValueOnce([saved]).mockResolvedValueOnce([])
     dbMock.delete.mockReturnValue({ where: () => ({ returning }) })
     expect((await font.DELETE(req('DELETE'), P({ projectId: '3', id: '7' }))).status).toBe(204)
-    expect(cleanup).toHaveBeenCalledWith([saved.url])
+    expect(cleanup).toHaveBeenCalledWith(3, [saved.url])
     expect((await font.DELETE(req('DELETE'), P({ projectId: '4', id: '7' }))).status).toBe(404)
   })
 })

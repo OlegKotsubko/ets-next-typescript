@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { RolesProvider } from '@/components/admin/access/RolesContext'
 import { ProjectCard } from '@/components/admin/projects/ProjectCard'
 import { ProjectNavigation } from '@/components/admin/projects/ProjectNavigation'
 import type { Project } from '@/store/apis/projectsApi'
@@ -56,10 +57,24 @@ describe('ProjectCard', () => {
 
 describe('project landing page', () => {
   it('links Data to the data page and Overlays to the rundowns; MIDI to its page; no Bluetooth tile', () => {
-    render(<ProjectNavigation projectId="7" />)
+    render(
+      <RolesProvider roles={['superadmin']}>
+        <ProjectNavigation projectId="7" />
+      </RolesProvider>,
+    )
     expect(screen.getByRole('link', { name: 'Data' })).toHaveAttribute('href', '/projects/7/data')
     expect(screen.getByRole('link', { name: 'Overlays' })).toHaveAttribute('href', '/projects/7/rundowns')
     expect(screen.getByRole('link', { name: 'MIDI' })).toHaveAttribute('href', '/projects/7/midi')
     expect(screen.queryByText(/bluetooth/i)).toBeNull()
+  })
+
+  it('keeps a tile outside the user\'s roles in view, but not as a link', () => {
+    render(
+      <RolesProvider roles={['title', 'midi']}>
+        <ProjectNavigation projectId="7" />
+      </RolesProvider>,
+    )
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Overlays', 'MIDI'])
+    expect(screen.getByLabelText('Data (no access)')).toHaveAttribute('aria-disabled', 'true')
   })
 })

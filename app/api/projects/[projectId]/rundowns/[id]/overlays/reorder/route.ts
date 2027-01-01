@@ -2,12 +2,14 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { rundownOverlays } from '@/db/schema'
 import { reorderSchema } from '@/db/schemas/rundown-overlays'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
+import { findRundown } from '@/lib/access/rundown'
 
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
-  const { id } = await params
+  const { projectId, id } = await params
+  const user = await authorize(req, 'rundowns', projectId)
+  if (user instanceof Response) return user
+  if (!await findRundown(user, projectId, id)) return Response.json({ error: 'Rundown not found' }, { status: 404 })
   const parsed = reorderSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const rundownId = Number(id)

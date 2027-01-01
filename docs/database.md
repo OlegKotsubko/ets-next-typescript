@@ -148,13 +148,14 @@ The most important pattern in the codebase. **Read before adding any entity.**
 3. **Every query filters by `project_id`.** There is no `getAllPlayers()` — only `getPlayersForProject(projectId)`.
 4. **All entity routes live under `/api/projects/[projectId]/...`**, so the filter is structural, not a discipline to remember.
 5. **The server derives `projectId` from the URL, never the request body** — a validated body cannot move a row between tournaments.
+6. **People see only the tournaments assigned to them** (`project_members`), so every other id in the address is checked against `projectId` too. See [auth.md](./auth.md#roles-and-access).
 
 ```ts
 // app/api/projects/[projectId]/players/route.ts
 export async function POST(req, { params }) {
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session) return new Response('Unauthorized', { status: 401 });
   const { projectId } = await params;
+  const user = await authorize(req, 'data', projectId);
+  if (user instanceof Response) return user;
   const parsed = createPlayerSchema.parse(await req.json());   // body MAY NOT contain projectId
   await db.insert(players).values({ ...parsed, projectId });   // URL is authoritative
   return new Response(null, { status: 201 });

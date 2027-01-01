@@ -29,7 +29,7 @@ const png = (name = 'a.png') => new File([new Uint8Array([1, 2, 3])], name, { ty
 describe('POST /api/projects/[projectId]/uploads', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
   })
 
   it('401s without a session', async () => {

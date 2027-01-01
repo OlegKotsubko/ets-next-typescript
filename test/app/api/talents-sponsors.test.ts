@@ -21,13 +21,13 @@ describe('talents + sponsors CRUD', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('talents POST returns 400 when nickname is missing', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await talents.POST(body({}), params({ projectId: '1' }))
     expect(res.status).toBe(400)
   })
 
   it('talents POST inserts with the URL projectId', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 1, nickname: 'Caster' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
@@ -37,7 +37,7 @@ describe('talents + sponsors CRUD', () => {
   })
 
   it('sponsors POST coerces a string videoId to a number', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 1, name: 'ACME' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })

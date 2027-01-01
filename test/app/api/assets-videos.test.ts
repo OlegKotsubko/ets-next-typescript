@@ -28,7 +28,7 @@ describe('assets + videos', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('assets POST inserts with the URL projectId', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 1, name: 'bg' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
@@ -38,7 +38,7 @@ describe('assets + videos', () => {
   })
 
   it('upload stores the file and inserts an asset row', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     uploadAssetMock.mockResolvedValue({ url: '/media/4/x-a.png', sizeBytes: 3 })
     const returning = vi.fn().mockResolvedValue([{ id: 2, name: 'a.png', url: '/media/4/x-a.png' }])
     const values = vi.fn().mockReturnValue({ returning })
@@ -56,7 +56,7 @@ describe('assets + videos', () => {
   })
 
   it('upload reports a storage failure as JSON and inserts no row', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     uploadAssetMock.mockRejectedValue(Object.assign(new Error('Access Denied. RequestId: 4F2A'), { name: 'AccessDenied' }))
     const fd = new FormData()
     fd.append('file', new File(['abc'], 'a.png', { type: 'image/png' }))
@@ -69,13 +69,13 @@ describe('assets + videos', () => {
   })
 
   it('upload returns 400 without a file', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await upload.POST(new Request('http://localhost/u', { method: 'POST', body: new FormData() }), params({ projectId: '4' }))
     expect(res.status).toBe(400)
   })
 
   it('videos POST rejects a non-URL', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await videos.POST(json({ name: 'v', url: 'not-a-url' }), params({ projectId: '4' }))
     expect(res.status).toBe(400)
   })
@@ -83,7 +83,7 @@ describe('assets + videos', () => {
   it('videos POST accepts a locally stored path', async () => {
     // Files written by lib/storage's putObject are root-relative, not absolute
     // URLs; rejecting them would lock every self-hosted video out of the table.
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 3, name: 'bed' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })

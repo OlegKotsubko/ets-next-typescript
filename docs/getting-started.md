@@ -54,7 +54,7 @@ This creates `users`, `sessions`, `projects` (tournaments), the entity tables (`
 There is no public sign-up screen. Create a user with:
 
 ```bash
-npx tsx scripts/create-user.ts you@example.com 'a-strong-password'
+npx tsx scripts/create-user.ts you@example.com 'a-strong-password' "Your Name"
 ```
 
 The script creates the user and its password account through better-auth. Login is by **email**. See [auth.md](./auth.md#bootstrapping-the-first-user) for the script source.

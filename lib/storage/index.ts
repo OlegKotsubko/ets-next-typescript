@@ -79,6 +79,16 @@ export function isBucketUrl(url: string): boolean {
   return prefix !== null && url.startsWith(prefix) && url.length > prefix.length
 }
 
+/**
+ * True for a file in this folder of our bucket. An address that is not in its
+ * plain form (`..`, encoded dots, backslashes) is in no folder.
+ */
+export function isInBucketFolder(url: string, folder: string): boolean {
+  const config = readConfig()
+  if (!config || !isBucketUrl(url) || !URL.canParse(url) || new URL(url).href !== url) return false
+  return url.startsWith(`${config.publicUrl}/${folder}/`)
+}
+
 /** Deletes the bucket object behind one of our public addresses; false (and no call) for anything else. */
 export async function deleteObjectByUrl(url: string): Promise<boolean> {
   const config = readConfig()

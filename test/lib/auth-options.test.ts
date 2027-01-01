@@ -11,23 +11,20 @@ process.env.DATABASE_URL ||= 'postgresql://test:test@localhost:5432/test'
 process.env.BETTER_AUTH_SECRET ||= 'test-secret-at-least-32-chars-long!!'
 process.env.BETTER_AUTH_URL ||= 'http://localhost:3000'
 
-describe('buildAuthOptions', () => {
-  it('disables public sign-up by default', async () => {
-    const { buildAuthOptions } = await import('@/lib/auth')
-    expect(buildAuthOptions().emailAndPassword.disableSignUp).toBe(true)
-  }, T)
-  it('enables sign-up only when explicitly asked (create-user script)', async () => {
-    const { buildAuthOptions } = await import('@/lib/auth')
-    expect(buildAuthOptions({ allowSignUp: true }).emailAndPassword.disableSignUp).toBe(false)
-  }, T)
-  it('exports a live auth instance with a server API', async () => {
+describe('auth', () => {
+  it('has no public sign-up', async () => {
     const { auth } = await import('@/lib/auth')
-    expect(typeof auth.api.getSession).toBe('function')
-    expect(typeof auth.api.signInEmail).toBe('function')
+    expect(auth.options.emailAndPassword.disableSignUp).toBe(true)
   }, T)
-  it('the catch-all route exports GET and POST handlers', async () => {
+  it('answers 404 to account management: only /api/users reaches it', async () => {
+    const { auth } = await import('@/lib/auth')
     const route = await import('@/app/api/auth/[...all]/route')
-    expect(typeof route.GET).toBe('function')
-    expect(typeof route.POST).toBe('function')
+    const paths = [...Object.values(auth.options.plugins[0].endpoints).map((e) => e.path), '/change-password']
+    expect(paths).toEqual(expect.arrayContaining(['/admin/set-role', '/admin/create-user', '/admin/impersonate-user']))
+    for (const path of paths) {
+      const url = `${process.env.BETTER_AUTH_URL}/api/auth${path}`
+      const res = await route.POST(new Request(url, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
+      expect([path, res.status]).toEqual([path, 404])
+    }
   }, T)
 })

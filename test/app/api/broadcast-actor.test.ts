@@ -5,7 +5,7 @@ import type { OverlayPayload } from '@/lib/broadcast/types'
 
 // Every route that can change Air names the signed-in user, so a MIDI page
 // following that user hears about it.
-vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => ({ user: { id: 'anna' } }) } } }))
+vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => ({ user: { id: 'anna', role: 'superadmin' } }) } } }))
 const dbMock = { select: vi.fn(), update: vi.fn() }
 vi.mock('@/db', () => ({ db: dbMock }))
 

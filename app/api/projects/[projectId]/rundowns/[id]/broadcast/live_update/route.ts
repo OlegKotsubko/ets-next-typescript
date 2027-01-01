@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { rundowns, rundownOverlays } from '@/db/schema'
-import { sessionUser } from '@/lib/crud/sessionUser'
+import { rundownOverlays } from '@/db/schema'
+import { authorize } from '@/lib/access/authorize'
+import { findOverlay, findRundown } from '@/lib/access/rundown'
 import { publish } from '@/lib/broadcast/bus'
 import { describeModel } from '@/lib/overlays/catalog'
 
@@ -10,14 +11,14 @@ export const runtime = 'nodejs'
 // Publishes a live_update on BOTH channels (an overlay may be on preview and/or
 // air); the renderer merges by id where present. Only can_live_update fields pass.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string; id: string }> }) {
-  const user = await sessionUser(req)
+  const { projectId, id } = await params
+  const user = await authorize(req, 'rundowns', projectId)
   if (user instanceof Response) return user
-  const { id } = await params
   const { overlayId, widget } = await req.json() as { overlayId: number; widget: Record<string, unknown> }
 
-  const [rundown] = await db.select().from(rundowns).where(eq(rundowns.id, Number(id)))
+  const rundown = await findRundown(user, projectId, id)
   if (!rundown) return Response.json({ error: 'Rundown not found' }, { status: 404 })
-  const [overlay] = await db.select().from(rundownOverlays).where(eq(rundownOverlays.id, Number(overlayId)))
+  const overlay = await findOverlay(id, overlayId)
   if (!overlay) return Response.json({ error: 'Overlay not found' }, { status: 404 })
 
   // Persist the edit into the authored row so it survives a hide → re-show,

@@ -46,7 +46,7 @@ describe('createCrudHandlers', () => {
   })
 
   it('GET lists the rows by id', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const orderBy = vi.fn().mockResolvedValue([])
     dbMock.select.mockReturnValue({ from: () => ({ where: () => ({ orderBy }) }) })
     const { GET } = createCrudHandlers({ table: widgets as never, createSchema, updateSchema })
@@ -55,14 +55,14 @@ describe('createCrudHandlers', () => {
   })
 
   it('POST returns 400 on invalid body', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const { POST } = createCrudHandlers({ table: widgets as never, createSchema, updateSchema })
     const res = await POST(req({ name: '' }), { params: Promise.resolve({ projectId: PROJECT_A }) })
     expect(res.status).toBe(400)
   })
 
   it('POST inserts an INTEGER projectId from the URL, ignoring any body projectId', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 2, projectId: 1, name: 'x' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
@@ -74,7 +74,7 @@ describe('createCrudHandlers', () => {
   })
 
   it('PATCH returns 404 when the row belongs to a different project', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([]) // no row matched the (id, projectId) filter
     const where = vi.fn().mockReturnValue({ returning })
     const set = vi.fn().mockReturnValue({ where })
@@ -85,7 +85,7 @@ describe('createCrudHandlers', () => {
   })
 
   it('DELETE returns 204 when the row is deleted', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 2 }])
     const where = vi.fn().mockReturnValue({ returning })
     dbMock.delete.mockReturnValue({ where })

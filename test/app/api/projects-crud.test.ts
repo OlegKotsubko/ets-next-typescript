@@ -12,7 +12,7 @@ const P = (o: Record<string, string>) => ({ params: Promise.resolve<any>(o) })
 const body = (o: unknown, method = 'POST') => new Request('http://x', { method, body: JSON.stringify(o) })
 
 describe('project CRUD', () => {
-  beforeEach(() => { vi.clearAllMocks(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('POST creates a tournament', async () => {
     const row = { id: 1, title: 'T', status: 'draft', overlayPacks: ['MRI'] }

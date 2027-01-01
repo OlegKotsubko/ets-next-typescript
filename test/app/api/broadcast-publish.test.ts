@@ -25,7 +25,8 @@ const overlayRow = {
 }
 
 describe('preview/air publisher routes', () => {
-  beforeEach(() => { vi.clearAllMocks(); dbMock.select.mockReset(); resetBus(); getSessionMock.mockResolvedValue({ user: { id: 'u1' } }) })
+  beforeEach(() => { vi.clearAllMocks(); dbMock.select.mockReset(); resetBus()
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } }) })
 
   it('preview publishes the overlay onto the rundown preview snapshot', async () => {
     mockLookups({ id: 4, uuid: 'rd-uuid' }, overlayRow)

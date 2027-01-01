@@ -1,14 +1,15 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
-import { projects } from '@/db/schema'
-import { auth } from '@/lib/auth'
+import { projectMembers, projects } from '@/db/schema'
 import { projectStatus, createProjectSchema } from '@/db/schemas/projects'
+import { authorize } from '@/lib/access/authorize'
+import { can } from '@/lib/access/roles'
 
-// GET lists tournaments (optional ?status= filter); POST creates one
-// (tournaments are authored in-app).
+// GET lists the tournaments the user works in (optional ?status= filter); POST
+// creates one (tournaments are authored in-app).
 export async function GET(req: Request) {
-  const session = await auth.api.getSession({ headers: req.headers })
-  if (!session) return new Response('Unauthorized', { status: 401 })
+  const user = await authorize(req, 'member')
+  if (user instanceof Response) return user
 
   const statusParam = new URL(req.url).searchParams.get('status')
   const parsedStatus = statusParam ? projectStatus.safeParse(statusParam) : null
@@ -16,17 +17,16 @@ export async function GET(req: Request) {
     return Response.json({ error: 'invalid status' }, { status: 400 })
   }
 
-  const q = db.select().from(projects)
-  const rows = parsedStatus?.success
-    ? await q.where(eq(projects.status, parsedStatus.data))
-    : await q
-
-  return Response.json(rows)
+  return Response.json(await db.select().from(projects).where(and(
+    parsedStatus ? eq(projects.status, parsedStatus.data) : undefined,
+    can(user.roles, 'admin') ? undefined : inArray(projects.id, db.select({ id: projectMembers.projectId })
+      .from(projectMembers).where(eq(projectMembers.userId, user.id))),
+  )))
 }
 
 export async function POST(req: Request) {
-  const session = await auth.api.getSession({ headers: req.headers })
-  if (!session) return new Response('Unauthorized', { status: 401 })
+  const user = await authorize(req, 'admin')
+  if (user instanceof Response) return user
   const parsed = createProjectSchema.safeParse(await req.json())
   if (!parsed.success) return Response.json(parsed.error.flatten(), { status: 400 })
   const [row] = await db.insert(projects).values(parsed.data).returning()

@@ -1,9 +1,9 @@
-const PROTECTED_PREFIXES = ['/projects', '/api/projects', '/api/files']
+const PROTECTED_PREFIXES = ['/projects', '/users', '/api/projects', '/api/files', '/api/users']
 
 export type GuardDecision = 'allow' | 'redirect-login' | 'unauthorized'
 
 // Optimistic check: proxy only sees whether the session cookie EXISTS.
-// Real validation is auth.api.getSession server-side in every protected
+// Real validation is lib/access (authorize / openPage) in every protected
 // page / route handler (see docs/auth.md).
 export function guardRequest(pathname: string, hasSessionCookie: boolean): GuardDecision {
   const isProtected = PROTECTED_PREFIXES.some(

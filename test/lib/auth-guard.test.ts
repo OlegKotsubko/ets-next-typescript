@@ -15,6 +15,10 @@ describe('guardRequest', () => {
     expect(guardRequest('/api/files', false)).toBe('unauthorized')
     expect(guardRequest('/api/files', true)).toBe('allow')
   })
+  it('guards user management', () => {
+    expect(guardRequest('/users', false)).toBe('redirect-login')
+    expect(guardRequest('/api/users/u1', false)).toBe('unauthorized')
+  })
   it('allows protected paths when the session cookie is present', () => {
     expect(guardRequest('/projects', true)).toBe('allow')
     expect(guardRequest('/api/projects/abc', true)).toBe('allow')

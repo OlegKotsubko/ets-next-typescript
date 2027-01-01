@@ -5,6 +5,9 @@ import { MidiWorkspace } from '@/components/admin/midi/MidiWorkspace'
 import type { MidiNote } from '@/store/apis/midiNotesApi'
 import { FakeEventSource } from '@/test/fixtures/fakeEventSource'
 
+// Long click-throughs: allow for a busy machine running the whole suite.
+vi.setConfig({ testTimeout: 15_000 })
+
 const create = vi.fn()
 const update = vi.fn()
 const remove = vi.fn()

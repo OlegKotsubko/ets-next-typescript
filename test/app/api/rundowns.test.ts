@@ -23,7 +23,7 @@ describe('rundowns route', () => {
   })
 
   it('POST inserts with integer projectId and the session user as owner', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'user-42' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'user-42', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 1, name: 'Show' }])
     const values = vi.fn().mockReturnValue({ returning })
     dbMock.insert.mockReturnValue({ values })
@@ -33,7 +33,7 @@ describe('rundowns route', () => {
   })
 
   it('POST returns 400 on an empty name', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'user-42' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'user-42', role: 'superadmin' } })
     expect((await route.POST(json({ name: '' }), params({ projectId: '8' }))).status).toBe(400)
   })
 })

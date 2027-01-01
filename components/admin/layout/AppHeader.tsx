@@ -1,12 +1,14 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { useParams, usePathname, useRouter } from 'next/navigation'
+import { useParams, usePathname } from 'next/navigation'
 import {
   AppBar, Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem,
   Tab, Tabs, Tooltip, Typography,
 } from '@mui/material'
 import ImageIcon from '@mui/icons-material/Image'
+import GroupIcon from '@mui/icons-material/Group'
+import KeyIcon from '@mui/icons-material/Key'
 import LogoutIcon from '@mui/icons-material/Logout'
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined'
 import { HEADER_HEIGHT } from '@/lib/theme'
@@ -15,6 +17,8 @@ import { useGetProjectQuery } from '@/store/apis/projectsApi'
 import { useGetRundownQuery } from '@/store/apis/rundownsApi'
 import { TournamentLogo } from '@/components/admin/projects/TournamentLogo'
 import { FileManagerDialog } from '@/components/admin/files/FileManagerDialog'
+import { useCan } from '@/components/admin/access/RolesContext'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { BrandLogo } from './BrandLogo'
 
 function initials(text: string): string {
@@ -33,7 +37,7 @@ const tileSx = {
 
 export function AppHeader({ userLabel }: { userLabel: string }) {
   const pathname = usePathname()
-  const router = useRouter()
+  const can = useCan()
   const { projectId, rundownId } = useParams<{ projectId?: string; rundownId?: string }>()
   const { data: project } = useGetProjectQuery(projectId ?? '', { skip: !projectId })
   const { data: rundown } = useGetRundownQuery(
@@ -42,16 +46,20 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
   )
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [filesOpen, setFilesOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   const dataHref = projectId ? `/projects/${projectId}/data` : ''
   const overlaysHref = projectId ? `/projects/${projectId}/rundowns` : ''
   const midiHref = projectId ? `/projects/${projectId}/midi` : ''
   const rundownHref = projectId && rundownId ? `/projects/${projectId}/rundowns/${rundownId}` : ''
   // No tab is selected on the project landing page (/projects/[id]).
-  const tab = (overlaysHref && pathname.startsWith(overlaysHref) && overlaysHref)
-    || (dataHref && pathname.startsWith(dataHref) && dataHref)
-    || (midiHref && pathname.startsWith(midiHref) && midiHref)
-    || false
+  // Areas outside the person's roles stay in view, disabled.
+  const tabs = [
+    { label: 'Data', href: dataHref, open: can('data') },
+    { label: 'Overlays', href: overlaysHref, open: can('rundowns') },
+    { label: 'MIDI', href: midiHref, open: can('midi') },
+  ]
+  const tab = tabs.find(({ href }) => projectId && pathname.startsWith(href))?.href ?? false
 
   return (
     <AppBar position="sticky"
@@ -69,18 +77,14 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           <>
             <Tabs value={tab}
               sx={{ ml: 2, minHeight: HEADER_HEIGHT, '& .MuiTab-root': { minHeight: HEADER_HEIGHT } }}>
-              <Tab label="Data"
-                value={dataHref}
-                component={Link}
-                href={dataHref} />
-              <Tab label="Overlays"
-                value={overlaysHref}
-                component={Link}
-                href={overlaysHref} />
-              <Tab label="MIDI"
-                value={midiHref}
-                component={Link}
-                href={midiHref} />
+              {tabs.map(({ label, href, open }) => (
+                <Tab key={label}
+                  label={label}
+                  value={href}
+                  disabled={!open}
+                  component={Link}
+                  href={href} />
+              ))}
             </Tabs>
           </>
         )}
@@ -135,16 +139,18 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
           </Box>
         )}
 
-        <Tooltip title="File Management">
-          <IconButton onClick={() => setFilesOpen(true)}
-            aria-label="File Management"
-            sx={{ borderRadius: '2px' }}>
-            <Avatar variant="square"
-              sx={tileSx}>
-              <CloudUploadOutlinedIcon />
-            </Avatar>
-          </IconButton>
-        </Tooltip>
+        {can('admin') ? (
+          <Tooltip title="File Management">
+            <IconButton onClick={() => setFilesOpen(true)}
+              aria-label="File Management"
+              sx={{ borderRadius: '2px' }}>
+              <Avatar variant="square"
+                sx={tileSx}>
+                <CloudUploadOutlinedIcon />
+              </Avatar>
+            </IconButton>
+          </Tooltip>
+        ) : null}
         <FileManagerDialog open={filesOpen}
           onClose={() => setFilesOpen(false)} />
 
@@ -169,13 +175,36 @@ export function AppHeader({ userLabel }: { userLabel: string }) {
             </Typography>
           </MenuItem>
           <Divider />
-          <MenuItem onClick={() => signOut().then(() => router.push('/login'))}>
+          {can('admin') ? (
+            <MenuItem component={Link}
+              href="/users"
+              onClick={() => setMenuAnchor(null)}>
+              <ListItemIcon>
+                <GroupIcon fontSize="small" />
+              </ListItemIcon>
+              Users
+            </MenuItem>
+          ) : null}
+          {can('admin') ? (
+            <MenuItem onClick={() => {
+              setMenuAnchor(null)
+              setPasswordOpen(true)
+            }}>
+              <ListItemIcon>
+                <KeyIcon fontSize="small" />
+              </ListItemIcon>
+              Change password
+            </MenuItem>
+          ) : null}
+          {/* A full page load: the next person must not see what this one had loaded. */}
+          <MenuItem onClick={() => signOut().then(() => window.location.assign('/login'))}>
             <ListItemIcon>
               <LogoutIcon fontSize="small" />
             </ListItemIcon>
             Log out
           </MenuItem>
         </Menu>
+        {passwordOpen ? <ChangePasswordDialog onClose={() => setPasswordOpen(false)} /> : null}
       </Box>
     </AppBar>
   )

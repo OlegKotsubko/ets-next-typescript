@@ -1,6 +1,6 @@
 import {
   pgEnum, pgTable, serial, integer, text, date, timestamp, jsonb, boolean,
-  doublePrecision, index, uniqueIndex,
+  doublePrecision, index, uniqueIndex, primaryKey,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import type { CustomField } from './schemas/customFields'
@@ -18,6 +18,11 @@ export const users = pgTable('users', {
   image: text('image'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().$onUpdate(() => new Date()).notNull(),
+  // better-auth's admin plugin. `role` is a comma-separated list of lib/access/roles.ts.
+  role: text('role'),
+  banned: boolean('banned').default(false),
+  banReason: text('ban_reason'),
+  banExpires: timestamp('ban_expires'),
 })
 
 export const sessions = pgTable('sessions', {
@@ -31,6 +36,7 @@ export const sessions = pgTable('sessions', {
   userId: text('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  impersonatedBy: text('impersonated_by'), // the admin plugin's; impersonation is switched off
 }, (t) => [index('sessions_user_idx').on(t.userId)])
 
 export const accounts = pgTable('accounts', {
@@ -260,3 +266,9 @@ export const midiNotes = pgTable('midi_notes', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => [index('midi_notes_list_idx').on(t.projectId, t.userId, t.order)])
+
+// The tournaments an operator works in. Superadmins see all of them and need no rows.
+export const projectMembers = pgTable('project_members', {
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  projectId: integer('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.userId, t.projectId] }), index('project_members_project_idx').on(t.projectId)])

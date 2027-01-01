@@ -47,6 +47,6 @@ MIDI device  [0x90 + channel − 1, note, velocity]
 - `lib/broadcast/airChanges.ts`: what an event did to the set on air.
 - `lib/midi/useFollowSender.ts` (the stream), `lib/midi/useMidiOutputs.ts` (Web MIDI), `components/admin/midi/*` (the page).
 - `midi_notes` table: one row per note, `user_id` = whose list. All `midi-notes` routes are limited to the signed-in user. Deleting a title or rundown deletes its notes.
-- `GET /api/projects/[projectId]/users` lists every account's id and name. `scripts/create-user.ts` sets the name to the email, so that is what shows until names are set.
+- `GET /api/projects/[projectId]/users` is the sender list: id and name of everyone who can run titles in this tournament ([auth.md](./auth.md#roles-and-access)). The MIDI page itself needs the MIDI operator role.
 
 The single-server rule of the [in-process bus](./preview-air.md#the-in-process-bus) applies here too.

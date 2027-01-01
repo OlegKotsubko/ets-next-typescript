@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { themeFonts } from '@/db/schema'
-import { requireSession } from '@/lib/crud/requireSession'
+import { authorize } from '@/lib/access/authorize'
 import { storageFailure } from '@/lib/assets/upload'
 import { putObject } from '@/lib/storage'
 import { deleteUnreferencedMedia } from '@/lib/storage/cleanup'
@@ -12,9 +12,9 @@ import {
 // Adds a font to the tournament's theme. The CSS refers to fonts by file name,
 // so a second file with the same name replaces the first.
 export async function POST(req: Request, { params }: { params: Promise<{ projectId: string }> }) {
-  const unauthorized = await requireSession(req)
-  if (unauthorized) return unauthorized
   const { projectId } = await params
+  const user = await authorize(req, 'data', projectId)
+  if (user instanceof Response) return user
 
   const file = (await req.formData()).get('file')
   if (!(file instanceof File)) return Response.json({ error: 'file is required' }, { status: 400 })
@@ -38,6 +38,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const [row] = await db.insert(themeFonts).values({ projectId: pid, name, ...stored })
     .onConflictDoUpdate({ target: [themeFonts.projectId, themeFonts.name], set: stored })
     .returning()
-  if (previous) await deleteUnreferencedMedia([previous.url])
+  if (previous) await deleteUnreferencedMedia(Number(projectId), [previous.url])
   return Response.json({ id: row.id, name: row.name, url: row.url, sizeBytes: row.sizeBytes }, { status: 201 })
 }

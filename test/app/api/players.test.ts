@@ -25,7 +25,7 @@ describe('players composite route', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('POST inserts the player (URL projectId wins) and a linked photo row', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const playerReturning = vi.fn().mockResolvedValue([{ id: 7, projectId: 3, nickname: 'x' }])
     const playerValues = vi.fn().mockReturnValue({ returning: playerReturning })
     const photoValues = vi.fn().mockResolvedValue(undefined)
@@ -44,13 +44,13 @@ describe('players composite route', () => {
   })
 
   it('POST returns 400 when nickname is missing', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const res = await route.POST(body({ photos: [] }), params({ projectId: '3' }))
     expect(res.status).toBe(400)
   })
 
   it('PATCH replaces photos when the field is present', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 7, projectId: 3 }])
     const where = vi.fn().mockReturnValue({ returning })
     const set = vi.fn().mockReturnValue({ where })
@@ -68,7 +68,7 @@ describe('players composite route', () => {
   })
 
   it('PATCH leaves photos untouched when the field is absent', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     const returning = vi.fn().mockResolvedValue([{ id: 7, projectId: 3 }])
     const where = vi.fn().mockReturnValue({ returning })
     const set = vi.fn().mockReturnValue({ where })
@@ -80,7 +80,7 @@ describe('players composite route', () => {
   })
 
   it('GET returns each player with its own photos (they seed the edit form)', async () => {
-    getSessionMock.mockResolvedValue({ user: { id: 'u1' } })
+    getSessionMock.mockResolvedValue({ user: { id: 'u1', role: 'superadmin' } })
     dbMock.select
       .mockReturnValueOnce(selectOnce([{ id: 9, nickname: 'Kaash' }, { id: 7, nickname: 'Sunny' }]))
       .mockReturnValueOnce(selectOnce([{ id: 1, playerId: 9, photoType: 'avatar', url: '/media/2/k.png' }]))

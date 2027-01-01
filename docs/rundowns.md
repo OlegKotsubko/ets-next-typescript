@@ -2,6 +2,12 @@
 
 > **This is the "Overlays" workspace section.** A rundown is an operator's ordered list of **overlays** (titles) for a broadcast; the editor builds the list and the **controller** drives it live. Tables: `rundowns`, `rundown_overlays`, `rundown_overlay_data` (see [database.md](./database.md#5-rundowns--overlays--overlay-data)). The graphics themselves are the global overlay components — see [titles-system.md](./titles-system.md).
 
+## Whose rundown it is
+
+A rundown, with its templates, belongs to whoever created it (`rundowns.user_id`). Everyone sees and controls only their own, superadmins included, so several people can work on the same tournament at once; anyone else's answers 404. The one exception is the MIDI page, which lists the names of a sender's titles to tie notes to. Players, teams, sponsors, media and the theme are shared by the whole tournament.
+
+Each rundown has its own Preview and Air addresses, so OBS/vMix needs one browser source **per operator's rundown**.
+
 ## Data model
 
 Three tables (full column lists in [database.md](./database.md#5-rundowns--overlays--overlay-data)):
