@@ -184,6 +184,25 @@ describe('users API', () => {
     expect(api.removeUser.mock.calls[0][0].body).toEqual({ userId: 'a' })
   })
 
+  it('a press under way while its user is deleted reaches nothing', async () => {
+    const title = { id: 9, model: 'm', layer: 1 } as unknown as OverlayPayload
+    const late = () => publish('hers', 'air', { type: 'air', data: [title] }, { userId: 'a', projectId: 3 })
+    answers = [[], [rowOf(rundowns, { id: 1, projectId: 3, uuid: 'hers' })]]
+    api.removeUser.mockImplementationOnce(async () => { late() }) // rundowns gone, account not yet
+    expect((await item.DELETE(send({}), at('a'))).status).toBe(204)
+    late()
+    expect(getSnapshot('hers', 'air')).toEqual([])
+  })
+
+  const failures = [new APIError('BAD_REQUEST', { message: 'No' }), new Error('database down')]
+  it.each(failures)('a user who could not be deleted can still go on air (%s)', async (err) => {
+    api.removeUser.mockRejectedValue(err)
+    await item.DELETE(send({}), at('a')).catch(() => {})
+    const title = { id: 9, model: 'm', layer: 1 } as unknown as OverlayPayload
+    publish('hers', 'air', { type: 'air', data: [title] }, { userId: 'a', projectId: 3 })
+    expect(getSnapshot('hers', 'air')).toHaveLength(1)
+  })
+
   it('refuses to delete your own account before touching your rundowns', async () => {
     expect((await item.DELETE(send({}), at('boss'))).status).toBe(400)
     expect(queries).toEqual([])

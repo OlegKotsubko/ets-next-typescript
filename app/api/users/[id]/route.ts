@@ -58,8 +58,16 @@ export async function DELETE(req: Request, { params }: Params) {
   if (id === me.id) return Response.json({ error: 'You cannot delete yourself' }, { status: 400 })
   // Rundowns first: once the account is gone they have no owner to find them
   // by. If the account then fails to delete, pressing Delete again finishes it.
-  await deleteRundowns(eq(rundowns.userId, id), me)
-  const removed = await refusable(() => auth.api.removeUser({ body: { userId: id }, headers: req.headers }))
-  if (removed instanceof Response) return removed
-  return new Response(null, { status: 204 })
+  // A press still under way must not put a title back once they are gone.
+  setBlocked(id, true)
+  let gone = false
+  try {
+    await deleteRundowns(eq(rundowns.userId, id), me)
+    const removed = await refusable(() => auth.api.removeUser({ body: { userId: id }, headers: req.headers }))
+    if (removed instanceof Response) return removed
+    gone = true
+    return new Response(null, { status: 204 })
+  } finally {
+    if (!gone) setBlocked(id, false)
+  }
 }

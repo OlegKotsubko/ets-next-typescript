@@ -59,8 +59,8 @@ describe('broadcast routes: who changed air', () => {
     expect(seen.mock.calls).toEqual([[[{ overlayId: 9, action }]]])
   })
 
-  const all = [...cases, { name: 'preview' as const, body: { overlayId: 9 } }]
-  it.each(all)('$name sends nothing when its user is blocked halfway through', async ({ name, body }) => {
+  const changing = [...cases.filter((c) => c.action !== 'off'), { name: 'preview' as const, body: { overlayId: 9 } }]
+  it.each(changing)('$name sends nothing when its user is blocked halfway through', async ({ name, body }) => {
     publish('rd', 'air', { type: 'air', data: [live] })
     publish('rd', 'preview', { type: 'preview', data: [live] })
     const sent = vi.fn()
@@ -74,6 +74,16 @@ describe('broadcast routes: who changed air', () => {
     await routes[name].POST(req, { params: Promise.resolve({ projectId: '3', id: '4' }) })
     expect(dbMock.select).toHaveBeenCalled()
     expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('still takes titles off for a user who is blocked meanwhile: a superadmin blocking someone, for example', () => {
+    const boss = { userId: 'boss', projectId: 3 }
+    setBlocked('boss', true)
+    for (const event of [{ type: 'hide' as const, data: { id: 9 } }, { type: 'hide_all' as const }]) {
+      publish('rd', 'air', { type: 'air', data: [live] })
+      publish('rd', 'air', event, boss)
+      expect(getSnapshot('rd', 'air')).toEqual([])
+    }
   })
 
   it('plays no stinger for a blocked user, and works again once they are unblocked', () => {

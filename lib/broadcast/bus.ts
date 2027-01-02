@@ -36,7 +36,7 @@ export function followUser(actor: Actor, cb: Follower): () => void {
   }
 }
 
-// Users blocked since the server started. A press may pass its access check just
+// Users blocked or deleted since the server started. A press may pass its access check just
 // before the block and get here after it; no request outlives a restart.
 const blocked = new Set<string>()
 
@@ -45,9 +45,14 @@ export function setBlocked(userId: string, on: boolean): void {
   else blocked.delete(userId)
 }
 
-/** Pass `by` for anything a person pressed: nothing goes out for a blocked user. */
+/**
+ * Pass `by` for anything a person pressed: a blocked user can only take titles
+ * off. Hiding stays open because it also cleans up after someone else, and the
+ * superadmin doing that may be blocked meanwhile.
+ */
 export function publish(uuid: string, channel: Channel, event: BroadcastEvent, by?: Actor): void {
-  if (by && blocked.has(by.userId)) return
+  const hides = event.type === 'hide' || event.type === 'hide_all'
+  if (by && blocked.has(by.userId) && !hides) return
   const e = ensure(uuid, channel)
   const before = e.snapshot
   e.snapshot = applyEvent(before, event)
