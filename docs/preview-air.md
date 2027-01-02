@@ -120,6 +120,8 @@ This complements rather than replaces the CDN advice in [deployment.md §6](./de
 
 The stream **replays the current set** to every newly-connecting client (as `air`/`preview` events) before streaming live ones, so an OBS source refresh — or an operator reload — restores exactly what was on screen. State is transient (in process memory), never persisted; it survives a window reload while the instance stays warm, but not a full server restart (the single-server caveat below).
 
+A made-up rundown id gets a 404; if the database cannot answer, the stream opens anyway, because a browser never retries a refused one. The bus forgets a rundown once nothing is out and nobody is watching. Limits per address: `docs/deployment.md` §4.
+
 ## The in-process bus
 
 Publishing is an in-process pub/sub keyed by `(rundownUuid, channel)`, holding a stateful snapshot per key (for replay). The AIR/TAKE/preview/hide routes (Node — they need `auth` + `db`, and look up the rundown's uuid by its id) call `publish()`; the SSE stream `subscribe()`s and forwards.

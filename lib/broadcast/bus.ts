@@ -17,6 +17,17 @@ function ensure(uuid: string, channel: Channel): Entry {
   }
   return e
 }
+// Nothing to show and nobody watching: forget it, or the map grows for good.
+function prune(uuid: string, channel: Channel): void {
+  const k = keyOf(uuid, channel)
+  const e = channels.get(k)
+  if (e && e.subs.size === 0 && e.snapshot.length === 0) channels.delete(k)
+}
+
+/** Whether a rundown has titles out or someone watching, so it is known to exist. */
+export function isLive(uuid: string): boolean {
+  return channels.has(keyOf(uuid, 'preview')) || channels.has(keyOf(uuid, 'air'))
+}
 
 // Who pressed the button, and in which tournament. A MIDI page follows a user,
 // not a rundown (docs/midi.md).
@@ -57,6 +68,7 @@ export function publish(uuid: string, channel: Channel, event: BroadcastEvent, b
   const before = e.snapshot
   e.snapshot = applyEvent(before, event)
   for (const cb of e.subs) cb(event)
+  prune(uuid, channel)
 
   const listening = by && channel === 'air' ? followers.get(actorKey(by)) : undefined
   if (!listening) return
@@ -71,11 +83,14 @@ export function publish(uuid: string, channel: Channel, event: BroadcastEvent, b
 export function subscribe(uuid: string, channel: Channel, cb: (e: BroadcastEvent) => void): () => void {
   const e = ensure(uuid, channel)
   e.subs.add(cb)
-  return () => e.subs.delete(cb)
+  return () => {
+    e.subs.delete(cb)
+    prune(uuid, channel)
+  }
 }
 
 export function getSnapshot(uuid: string, channel: Channel): OverlayPayload[] {
-  return ensure(uuid, channel).snapshot
+  return channels.get(keyOf(uuid, channel))?.snapshot ?? []
 }
 
 export function resetBus(): void {

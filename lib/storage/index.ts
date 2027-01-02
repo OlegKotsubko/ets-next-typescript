@@ -115,6 +115,9 @@ export async function readObject(url: string): Promise<Uint8Array | null> {
   return new Uint8Array(await readFile(abs))
 }
 
+// Types a browser only ever shows. Anything else (SVG, other XML) may carry scripts.
+const SCRIPT_FREE_RE = /^(image\/(png|jpeg|gif|webp|avif)|(video|font)\/[\w.-]+)$/
+
 let warnedLocal = false
 
 export async function putObject(key: string, bytes: ArrayBuffer, mimeType: string): Promise<StoredObject> {
@@ -125,6 +128,8 @@ export async function putObject(key: string, bytes: ArrayBuffer, mimeType: strin
       Key: key,
       Body: new Uint8Array(bytes),
       ContentType: mimeType,
+      // Pages still show it as an image; opened on its own it is downloaded.
+      ...(SCRIPT_FREE_RE.test(mimeType) ? {} : { ContentDisposition: 'attachment' }),
       // Keys carry a random UUID, so a key's content never changes.
       CacheControl: 'public, max-age=31536000, immutable',
     }))

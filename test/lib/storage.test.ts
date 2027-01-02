@@ -43,6 +43,15 @@ describe('putObject', () => {
     expect(send).toHaveBeenCalledTimes(1)
     expect(writeFile).not.toHaveBeenCalled()
   })
+  it('has an SVG downloaded when opened on its own, as it can carry scripts', async () => {
+    const { putObject } = await load(FULL)
+    await putObject('3/logo.svg', bytes, 'image/svg+xml')
+    await putObject('3/x', bytes, 'image/x+xml')
+    await putObject('3/x', bytes, 'video/x+xml')
+    for (const type of ['image/png', 'video/mp4', 'font/woff2']) await putObject('3/ok', bytes, type)
+    const sent = PutObjectCommand.mock.calls.map(([input]) => (input as { ContentDisposition?: string }).ContentDisposition)
+    expect(sent).toEqual(['attachment', 'attachment', 'attachment', undefined, undefined, undefined])
+  })
   it('points the client at the R2 endpoint with region auto', async () => {
     const { putObject } = await load(FULL)
     await putObject('a', bytes, 'image/png')
