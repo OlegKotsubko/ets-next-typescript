@@ -43,8 +43,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   // A fullscreen take under the controller's stinger (etalon: preview with
   // user.settings.mixer): the stinger plays first and covers the change.
   const stinger = payload.isFullscreen ? parsedStinger.stinger : undefined
-  if (stinger) playStinger(rundown.uuid, 'preview', stinger)
+  const by = { userId: user.id, projectId: rundown.projectId }
+  if (stinger) playStinger(rundown.uuid, 'preview', stinger, by)
   const set = upsertById(getSnapshot(rundown.uuid, 'preview'), stinger ? withoutMixers(payload) : payload)
-  publish(rundown.uuid, 'preview', { type: 'preview', data: set })
+  publish(rundown.uuid, 'preview', { type: 'preview', data: set }, by)
   return new Response(null, { status: 200 })
 }

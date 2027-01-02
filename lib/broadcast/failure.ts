@@ -47,7 +47,7 @@ export function describeBroadcastFailure(endpointName: string, rejection: Reject
     if (detail === 'Rundown not found') return { message: `${label} failed — this rundown no longer exists.`, stale: false }
     return { message: `${label} failed — this overlay no longer exists. Refresh the page.`, stale: true }
   }
-  if (status === 401) return { message: `${label} failed — your session expired. Sign in again.`, stale: false }
+  if (status === 401) return { message: `${label} failed — ${detail ?? 'your session expired. Sign in again.'}`, stale: false }
   if (status === 400) return { message: `${label} rejected — ${detail ?? 'the server refused these values.'}`, stale: false }
   if (typeof status === 'string') return { message: `${label} failed — could not reach the server.`, stale: false }
 

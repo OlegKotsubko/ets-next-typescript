@@ -4,6 +4,7 @@ import { admin } from 'better-auth/plugins'
 import { defaultAc } from 'better-auth/plugins/admin/access'
 import { db } from '@/db'
 import * as schema from '@/db/schema'
+import { BLOCKED_MESSAGE } from '@/lib/access/blocked'
 import type { Role } from '@/lib/access/roles'
 
 // The Neon HTTP driver has no transaction support (`db.transaction()` throws),
@@ -33,7 +34,7 @@ const accounts = admin({
     superadmin, title: nothing, midi: nothing, data: nothing,
   } satisfies Record<Role, unknown>,
   adminRoles: ['superadmin'],
-  bannedUserMessage: 'This account is blocked. Ask a superadmin to unblock it.',
+  bannedUserMessage: BLOCKED_MESSAGE,
 })
 
 export const auth = betterAuth({

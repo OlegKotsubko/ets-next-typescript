@@ -27,8 +27,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   // Full-screen take clears the current air set first (the take rule).
   const base = payload.isFullscreen ? [] : getSnapshot(rundown.uuid, 'air')
   const stinger = payload.isFullscreen ? parsedStinger.stinger : undefined
-  if (stinger) playStinger(rundown.uuid, 'air', stinger)
   const by = { userId: user.id, projectId: rundown.projectId }
+  if (stinger) playStinger(rundown.uuid, 'air', stinger, by)
   publish(rundown.uuid, 'air', { type: 'air', data: upsertById(base, stinger ? withoutMixers(payload) : payload) }, by)
   return new Response(null, { status: 200 })
 }

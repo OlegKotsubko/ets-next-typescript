@@ -2,6 +2,8 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { projectMembers } from '@/db/schema'
 import { auth } from '@/lib/auth'
+import { SIGNED_OUT_MESSAGE } from '@/lib/auth-guard'
+import { BLOCKED_MESSAGE, isBlocked } from './blocked'
 import { can, parseRoles, type Area, type Role } from './roles'
 
 export type AppUser = { id: string; name: string; email: string; roles: Role[] }
@@ -28,7 +30,10 @@ export async function worksIn(user: AppUser, projectId: string | number): Promis
  */
 export async function authorize(req: Request, area: Area, projectId?: string): Promise<AppUser | Response> {
   const user = await getUser(req.headers)
-  if (!user) return new Response('Unauthorized', { status: 401 })
+  if (!user) {
+    // Always JSON: the browser reports a body it cannot parse as a lost server.
+    return Response.json({ error: await isBlocked(req.headers) ? BLOCKED_MESSAGE : SIGNED_OUT_MESSAGE }, { status: 401 })
+  }
   if (!can(user.roles, area) || (projectId !== undefined && !await worksIn(user, projectId))) {
     return Response.json({ error: 'You have no access to this' }, { status: 403 })
   }

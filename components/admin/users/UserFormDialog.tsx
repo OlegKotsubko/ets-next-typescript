@@ -142,7 +142,7 @@ export function UserFormDialog({
             <Controller name="blocked"
               control={control}
               render={({ field }) => (
-                <FormControlLabel label="Blocked — cannot sign in"
+                <FormControlLabel label="Blocked — cannot sign in, titles are taken off air"
                   control={(
                     <Switch checked={field.value}
                       onChange={(_e, on) => field.onChange(on)} />

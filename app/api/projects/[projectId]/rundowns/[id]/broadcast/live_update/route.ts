@@ -31,8 +31,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   const liveFields = new Set(describeModel(overlay.model).filter((f) => f.can_live_update).map((f) => f.name))
   const filtered = Object.fromEntries(Object.entries(widget).filter(([k]) => liveFields.has(k)))
   const data = { id: Number(overlayId), widget: filtered }
-  publish(rundown.uuid, 'preview', { type: 'live_update', data })
   const by = { userId: user.id, projectId: rundown.projectId }
+  publish(rundown.uuid, 'preview', { type: 'live_update', data }, by)
   publish(rundown.uuid, 'air', { type: 'live_update', data }, by)
   return new Response(null, { status: 200 })
 }

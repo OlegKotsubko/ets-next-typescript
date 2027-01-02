@@ -43,6 +43,11 @@ describe('describeBroadcastFailure', () => {
     expect(describeBroadcastFailure('hide', { status: 401, data: null }).message).toMatch(/sign in/i)
   })
 
+  it('says that the account is blocked', () => {
+    expect(describeBroadcastFailure('air', { status: 401, data: { error: 'This account is blocked.' } }).message)
+      .toBe('Take to air failed — This account is blocked.')
+  })
+
   it('explains a transport failure', () => {
     expect(describeBroadcastFailure('air', { status: 'FETCH_ERROR', error: 'boom' }).message)
       .toMatch(/could not reach the server/i)

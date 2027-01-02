@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { publish } from './bus'
+import { publish, type Actor } from './bus'
 import type { Channel, OverlayPayload } from './types'
 
 // The controller's global stinger (etalon user settings `mixer`): a video URL
@@ -20,6 +20,6 @@ export function withoutMixers(p: OverlayPayload): OverlayPayload {
 }
 
 /** Publishes `play_mixer` ahead of the set it covers. Not part of the snapshot. */
-export function playStinger(uuid: string, channel: Channel, mixer: string): void {
-  publish(uuid, channel, { type: 'play_mixer', data: { mixer } })
+export function playStinger(uuid: string, channel: Channel, mixer: string, by: Actor): void {
+  publish(uuid, channel, { type: 'play_mixer', data: { mixer } }, by)
 }
