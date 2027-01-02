@@ -38,6 +38,17 @@ describe('limits on the public broadcast addresses', () => {
     expect(visit('/air/u1', '1.2.3.4, 10.0.0.1').status).toBe(429)
   })
 
+  it('counts an IPv6 network as one visitor: a single one has billions of addresses', () => {
+    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i++) visit('/air/u1', `2001:db8:0:1::${i.toString(16)}`)
+    expect(visit('/air/u1', '2001:0db8::1:aaaa:bbbb:cccc:dddd').status).toBe(429)
+    expect(visit('/air/u1', '2001:db8:0:2::1').status).toBe(200)
+  })
+
+  it('knows an IPv4 address written as IPv6', () => {
+    useUp()
+    expect(visit('/air/u1', '::ffff:10.0.0.1').status).toBe(429)
+  })
+
   it('leaves the signed-in area to its session check', () => {
     useUp()
     expect(visit('/api/projects').status).toBe(401)

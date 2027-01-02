@@ -19,7 +19,11 @@ describe('security headers', () => {
 
   it('run no scripts from uploaded files, and win over the general rule', () => {
     expect(headersOf('/media/:path*')['Content-Security-Policy']).toMatch(/^sandbox; default-src 'none'/)
-    expect(rules.at(-1)!.source).toBe('/media/:path*')
+  })
+
+  it('cannot be avoided by writing the address in code: /%6dedia is /media', () => {
+    expect(headersOf('/:path(.*%.*)')['Content-Security-Policy']).toMatch(/^sandbox; default-src 'none'/)
+    expect(rules.map((r) => r.source)).toEqual(['/:path*', '/media/:path*', '/:path(.*%.*)'])
   })
 
   it('has no image optimizer to attack', () => {

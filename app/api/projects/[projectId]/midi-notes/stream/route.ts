@@ -18,5 +18,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ projectI
     return followUser({ userId: sender, projectId: Number(projectId) }, (changes) => {
       send(`event: changes\ndata: ${JSON.stringify(changes)}\n\n`)
     })
-  })
+  }, user.id)
 }

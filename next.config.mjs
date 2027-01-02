@@ -25,6 +25,9 @@ const uploadsCsp = "sandbox; default-src 'none'; img-src 'self' data:; media-src
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // AGENTS.md is ours: `next dev` would add its own blocks to it.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Nothing uses next/image, and its public address has had critical holes.
   images: { unoptimized: true },
   async headers() {
@@ -39,6 +42,9 @@ const nextConfig = {
       },
       // Last: for the same header the later rule wins.
       { source: '/media/:path*', headers: [{ key: 'Content-Security-Policy', value: uploadsCsp }] },
+      // /%6dedia/… serves the same files but does not match the rule above. No
+      // page of ours has a % in its path.
+      { source: '/:path(.*%.*)', headers: [{ key: 'Content-Security-Policy', value: uploadsCsp }] },
     ]
   },
 }

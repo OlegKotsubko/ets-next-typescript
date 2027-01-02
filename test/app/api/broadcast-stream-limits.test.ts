@@ -10,7 +10,7 @@ vi.mock('@/db', () => ({ db: drizzle(() => lookup()) }))
 
 const { GET } = await import('@/app/api/broadcast/[rundownUuid]/stream/route')
 const { isLive, publish, resetBus } = await import('@/lib/broadcast/bus')
-const { MAX_STREAMS_PER_IP, resetLimits } = await import('@/lib/access/limits')
+const { MAX_STREAMS, MAX_STREAMS_PER_IP, resetLimits, takeStream } = await import('@/lib/access/limits')
 
 const open = (uuid = UUID, { ip = '10.0.0.1', signal }: { ip?: string; signal?: AbortSignal } = {}) => GET(
   new Request('http://localhost/x?channel=air', { headers: { 'x-forwarded-for': ip }, signal }),
@@ -89,6 +89,12 @@ describe('who may hold a broadcast stream open', () => {
     expect(await text(other)).toContain('event: air')
     leave.abort()
     expect(await text((await open()).body!.getReader())).toContain('event: air')
+  })
+
+  it('keeps room for signed-in users when the public streams are used up', () => {
+    for (let i = 0; i < MAX_STREAMS; i++) takeStream(`10.1.${i >> 8}.${i & 255}`)
+    expect(takeStream('10.9.9.9')).toBeNull()
+    expect(takeStream('anna', true)).not.toBeNull()
   })
 
   it('drops a viewer that stopped reading instead of queueing forever', async () => {

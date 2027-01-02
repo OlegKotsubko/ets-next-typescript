@@ -20,10 +20,14 @@ export function retryLater(): Response {
 /**
  * An open event stream. `start` gets `send` for whole frames and returns what
  * to undo when the viewer leaves. The heartbeat keeps anything between us and
- * the viewer from closing a quiet stream.
+ * the viewer from closing a quiet stream. Pass `userId` when they are signed in.
  */
-export function eventStream(req: Request, start: (send: (frame: string) => void) => () => void): Response {
-  const release = takeStream(clientIp(req.headers))
+export function eventStream(
+  req: Request,
+  start: (send: (frame: string) => void) => () => void,
+  userId?: string,
+): Response {
+  const release = userId ? takeStream(userId, true) : takeStream(clientIp(req.headers))
   if (!release) return retryLater()
 
   let end = () => {}
