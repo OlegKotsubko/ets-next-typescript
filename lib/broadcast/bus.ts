@@ -36,7 +36,18 @@ export function followUser(actor: Actor, cb: Follower): () => void {
   }
 }
 
+// Users blocked since the server started. A press may pass its access check just
+// before the block and get here after it; no request outlives a restart.
+const blocked = new Set<string>()
+
+export function setBlocked(userId: string, on: boolean): void {
+  if (on) blocked.add(userId)
+  else blocked.delete(userId)
+}
+
+/** Pass `by` for anything a person pressed: nothing goes out for a blocked user. */
 export function publish(uuid: string, channel: Channel, event: BroadcastEvent, by?: Actor): void {
+  if (by && blocked.has(by.userId)) return
   const e = ensure(uuid, channel)
   const before = e.snapshot
   e.snapshot = applyEvent(before, event)
@@ -65,4 +76,5 @@ export function getSnapshot(uuid: string, channel: Channel): OverlayPayload[] {
 export function resetBus(): void {
   channels.clear()
   followers.clear()
+  blocked.clear()
 }

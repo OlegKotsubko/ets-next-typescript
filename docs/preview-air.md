@@ -124,7 +124,7 @@ The stream **replays the current set** to every newly-connecting client (as `air
 
 Publishing is an in-process pub/sub keyed by `(rundownUuid, channel)`, holding a stateful snapshot per key (for replay). The AIR/TAKE/preview/hide routes (Node — they need `auth` + `db`, and look up the rundown's uuid by its id) call `publish()`; the SSE stream `subscribe()`s and forwards.
 
-A publish on Air also names the signed-in user (`by`), so a MIDI page following that user hears what they changed ([midi.md](./midi.md)).
+A publish also names the signed-in user (`by`), so a MIDI page following that user hears what they changed on Air ([midi.md](./midi.md)), and nothing goes out for a user who was just blocked ([auth.md](./auth.md)).
 
 ### Caveat: single-server pub/sub
 

@@ -112,13 +112,21 @@ describe('users API', () => {
       publish(uuid, 'air', { type: 'air', data: [title] })
       publish(uuid, 'preview', { type: 'preview', data: [title] })
     }
-    api.adminUpdateUser.mockImplementation(async () => { expect(getSnapshot('hers', 'air')).toHaveLength(1) })
+    api.adminUpdateUser.mockImplementationOnce(async () => { expect(getSnapshot('hers', 'air')).toHaveLength(1) })
     answers = [[], [['hers', 3]]] // her sessions, then her rundowns
     expect((await item.PATCH(send({ ...anna, password: '', blocked: true }), at('a'))).status).toBe(200)
     expect(queries[1]).toMatchObject({ sql: expect.stringMatching(/from "rundowns" where "rundowns"."user_id" = \$1/), params: ['a'] })
     expect(getSnapshot('hers', 'air')).toEqual([])
     expect(getSnapshot('hers', 'preview')).toEqual([])
     expect(getSnapshot('other', 'air')).toHaveLength(1)
+
+    // A press the server accepted just before the block arrives late.
+    const late = () => publish('hers', 'air', { type: 'air', data: [title] }, { userId: 'a', projectId: 3 })
+    late()
+    expect(getSnapshot('hers', 'air')).toEqual([])
+    await item.PATCH(send({ ...anna, password: '', blocked: false }), at('a'))
+    late()
+    expect(getSnapshot('hers', 'air')).toHaveLength(1)
   })
 
   it('leaves titles on air when the block is refused, or when the edit is not a block', async () => {

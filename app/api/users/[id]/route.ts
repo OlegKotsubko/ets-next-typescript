@@ -6,6 +6,7 @@ import { rememberSessions } from '@/lib/access/blocked'
 import { deleteRundowns, takeOffUser } from '@/lib/access/rundown'
 import { refusable, setTournaments } from '@/lib/access/users'
 import { auth } from '@/lib/auth'
+import { setBlocked } from '@/lib/broadcast/bus'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -36,7 +37,9 @@ export async function PATCH(req: Request, { params }: Params) {
     headers,
   }))
   if (updated instanceof Response) return updated
-  if (blocked) await takeOffUser(id, me) // after the block, so they cannot put anything back
+  // Their presses stop reaching the bus first, so none still under way can put a title back.
+  setBlocked(id, blocked)
+  if (blocked) await takeOffUser(id, me)
   await setTournaments(id, projectIds)
 
   if (password) {

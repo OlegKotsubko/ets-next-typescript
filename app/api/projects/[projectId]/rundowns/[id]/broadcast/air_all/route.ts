@@ -26,7 +26,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
   // etalon for_air_is_fullscreen: any fullscreen template in the take.
   const fullscreen = staged.some((o) => o.isFullscreen)
   const stinger = fullscreen ? parsedStinger.stinger : undefined
-  if (stinger) playStinger(rundown.uuid, 'air', stinger)
+  const by = { userId: user.id, projectId: rundown.projectId }
+  if (stinger) playStinger(rundown.uuid, 'air', stinger, by)
   const onAir = getSnapshot(rundown.uuid, 'air')
   // A button pressed on preview (a timer's start) stays on preview: a title
   // reaches air with only the last button pressed there, if any.
@@ -34,7 +35,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ project
     ...o, data: { ...o.data, command: onAir.find((a) => a.id === o.id)?.data.command },
   }))
   const base = fullscreen ? [] : onAir
-  const by = { userId: user.id, projectId: rundown.projectId }
   publish(rundown.uuid, 'air', { type: 'air', data: taken.reduce(upsertById, base) }, by)
   return new Response(null, { status: 200 })
 }

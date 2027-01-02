@@ -43,7 +43,7 @@ MIDI page ◀──SSE …/midi-notes/stream?sender=<userId>── followUser({ 
 MIDI device  [0x90 + channel − 1, note, velocity]
 ```
 
-- `lib/broadcast/bus.ts`: every route that can change Air passes `by`, the signed-in user. **A new publishing route must do the same**, or followers will not hear it. A failing follower never fails a take, and a take reads nothing extra from the database.
+- `lib/broadcast/bus.ts`: every broadcast route passes `by`, the signed-in user. **A new publishing route must do the same**, or followers will not hear it and a user blocked mid-press could still change the picture. A failing follower never fails a take, and a take reads nothing extra from the database.
 - `lib/broadcast/airChanges.ts`: what an event did to the set on air.
 - `lib/midi/useFollowSender.ts` (the stream), `lib/midi/useMidiOutputs.ts` (Web MIDI), `components/admin/midi/*` (the page).
 - `midi_notes` table: one row per note, `user_id` = whose list. All `midi-notes` routes are limited to the signed-in user. Deleting a title or rundown deletes its notes.

@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { followUser, publish, resetBus } from '@/lib/broadcast/bus'
+import {
+  followUser, getSnapshot, publish, resetBus, setBlocked, subscribe,
+} from '@/lib/broadcast/bus'
+import { playStinger } from '@/lib/broadcast/stinger'
 import type { OverlayPayload } from '@/lib/broadcast/types'
 
 // Every route that can change Air names the signed-in user, so a MIDI page
@@ -10,6 +13,7 @@ const dbMock = { select: vi.fn(), update: vi.fn() }
 vi.mock('@/db', () => ({ db: dbMock }))
 
 const routes = {
+  preview: await import('@/app/api/projects/[projectId]/rundowns/[id]/broadcast/preview/route'),
   air: await import('@/app/api/projects/[projectId]/rundowns/[id]/broadcast/air/route'),
   air_all: await import('@/app/api/projects/[projectId]/rundowns/[id]/broadcast/air_all/route'),
   hide: await import('@/app/api/projects/[projectId]/rundowns/[id]/broadcast/hide/route'),
@@ -53,5 +57,34 @@ describe('broadcast routes: who changed air', () => {
     const res = await routes[name].POST(req, { params: Promise.resolve({ projectId: '3', id: '4' }) })
     expect(res.status).toBe(200)
     expect(seen.mock.calls).toEqual([[[{ overlayId: 9, action }]]])
+  })
+
+  const all = [...cases, { name: 'preview' as const, body: { overlayId: 9 } }]
+  it.each(all)('$name sends nothing when its user is blocked halfway through', async ({ name, body }) => {
+    publish('rd', 'air', { type: 'air', data: [live] })
+    publish('rd', 'preview', { type: 'preview', data: [live] })
+    const sent = vi.fn()
+    subscribe('rd', 'air', sent)
+    subscribe('rd', 'preview', sent)
+    // The request is past its access check when the block lands.
+    dbMock.select.mockReset()
+      .mockReturnValueOnce({ from: () => ({ where: async () => { setBlocked('anna', true); return [rundown] } }) })
+      .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([overlay]) }) })
+    const req = new Request('http://localhost/x', { method: 'POST', body: JSON.stringify(body) })
+    await routes[name].POST(req, { params: Promise.resolve({ projectId: '3', id: '4' }) })
+    expect(dbMock.select).toHaveBeenCalled()
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('plays no stinger for a blocked user, and works again once they are unblocked', () => {
+    const anna = { userId: 'anna', projectId: 3 }
+    const sent = vi.fn()
+    subscribe('rd', 'air', sent)
+    setBlocked('anna', true)
+    playStinger('rd', 'air', 'https://x/s.webm', anna)
+    expect(sent).not.toHaveBeenCalled()
+    setBlocked('anna', false)
+    publish('rd', 'air', { type: 'air', data: [live] }, anna)
+    expect(getSnapshot('rd', 'air')).toHaveLength(1)
   })
 })

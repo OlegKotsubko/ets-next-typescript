@@ -26,7 +26,7 @@ Roles add up, and count in every tournament the person is assigned to. The rules
 
 ### Managing users
 
-`/users` (account menu → Users, superadmins only): name, email, roles, tournaments, password, block, delete. No email is sent; the superadmin passes the password on. **Only superadmins change passwords**: other people's here, their own in the account menu, which signs out their other devices. A new password set by a superadmin, or a block, signs the person out everywhere. A page a blocked person still has open says so on the next press (`lib/access/blocked.ts`; after a server restart it says "signed out"). Blocking also takes everything in their rundowns off preview and air, as nobody else could hide it; unblocking does not put it back.
+`/users` (account menu → Users, superadmins only): name, email, roles, tournaments, password, block, delete. No email is sent; the superadmin passes the password on. **Only superadmins change passwords**: other people's here, their own in the account menu, which signs out their other devices. A new password set by a superadmin, or a block, signs the person out everywhere. A page a blocked person still has open says so on the next press (`lib/access/blocked.ts`; after a server restart it says "signed out"). Blocking also takes everything in their rundowns off preview and air, as nobody else could hide it; unblocking does not put it back. From then on `publish()` drops whatever that user sends, including a press already under way (`setBlocked` in `lib/broadcast/bus.ts`).
 
 - You cannot block, delete or demote yourself, so a superadmin always remains.
 - Names are required and cannot be an email: other operators see them (the MIDI sender list).
