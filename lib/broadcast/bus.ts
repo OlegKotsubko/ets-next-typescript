@@ -1,9 +1,10 @@
 import { airChanges, type AirChange } from './airChanges'
 import { applyEvent } from './liveReducer'
+import { loadLive, saveLive } from './savedState'
 import type { BroadcastEvent, Channel, OverlayPayload } from './types'
 
 type Entry = { subs: Set<(e: BroadcastEvent) => void>; snapshot: OverlayPayload[] }
-const channels = new Map<string, Entry>()
+const channels = new Map<string, Entry>(loadLive().map(([key, snapshot]) => [key, { subs: new Set(), snapshot }]))
 
 function keyOf(uuid: string, channel: Channel) {
   return `${uuid}:${channel}`
@@ -69,6 +70,9 @@ export function publish(uuid: string, channel: Channel, event: BroadcastEvent, b
   e.snapshot = applyEvent(before, event)
   for (const cb of e.subs) cb(event)
   prune(uuid, channel)
+  if (before.length > 0 || e.snapshot.length > 0) {
+    saveLive([...channels].filter(([, c]) => c.snapshot.length > 0).map(([key, c]) => [key, c.snapshot]))
+  }
 
   const listening = by && channel === 'air' ? followers.get(actorKey(by)) : undefined
   if (!listening) return

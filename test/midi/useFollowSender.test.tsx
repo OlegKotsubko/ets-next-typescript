@@ -39,7 +39,8 @@ describe('useFollowSender', () => {
     expect(newer).toHaveBeenCalledTimes(1)
   })
 
-  it('says when the connection is lost, comes back, or is refused for good', () => {
+  it('says when the connection is lost, comes back, or is refused, and keeps trying', () => {
+    vi.useFakeTimers()
     const { result } = setup('ben')
     act(() => FakeEventSource.last.emit('open'))
     act(() => FakeEventSource.last.emit('error'))
@@ -49,6 +50,11 @@ describe('useFollowSender', () => {
     FakeEventSource.last.readyState = 2
     act(() => FakeEventSource.last.emit('error'))
     expect(result.current).toBe('refused')
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(FakeEventSource.opened).toBe(2)
+    act(() => FakeEventSource.last.emit('open'))
+    expect(result.current).toBe('connected')
+    vi.useRealTimers()
   })
 
   it('stops on disconnect', () => {

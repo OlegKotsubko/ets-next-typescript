@@ -28,10 +28,10 @@ Single instance is deliberate — the bus is single-process (see [§10](#10-sing
 
 ## 1. Provision the server
 
-- **Hetzner Cloud**, Ubuntu 24.04 LTS. A **CPX21/CPX31** (2–4 vCPU, 4–8 GB) is a sane start; broadcast serves video, so give it headroom (and put media behind a CDN — [§6](#6-media-storage)).
+- **Hetzner Cloud**, Ubuntu 24.04 LTS, with an IPv4 address (GitHub Actions needs one). **CX33** (4 vCPU, 8 GB) is ample for a handful of operators: the app uses 100–300 MB, titles are drawn on the OBS machine and media comes from R2. CX23 (4 GB) also works. GitHub builds the app, the server never does.
 - Create a non-root sudo user, add your SSH key, disable password login.
 - Firewall (Hetzner Cloud Firewall or `ufw`): allow **22, 80, 443** only.
-- Install **Node 20+** (`nodesource` or `nvm`), `git`, and Caddy.
+- Install **Node 24** from `nodesource` (the version CI builds with, at `/usr/bin/node`) and Caddy.
 
 ## 2. Environment variables
 
@@ -53,13 +53,15 @@ NODE_ENV="production"
 - `BETTER_AUTH_URL` **must** match the public origin the browser sees, or login cookies are dropped.
 - Use a different `BETTER_AUTH_SECRET` from dev.
 
-## 3. Build & run under systemd
+## 3. Run under systemd
+
+The server holds finished builds only: `/srv/ets/releases/<commit>`, with `/srv/ets/current` pointing at the live one. The user `ets` runs the app and receives builds; the one thing it may do as root is restart the app.
 
 ```bash
-sudo mkdir -p /srv/ets && sudo chown $USER /srv/ets
-git clone <repo-url> /srv/ets && cd /srv/ets
-npm ci
-npm run build            # prebuild runs titles:generate (overlay registry)
+sudo useradd --create-home --shell /bin/bash ets
+sudo install -d -o ets -g ets /srv/ets /srv/ets/releases
+echo 'ets ALL=(root) NOPASSWD: /usr/bin/systemctl restart ets' | sudo tee /etc/sudoers.d/ets
+sudo chmod 440 /etc/sudoers.d/ets && sudo visudo -c
 ```
 
 `/etc/systemd/system/ets.service`:
@@ -70,21 +72,26 @@ Description=ETS (Next.js)
 After=network.target
 
 [Service]
-Type=simple
 User=ets
-WorkingDirectory=/srv/ets
+WorkingDirectory=/srv/ets/current
 EnvironmentFile=/etc/ets/ets.env
-# bind to loopback; Caddy terminates TLS and proxies in
-ExecStart=/usr/bin/npm run start -- --hostname 127.0.0.1 --port 3000
-Restart=on-failure
-RestartSec=2
+# loopback only; Caddy terminates TLS and proxies in
+Environment=HOSTNAME=127.0.0.1 PORT=3000
+# what is on air, kept across restarts (creates /var/lib/ets)
+StateDirectory=ets
+Environment=LIVE_STATE_FILE=/var/lib/ets/live.json
+ExecStart=/usr/bin/node server.js
+# open OBS streams keep the app from stopping by itself
+TimeoutStopSec=3
+Restart=always
+RestartSec=1
 
 [Install]
 WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now ets
+sudo systemctl daemon-reload && sudo systemctl enable ets   # the first Deploy starts it
 journalctl -u ets -f      # follow logs
 ```
 
@@ -99,8 +106,11 @@ ets.your-domain.tv {
     @sse path /api/broadcast/*
     reverse_proxy @sse 127.0.0.1:3000 {
         flush_interval -1          # stream immediately, no buffering
+        lb_try_duration 15s        # while the app restarts, wait for it instead of failing
     }
-    reverse_proxy 127.0.0.1:3000
+    reverse_proxy 127.0.0.1:3000 {
+        lb_try_duration 15s
+    }
 }
 ```
 
@@ -178,43 +188,38 @@ npm run db:generate
 DATABASE_URL="<dev url>" npm run db:migrate
 git add db/schema.ts db/migrations && git commit -m "db: <change>"
 
-# prod: from a dev machine or CI (or on the server before restart)
+# prod: from a dev machine, before pressing Deploy
 DATABASE_URL="<prod url>" npm run db:migrate
-```
-
-CI example (gate on schema changes to `main`):
-
-```yaml
-# .github/workflows/migrate-prod.yml
-name: Migrate production database
-on:
-  push: { branches: [main], paths: ['db/migrations/**', 'db/schema.ts'] }
-jobs:
-  migrate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm ci
-      - run: npm run db:migrate
-        env: { DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }} }
 ```
 
 ## 8. Deploying a new version
 
-A minimal `deploy.sh` on the server (trigger it over SSH from CI, or a git webhook):
+Two GitHub workflows (`.github/workflows/`):
 
-```bash
-cd /srv/ets
-git pull --ff-only
-npm ci
-npm run build            # titles:generate + next build
-# apply any pending migration here if the schema changed (see §7)
-sudo systemctl restart ets
-```
+1. **CI** runs by itself. On a pull request: lint, tests, build. After a merge to `main` it also puts the finished build on the server, next to the running one, which is not touched.
+2. **Deploy** runs only when someone presses **Actions → Deploy → Run workflow**. It switches the server to the newest commit on `main` and restarts the app: about 5 seconds, plus GitHub's own start-up.
 
-`systemctl restart` is a ~1–2s blip; OBS/operator SSE clients auto-reconnect and re-hydrate from the snapshot, so it's seamless **between** shows. Don't redeploy mid-broadcast. True zero-downtime would need two processes + a Caddy swap, but that reintroduces the split-process bus problem during the swap — not worth it for a single-operator tool.
+### Set up once
+
+1. Make a key for GitHub alone: `ssh-keygen -t ed25519 -N '' -C github-deploy -f ets_deploy`. Add `ets_deploy.pub` to `/home/ets/.ssh/authorized_keys` with `restrict ` in front of it.
+2. On GitHub, **Settings → Environments → New environment** `production`; under *Deployment branches* allow only `main`. Add its secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `DEPLOY_HOST` | the server's IP address (not the domain, if Cloudflare is in front) |
+   | `DEPLOY_SSH_KEY` | the whole `ets_deploy` file; then delete it from your computer |
+   | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <IP>` |
+3. **Settings → Secrets and variables → Actions → Variables**: the repository variable `DEPLOY_READY` = `true`. Until then CI only checks.
+
+GitHub's machines have no fixed addresses, so port 22 stays open to all: keep password login off.
+
+### During a show
+
+- Merge the fix during play and wait for its CI run to turn green. Nothing on screen changes.
+- In the timeout press **Run workflow**. OBS keeps its picture through the restart, reconnects by itself, and what was on air stays on air.
+- A page keeps the code it was opened with. To see a changed **title**, refresh its OBS/vMix source; refresh the controller too. A refreshed source plays the entrance again and starts a running countdown from its full time.
+- Colours, fonts and theme CSS need no deploy: save them in Data → Theme and refresh the source.
+- Not during a show: migrations and package updates.
 
 ## 9. Local development
 
@@ -235,7 +240,7 @@ One Node process = the in-process bus works. **Do not run two app servers behind
 ## 11. Observability & backups
 
 - **Logs:** `journalctl -u ets -f` (app) and Caddy's access log. Add **Sentry** later for error tracking.
-- **Health:** point an uptime check at `/login` (fast, public) or add a lightweight `/api/health` route.
+- **Health:** point an uptime check at `/login` (fast, public); Deploy waits for it too.
 - **DB backups:** Neon has PITR + branching; self-hosted → a `pg_dump` cron off-box.
 - **Media backups:** object storage is already durable; a Hetzner Volume → periodic snapshot.
 

@@ -118,7 +118,7 @@ This complements rather than replaces the CDN advice in [deployment.md §6](./de
 
 ## Reload recovery
 
-The stream **replays the current set** to every newly-connecting client (as `air`/`preview` events) before streaming live ones, so an OBS source refresh — or an operator reload — restores exactly what was on screen. State is transient (in process memory), never persisted; it survives a window reload while the instance stays warm, but not a full server restart (the single-server caveat below).
+The stream **replays the current set** to every newly-connecting client (as `air`/`preview` events) before streaming live ones, so an OBS source refresh — or an operator reload — restores exactly what was on screen. State lives in process memory. With `LIVE_STATE_FILE` set (production), every change is also written to that one small file, so a restart brings back what was out (`lib/broadcast/savedState.ts`); without it, as in development, a restart clears the screen. Pages reopen a stream the browser has given up on (`lib/broadcast/openStream.ts`), so OBS survives a restart without a reload.
 
 A made-up rundown id gets a 404; if the database cannot answer, the stream opens anyway, because a browser never retries a refused one. The bus forgets a rundown once nothing is out and nobody is watching. Limits per address: `docs/deployment.md` §4.
 
