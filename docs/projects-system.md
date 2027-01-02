@@ -70,7 +70,7 @@ Per-tournament media — decor/background images, background loops, and stinger 
 | Tournament (title, status, `overlayPacks[]`) | Database (`projects`) | Authored in-app (CRUD) |
 | Players, teams, talents, sponsors, theme (CSS + font list), assets | Database, `project_id`-scoped | Absorbed entity services; edited in the Data section |
 | Rundowns, overlays, and their per-instance data | Database | Edited in the Overlays editor; `data.widget` is JSONB. The rundown's public `uuid` is its broadcast address |
-| Live on-air / preview state | In-process bus (transient) | Broadcast is addressed by the rundown `uuid`; no display entity. On-air state is never persisted |
+| Live on-air / preview state | In-process bus (transient) | Broadcast is addressed by the rundown `uuid`; no display entity. Never in the database; production keeps it across restarts in one file (`deployment.md` §3) |
 
 ## Common pitfalls
 

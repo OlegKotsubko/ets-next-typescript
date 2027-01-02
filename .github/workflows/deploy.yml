@@ -1,0 +1,31 @@
+# Press "Run workflow" in a timeout: the newest commit on main, already on the
+# server since its CI run, goes live. Never runs by itself.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    concurrency: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Switch and restart
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077 && echo "$SSH_KEY" > ~/.ssh/id_ed25519)
+          ssh "dts@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/activate.sh

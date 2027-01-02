@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import type { AirChange } from '@/lib/broadcast/airChanges'
+import { openStream } from '@/lib/broadcast/openStream'
 
-/** `lost`: the browser is retrying. `refused`: it gave up (signed out, for example). */
+/** `lost`: the connection dropped. `refused`: the server said no (signed out, or restarting). Both are retried. */
 export type FollowStatus = 'off' | 'connecting' | 'connected' | 'lost' | 'refused'
 
 /** Hears what `sender` changes on air while it is set; null disconnects. */
@@ -18,12 +19,13 @@ export function useFollowSender(
 
   useEffect(() => {
     if (!sender) return undefined
-    const sse = new EventSource(`/api/projects/${projectId}/midi-notes/stream?sender=${encodeURIComponent(sender)}`)
-    sse.addEventListener('open', () => setStatus('connected'))
-    sse.addEventListener('error', () => setStatus(sse.readyState === EventSource.CLOSED ? 'refused' : 'lost'))
-    sse.addEventListener('changes', (ev) => latest.current(JSON.parse((ev as MessageEvent).data)))
+    const close = openStream(`/api/projects/${projectId}/midi-notes/stream?sender=${encodeURIComponent(sender)}`, (sse) => {
+      sse.addEventListener('open', () => setStatus('connected'))
+      sse.addEventListener('error', () => setStatus(sse.readyState === EventSource.CLOSED ? 'refused' : 'lost'))
+      sse.addEventListener('changes', (ev) => latest.current(JSON.parse((ev as MessageEvent).data)))
+    })
     return () => {
-      sse.close()
+      close()
       setStatus('connecting')
     }
   }, [projectId, sender])

@@ -25,6 +25,8 @@ const uploadsCsp = "sandbox; default-src 'none'; img-src 'self' data:; media-src
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // The deploy workflow's build: one folder that runs without node_modules.
+  output: process.env.BUILD_STANDALONE ? 'standalone' : undefined,
   // AGENTS.md is ours: `next dev` would add its own blocks to it.
   agentRules: false,
   experimental: { agentUpgrade: false },

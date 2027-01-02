@@ -1,0 +1,72 @@
+# Checks every pull request. For a commit on main it also puts the finished
+# build on the server, next to the running one. Going live is the Deploy workflow.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Type-checks too. The real values are read on the server when it starts.
+      - run: npm run build
+        env:
+          BUILD_STANDALONE: '1'
+          DATABASE_URL: postgresql://build:build@db.invalid/build
+          BETTER_AUTH_SECRET: only-for-the-build-never-used-to-sign
+          BETTER_AUTH_URL: http://localhost:3000
+      - name: Pack the release
+        run: |
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+          tar -czf release.tgz -C .next/standalone .
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release.tgz
+          retention-days: 7
+
+  # A job of its own, so that no package's code ever runs near the server's key.
+  upload:
+    needs: check
+    if: github.event_name == 'push' && vars.DEPLOY_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    concurrency: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Put the release on the server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077 && echo "$SSH_KEY" > ~/.ssh/id_ed25519)
+          scp release.tgz "dts@$HOST:/srv/dts/releases/$GITHUB_SHA.tgz"
+          ssh "dts@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/receive.sh

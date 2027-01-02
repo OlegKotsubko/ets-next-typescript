@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { applyEvent } from './liveReducer'
+import { openStream } from './openStream'
 import type { BroadcastEvent, OverlayPayload } from './types'
 
 // The controller's read of live state. Where the etalon persisted is_preview /
@@ -20,13 +21,13 @@ function useChannelIds(uuid: string | null, channel: 'preview' | 'air'): Set<num
       ref.current = applyEvent(ref.current, e)
       setIds(new Set(ref.current.map((o) => o.id)))
     }
-    const sse = new EventSource(`/api/broadcast/${uuid}/stream?channel=${channel}`)
     const onSet = (ev: MessageEvent) => apply({ type: channel, data: JSON.parse(ev.data) })
-    sse.addEventListener('air', onSet)
-    sse.addEventListener('preview', onSet)
-    sse.addEventListener('hide', (ev) => apply({ type: 'hide', data: JSON.parse((ev as MessageEvent).data) }))
-    sse.addEventListener('hide_all', () => apply({ type: 'hide_all' }))
-    return () => sse.close()
+    return openStream(`/api/broadcast/${uuid}/stream?channel=${channel}`, (sse) => {
+      sse.addEventListener('air', onSet)
+      sse.addEventListener('preview', onSet)
+      sse.addEventListener('hide', (ev) => apply({ type: 'hide', data: JSON.parse((ev as MessageEvent).data) }))
+      sse.addEventListener('hide_all', () => apply({ type: 'hide_all' }))
+    })
   }, [uuid, channel])
 
   return ids
