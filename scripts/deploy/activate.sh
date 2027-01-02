@@ -4,7 +4,7 @@
 set -euo pipefail
 
 sha=${1:?usage: activate.sh <commit sha>}
-root=${ETS_ROOT:-/srv/ets}
+root=${DTS_ROOT:-/srv/dts}
 release=$root/releases/$sha
 
 if [ ! -d "$release" ]; then
@@ -13,7 +13,7 @@ if [ ! -d "$release" ]; then
 fi
 
 ln -sfn "$release" "$root/current"
-sudo systemctl restart ets
+sudo systemctl restart dts
 
 for _ in $(seq 30); do
   if curl -fsS -o /dev/null --max-time 2 http://127.0.0.1:3000/login 2>/dev/null; then
@@ -22,5 +22,5 @@ for _ in $(seq 30); do
   fi
   sleep 1
 done
-echo "The app did not answer within 30 s. On the server: journalctl -u ets -n 100"
+echo "The app did not answer within 30 s. On the server: journalctl -u dts -n 100"
 exit 1

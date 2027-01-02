@@ -4,7 +4,7 @@
 set -euo pipefail
 
 sha=${1:?usage: receive.sh <commit sha>}
-root=${ETS_ROOT:-/srv/ets}
+root=${DTS_ROOT:-/srv/dts}
 archive=$root/releases/$sha.tgz
 
 rm -rf "$root/releases/$sha.new"

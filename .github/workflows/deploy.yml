@@ -28,4 +28,4 @@ jobs:
           install -d -m 700 ~/.ssh
           echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           (umask 077 && echo "$SSH_KEY" > ~/.ssh/id_ed25519)
-          ssh "ets@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/activate.sh
+          ssh "dts@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/activate.sh

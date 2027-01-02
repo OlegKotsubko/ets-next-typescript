@@ -4,6 +4,8 @@ ETS deploys as a **single always-on Node server** on a **Hetzner** VPS, behind *
 
 > **Why an always-on server, not serverless?** The broadcast bus is **in-process pub/sub** — the `take`/`publish` route and the SSE `/air` stream must run in the **same process** to share memory. Serverless (Netlify/Vercel) splits them across invocations/instances, so published events never reach the stream, and the ~10s function cap truncates SSE. One persistent Node process is the happy path. See [preview-air.md](./preview-air.md#the-in-process-bus).
 
+**The live site:** https://deff-titles.stream, a Hetzner CX23 in Falkenstein behind Cloudflare. On the server everything is called `dts` (Deff Titles System). It shares its Neon database (branch `live`) with development, on purpose: a migration or a delete made locally is live at once, so make a Neon backup branch first.
+
 ## Topology
 
 ```
@@ -35,18 +37,18 @@ Single instance is deliberate — the bus is single-process (see [§10](#10-sing
 
 ## 2. Environment variables
 
-Keep these in `/etc/ets/ets.env` (root-owned, `chmod 600`, **never committed**) so systemd can load them:
+Keep these in `/etc/dts/dts.env` (root-owned, `chmod 600`, **never committed**) so systemd can load them:
 
 ```env
 DATABASE_URL="postgresql://user:pass@ep-xxx.neon.tech/main?sslmode=require"
-BETTER_AUTH_URL="https://ets.your-domain.tv"
+BETTER_AUTH_URL="https://deff-titles.stream"
 BETTER_AUTH_SECRET="<32-byte hex — openssl rand -hex 32>"
 # media storage (Cloudflare R2) — set ALL FIVE, or none (see §6)
 S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com"   # no bucket name at the end
 S3_BUCKET="ets-media"
 S3_ACCESS_KEY_ID="..."
 S3_SECRET_ACCESS_KEY="..."
-MEDIA_PUBLIC_URL="https://pub-....r2.dev"                      # later: https://media.<your-domain>
+MEDIA_PUBLIC_URL="https://media.deff-titles.stream"
 NODE_ENV="production"
 ```
 
@@ -55,31 +57,31 @@ NODE_ENV="production"
 
 ## 3. Run under systemd
 
-The server holds finished builds only: `/srv/ets/releases/<commit>`, with `/srv/ets/current` pointing at the live one. The user `ets` runs the app and receives builds; the one thing it may do as root is restart the app.
+The server holds finished builds only: `/srv/dts/releases/<commit>`, with `/srv/dts/current` pointing at the live one. The user `dts` runs the app and receives builds; the one thing it may do as root is restart the app.
 
 ```bash
-sudo useradd --create-home --shell /bin/bash ets
-sudo install -d -o ets -g ets /srv/ets /srv/ets/releases
-echo 'ets ALL=(root) NOPASSWD: /usr/bin/systemctl restart ets' | sudo tee /etc/sudoers.d/ets
-sudo chmod 440 /etc/sudoers.d/ets && sudo visudo -c
+sudo useradd --create-home --shell /bin/bash dts
+sudo install -d -o dts -g dts /srv/dts /srv/dts/releases
+echo 'dts ALL=(root) NOPASSWD: /usr/bin/systemctl restart dts' | sudo tee /etc/sudoers.d/dts
+sudo chmod 440 /etc/sudoers.d/dts && sudo visudo -c
 ```
 
-`/etc/systemd/system/ets.service`:
+`/etc/systemd/system/dts.service`:
 
 ```ini
 [Unit]
-Description=ETS (Next.js)
+Description=DTS (Deff Titles System)
 After=network.target
 
 [Service]
-User=ets
-WorkingDirectory=/srv/ets/current
-EnvironmentFile=/etc/ets/ets.env
+User=dts
+WorkingDirectory=/srv/dts/current
+EnvironmentFile=/etc/dts/dts.env
 # loopback only; Caddy terminates TLS and proxies in
 Environment=HOSTNAME=127.0.0.1 PORT=3000
-# what is on air, kept across restarts (creates /var/lib/ets)
-StateDirectory=ets
-Environment=LIVE_STATE_FILE=/var/lib/ets/live.json
+# what is on air, kept across restarts (creates /var/lib/dts)
+StateDirectory=dts
+Environment=LIVE_STATE_FILE=/var/lib/dts/live.json
 ExecStart=/usr/bin/node server.js
 # open OBS streams keep the app from stopping by itself
 TimeoutStopSec=3
@@ -91,53 +93,47 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl daemon-reload && sudo systemctl enable ets   # the first Deploy starts it
-journalctl -u ets -f      # follow logs
+sudo systemctl daemon-reload && sudo systemctl enable dts   # the first Deploy starts it
+journalctl -u dts -f      # follow logs
 ```
 
 ## 4. Reverse proxy + TLS (Caddy)
 
-Caddy gives automatic HTTPS and streams SSE correctly. `/etc/caddy/Caddyfile`:
+Visitors reach the site through **Cloudflare** (orange cloud, SSL mode *Full (strict)*), which absorbs floods. Caddy gets the HTTPS certificate by itself and streams SSE correctly. `/etc/caddy/Caddyfile`:
 
 ```caddyfile
-ets.your-domain.tv {
-    encode zstd gzip
-    # Do NOT buffer/compress the SSE stream — OBS would freeze on a "connected" but silent feed
-    @sse path /api/broadcast/*
-    reverse_proxy @sse 127.0.0.1:3000 {
-        flush_interval -1          # stream immediately, no buffering
+{
+    servers {
+        # Cloudflare passes on who the visitor is; nobody else is believed.
+        trusted_proxies static <every range from https://www.cloudflare.com/ips/>
+        client_ip_headers Cf-Connecting-Ip
+    }
+}
+
+deff-titles.stream {
+    # live streams go out at once: never buffered or compressed
+    @stream path */stream
+    @rest not path */stream
+    encode @rest zstd gzip
+    reverse_proxy @stream 127.0.0.1:3000 {
+        header_up X-Forwarded-For {client_ip}
+        flush_interval -1
         lb_try_duration 15s        # while the app restarts, wait for it instead of failing
     }
     reverse_proxy 127.0.0.1:3000 {
+        header_up X-Forwarded-For {client_ip}
         lb_try_duration 15s
     }
 }
 ```
 
-The critical detail is **`flush_interval -1` on `/api/broadcast/*`** (and keeping compression off it). On **nginx** the equivalents are `proxy_buffering off; proxy_cache off; gzip off;` plus `proxy_http_version 1.1;` and a long `proxy_read_timeout` on that location.
+The critical detail is **`flush_interval -1` on the streams** (and keeping compression off them): without it OBS freezes on a "connected" but silent feed. The streams also send a **15 s heartbeat**, so Cloudflare does not close a quiet one.
 
-The SSE route also sends a **15s heartbeat**, which keeps any idle-timeout from closing the stream.
+`ufw` on the server lets only Cloudflare's ranges reach ports 80 and 443, so nobody can go around it; opening the site by the server's IP fails on purpose. If Cloudflare changes its ranges, update both `ufw` and the Caddyfile. To take Cloudflare out, run `ufw disable` first, then switch the DNS record to the grey cloud. Keep *Rocket Loader* and *Under Attack* mode off: OBS cannot pass a check page.
 
-### Floods and limits
+### Limits
 
-The app limits what one address may ask of the public broadcast pages (`lib/access/limits.ts`): 600 requests a minute and 200 open streams. A stream over the limit is told to retry in 10 s, never refused with an error, because a browser does not reconnect after one. Login allows 3 tries per 10 s (better-auth, production only). All of it goes by the `X-Forwarded-For` address Caddy adds, so the app must stay bound to loopback.
-
-None of this stops a flood from many addresses. For that, put **Cloudflare** in front (orange cloud on the DNS record), and then:
-
-- In the Hetzner firewall, allow 80 and 443 only from [Cloudflare's addresses](https://www.cloudflare.com/ips/); otherwise an attacker goes around it.
-- Give Caddy the same list and pass on the visitor's real address. Without this every visitor looks like Cloudflare, and they share one limit:
-
-  ```caddyfile
-  {
-      servers {
-          trusted_proxies static <Cloudflare's ranges>
-          client_ip_headers Cf-Connecting-Ip
-      }
-  }
-  # and in both reverse_proxy blocks:
-  #     header_up X-Forwarded-For {client_ip}
-  ```
-- Cloudflare's own limit on upload size (100 MB on the free plan) then applies too.
+The app limits what one address may ask of the public broadcast pages (`lib/access/limits.ts`): 600 requests a minute and 200 open streams. A stream over the limit is told to retry in 10 s, never refused with an error, because a browser does not reconnect after one. Login allows 3 tries per 10 s (better-auth, production only). All of it goes by the `X-Forwarded-For` address Caddy sets, so the app must stay bound to loopback. Cloudflare's free plan limits one upload to 100 MB.
 
 ### Security audit
 
@@ -166,10 +162,10 @@ The DB stores only **URLs**; the binaries (player photos, team/sponsor logos, to
   - **Shared `assets/` folder.** The header's **File Management** button (`components/admin/files/FileManagerDialog.tsx`, `POST /api/files`) uploads into the bucket's global `assets/` folder (`assets/<uuid>-<name>`) and offers each file's public address to copy. It lists nothing and deletes nothing; remove files by hand in the bucket. They are in no table, so `lib/storage/cleanup.ts` never touches them.
   - **Safety.** The API token should be *Object Read & Write* limited to this one bucket. Downloads are public by design (OBS cannot log in), so keep nothing private in it. Put a budget alert under Cloudflare Billing → Billable Usage; R2 has no hard spending cap. Keep a backup copy (e.g. `rclone sync` to the server).
 - **Hetzner Object Storage** — S3-compatible too, in the same datacenter, but with no CDN. It would work with the same code (different endpoint and public address).
-- **Local disk on a Hetzner Volume (simplest)** — attach a **Volume** (durable, survives rebuilds), mount at `/srv/ets-media`, write uploads there, and serve it from Caddy:
+- **Local disk on a Hetzner Volume (simplest)** — attach a **Volume** (durable, survives rebuilds), mount at `/srv/dts-media`, write uploads there, and serve it from Caddy:
   ```caddyfile
   handle_path /media/* {
-      root * /srv/ets-media
+      root * /srv/dts-media
       file_server
       header Cache-Control "public, max-age=31536000, immutable"
   }
@@ -201,13 +197,13 @@ Two GitHub workflows (`.github/workflows/`):
 
 ### Set up once
 
-1. Make a key for GitHub alone: `ssh-keygen -t ed25519 -N '' -C github-deploy -f ets_deploy`. Add `ets_deploy.pub` to `/home/ets/.ssh/authorized_keys` with `restrict ` in front of it.
+1. Make a key for GitHub alone: `ssh-keygen -t ed25519 -N '' -C github-deploy -f dts_github_deploy`. Add `dts_github_deploy.pub` to `/home/dts/.ssh/authorized_keys` with `restrict ` in front of it.
 2. On GitHub, **Settings → Environments → New environment** `production`; under *Deployment branches* allow only `main`. Add its secrets:
 
    | Secret | Value |
    |---|---|
-   | `DEPLOY_HOST` | the server's IP address (not the domain, if Cloudflare is in front) |
-   | `DEPLOY_SSH_KEY` | the whole `ets_deploy` file; then delete it from your computer |
+   | `DEPLOY_HOST` | the server's IP address (not the domain: Cloudflare does not pass SSH) |
+   | `DEPLOY_SSH_KEY` | the whole `dts_github_deploy` file; then delete it from your computer |
    | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 <IP>` |
 3. **Settings → Secrets and variables → Actions → Variables**: the repository variable `DEPLOY_READY` = `true`. Until then CI only checks.
 
@@ -239,7 +235,7 @@ One Node process = the in-process bus works. **Do not run two app servers behind
 
 ## 11. Observability & backups
 
-- **Logs:** `journalctl -u ets -f` (app) and Caddy's access log. Add **Sentry** later for error tracking.
+- **Logs:** `journalctl -u dts -f` (app) and Caddy's access log. Add **Sentry** later for error tracking.
 - **Health:** point an uptime check at `/login` (fast, public); Deploy waits for it too.
 - **DB backups:** Neon has PITR + branching; self-hosted → a `pg_dump` cron off-box.
 - **Media backups:** object storage is already durable; a Hetzner Volume → periodic snapshot.
@@ -250,4 +246,4 @@ One Node process = the in-process bus works. **Do not run two app servers behind
 - **Self-hosted Postgres won't connect.** The app ships the Neon **HTTP** driver — it only speaks to Neon. Stay on Neon, or switch `db/index.ts` to `node-postgres`.
 - **Login redirect loop after going live.** `BETTER_AUTH_URL` doesn't match the public origin; cookies are dropped. Set it to your real `https://` domain and restart.
 - **500s after a deploy.** Code expects a column the DB doesn't have — you skipped the migration. Migrate **before** restarting (§7).
-- **`.env`/`ets.env` committed.** Rotate `BETTER_AUTH_SECRET` and DB credentials immediately; keep secrets out of git.
+- **`.env`/`dts.env` committed.** Rotate `BETTER_AUTH_SECRET` and DB credentials immediately; keep secrets out of git.

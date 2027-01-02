@@ -68,5 +68,5 @@ jobs:
           install -d -m 700 ~/.ssh
           echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           (umask 077 && echo "$SSH_KEY" > ~/.ssh/id_ed25519)
-          scp release.tgz "ets@$HOST:/srv/ets/releases/$GITHUB_SHA.tgz"
-          ssh "ets@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/receive.sh
+          scp release.tgz "dts@$HOST:/srv/dts/releases/$GITHUB_SHA.tgz"
+          ssh "dts@$HOST" bash -s "$GITHUB_SHA" < scripts/deploy/receive.sh
