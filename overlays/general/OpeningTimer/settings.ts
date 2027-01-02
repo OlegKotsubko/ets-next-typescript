@@ -8,7 +8,7 @@ const settings: OverlaySettings = {
   // NOT under /projects/ — proxy.ts matches `/projects/:path*` and would 307
   // the file to /login.
   preview: {
-    default: 'https://pub-591e58c1143f47838cee1e01c8109f33.r2.dev/assets/6a8085a3-c4f1-4c34-afcc-317cbab862a5-timer.jpg'
+    default: 'https://media.deff-titles.stream/assets/6a8085a3-c4f1-4c34-afcc-317cbab862a5-timer.jpg'
   },
   color: 4,
   isFullscreen: false,
