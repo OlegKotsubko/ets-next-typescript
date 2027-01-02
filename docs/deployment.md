@@ -108,6 +108,37 @@ The critical detail is **`flush_interval -1` on `/api/broadcast/*`** (and keepin
 
 The SSE route also sends a **15s heartbeat**, which keeps any idle-timeout from closing the stream.
 
+### Floods and limits
+
+The app limits what one address may ask of the public broadcast pages (`lib/access/limits.ts`): 600 requests a minute and 200 open streams. A stream over the limit is told to retry in 10 s, never refused with an error, because a browser does not reconnect after one. Login allows 3 tries per 10 s (better-auth, production only). All of it goes by the `X-Forwarded-For` address Caddy adds, so the app must stay bound to loopback.
+
+None of this stops a flood from many addresses. For that, put **Cloudflare** in front (orange cloud on the DNS record), and then:
+
+- In the Hetzner firewall, allow 80 and 443 only from [Cloudflare's addresses](https://www.cloudflare.com/ips/); otherwise an attacker goes around it.
+- Give Caddy the same list and pass on the visitor's real address. Without this every visitor looks like Cloudflare, and they share one limit:
+
+  ```caddyfile
+  {
+      servers {
+          trusted_proxies static <Cloudflare's ranges>
+          client_ip_headers Cf-Connecting-Ip
+      }
+  }
+  # and in both reverse_proxy blocks:
+  #     header_up X-Forwarded-For {client_ip}
+  ```
+- Cloudflare's own limit on upload size (100 MB on the free plan) then applies too.
+
+### Security audit
+
+| When | What |
+|---|---|
+| Weekly and before a release | `npm audit --omit=dev` |
+| On a branch, before merging | `/security-review` in Claude Code |
+| After a deploy, against a test copy | `docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://<test-site>` |
+
+Security headers are set in `next.config.mjs` and hold for every page. The policy lets images, videos, fonts and theme CSS come from any address, but scripts only from our own server.
+
 ## 5. Database
 
 **Recommended: keep Neon.** The Neon HTTP driver works fine from a normal server (it's just HTTPS) and you keep Neon's branching/PITR. Point `DATABASE_URL` at your Neon prod branch.

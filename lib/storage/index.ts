@@ -125,6 +125,9 @@ export async function putObject(key: string, bytes: ArrayBuffer, mimeType: strin
       Key: key,
       Body: new Uint8Array(bytes),
       ContentType: mimeType,
+      // An SVG can carry scripts. Pages still show it as an image; opened on its
+      // own it is downloaded instead of run.
+      ...(mimeType.includes('svg') ? { ContentDisposition: 'attachment' } : {}),
       // Keys carry a random UUID, so a key's content never changes.
       CacheControl: 'public, max-age=31536000, immutable',
     }))

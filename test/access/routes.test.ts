@@ -28,7 +28,6 @@ vi.mock('@/db', () => ({
 }))
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>
-// @ts-expect-error Vite's own; its types are not part of the Next.js setup
 const modules: Record<string, () => Promise<unknown>> = import.meta.glob('/app/api/**/route.ts')
 const routes = (await Promise.all(Object.entries(modules).map(async ([file, load]) => {
   const path = file.slice('/app/api/'.length, -'/route.ts'.length)

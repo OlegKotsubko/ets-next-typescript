@@ -26,7 +26,6 @@ const { findRundown, findOverlay } = await import('@/lib/access/rundown')
 const P = { params: Promise.resolve({ projectId: '3', id: '4', overlayId: '5' }) }
 
 const modules = {
-  // @ts-expect-error Vite's own; its types are not part of the Next.js setup
   ...import.meta.glob('/app/api/projects/[[]projectId[]]/rundowns/[[]id[]]/**/route.ts'),
 } as Record<string, () => Promise<Record<string, (req: Request, ctx: typeof P) => Promise<Response>>>>
 const routes = (await Promise.all(Object.entries(modules).map(async ([file, load]) => {

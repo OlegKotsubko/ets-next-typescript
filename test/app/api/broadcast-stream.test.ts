@@ -1,8 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { GET } from '@/app/api/broadcast/[rundownUuid]/stream/route'
 import { publish, resetBus } from '@/lib/broadcast/bus'
 import type { OverlayPayload } from '@/lib/broadcast/types'
+
+vi.mock('@/db', () => ({ db: {} })) // never asked: these rundowns are live
 
 const ov: OverlayPayload = {
   id: 1, model: 'general-text', category: 'general', template: 'Text', layer: 1,
