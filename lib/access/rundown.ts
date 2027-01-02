@@ -27,6 +27,20 @@ export async function findOverlay(rundownId: string, overlayId: number) {
   return row as typeof row | undefined
 }
 
+/** Clears preview and air of these rundowns; `by` is whoever caused it. */
+function takeOff(rows: { uuid: string; projectId: number }[], by: AppUser): void {
+  rows.forEach(({ uuid, projectId }) => {
+    publish(uuid, 'preview', { type: 'hide_all' })
+    publish(uuid, 'air', { type: 'hide_all' }, { userId: by.id, projectId })
+  })
+}
+
+/** For a user who was just blocked: nobody else can open their rundowns to press Hide. */
+export async function takeOffUser(userId: string, by: AppUser): Promise<void> {
+  takeOff(await db.select({ uuid: rundowns.uuid, projectId: rundowns.projectId }).from(rundowns)
+    .where(eq(rundowns.userId, userId)), by)
+}
+
 /**
  * Deletes the matching rundowns with their templates and files. Nobody could
  * press Hide afterwards, so whatever is on preview or air is taken off. `by` is
@@ -41,10 +55,7 @@ export async function deleteRundowns(which: SQL, by: AppUser): Promise<void> {
   const media = new Map<number, string[]>()
   const collect = (projectId: number, urls: string[]) => media.set(projectId, [...media.get(projectId) ?? [], ...urls])
   overlays.forEach((row) => collect(row.projectId, mediaUrlsOf(rundownOverlays, row)))
-  removed.forEach((row) => {
-    collect(row.projectId, mediaUrlsOf(rundowns, row))
-    publish(row.uuid, 'preview', { type: 'hide_all' })
-    publish(row.uuid, 'air', { type: 'hide_all' }, { userId: by.id, projectId: row.projectId })
-  })
+  removed.forEach((row) => collect(row.projectId, mediaUrlsOf(rundowns, row)))
+  takeOff(removed, by)
   for (const [projectId, urls] of media) await deleteUnreferencedMedia(projectId, urls)
 }

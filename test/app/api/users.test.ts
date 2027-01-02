@@ -89,6 +89,47 @@ describe('users API', () => {
     expect(api.revokeUserSessions.mock.calls[0][0].body).toEqual({ userId: 'a' })
   })
 
+  it('tells a blocked user so on their next press, until they are unblocked', async () => {
+    answers = [[['tok']]] // the sessions Anna has open when she is blocked
+    expect((await item.PATCH(send({ ...anna, password: '', blocked: true }), at('a'))).status).toBe(200)
+    expect(queries[0]).toMatchObject({ sql: expect.stringMatching(/^select "token" from "sessions"/), params: ['a'] })
+
+    api.getSession.mockResolvedValue(null)
+    const press = async (token: string, banned: boolean) => {
+      answers = [[[banned]]]
+      const res = await root.GET(new Request('http://localhost/x', { headers: { cookie: `better-auth.session_token=${token}.signature` } }))
+      expect(res.status).toBe(401)
+      return (await res.json()).error
+    }
+    expect(await press('tok', true)).toMatch(/account is blocked/)
+    expect(await press('tok', false)).toMatch(/signed out/)
+    expect(await press('another', true)).toMatch(/signed out/)
+  })
+
+  it('takes the titles of a blocked user off air and preview, once they can no longer press anything', async () => {
+    const title = { id: 9, model: 'm', layer: 1 } as unknown as OverlayPayload
+    for (const uuid of ['hers', 'other']) {
+      publish(uuid, 'air', { type: 'air', data: [title] })
+      publish(uuid, 'preview', { type: 'preview', data: [title] })
+    }
+    api.adminUpdateUser.mockImplementation(async () => { expect(getSnapshot('hers', 'air')).toHaveLength(1) })
+    answers = [[], [['hers', 3]]] // her sessions, then her rundowns
+    expect((await item.PATCH(send({ ...anna, password: '', blocked: true }), at('a'))).status).toBe(200)
+    expect(queries[1]).toMatchObject({ sql: expect.stringMatching(/from "rundowns" where "rundowns"."user_id" = \$1/), params: ['a'] })
+    expect(getSnapshot('hers', 'air')).toEqual([])
+    expect(getSnapshot('hers', 'preview')).toEqual([])
+    expect(getSnapshot('other', 'air')).toHaveLength(1)
+  })
+
+  it('leaves titles on air when the block is refused, or when the edit is not a block', async () => {
+    publish('hers', 'air', { type: 'air', data: [{ id: 9, model: 'm', layer: 1 } as unknown as OverlayPayload] })
+    await item.PATCH(send({ ...anna, password: '', blocked: false }), at('a'))
+    api.adminUpdateUser.mockRejectedValue(new APIError('NOT_FOUND', { message: 'User not found' }))
+    expect((await item.PATCH(send({ ...anna, password: '', blocked: true }), at('a'))).status).toBe(404)
+    expect(queries.some((q) => q.sql.includes('from "rundowns"'))).toBe(false)
+    expect(getSnapshot('hers', 'air')).toHaveLength(1)
+  })
+
   it('an empty password keeps the current one', async () => {
     await item.PATCH(send({ ...anna, password: '', blocked: false }), at('a'))
     expect(api.adminUpdateUser).toHaveBeenCalled()

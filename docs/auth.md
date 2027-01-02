@@ -20,17 +20,17 @@ Roles add up, and count in every tournament the person is assigned to. The rules
 | Tournaments | all | assigned | assigned | assigned |
 
 - **Stored** in `users.role` (comma-separated, the format of better-auth's admin plugin) and `project_members` (assignments). Read from the database on every request, so a change applies at once. An open MIDI stream is the exception: it runs until the page disconnects.
-- **Routes:** every signed-in route starts with `authorize(req, area, projectId)` from `lib/access/authorize.ts`: 401 without a session, 403 without the role or the tournament. `createCrudHandlers` does it itself. `test/access/routes.test.ts` walks all routes and fails for one that has no rule.
+- **Routes:** every signed-in route starts with `authorize(req, area, projectId)` from `lib/access/authorize.ts`: 401 without a session (saying whether the account was blocked), 403 without the role or the tournament. `createCrudHandlers` does it itself. `test/access/routes.test.ts` walks all routes and fails for one that has no rule.
 - **Ids from the address are not enough.** A rundown must belong to that tournament **and to the person** (everyone, superadmins included, works only with rundowns they created), and an overlay to that rundown: use `findRundown` / `findOverlay` from `lib/access/rundown.ts`, or filter by `project_id`. Otherwise an operator could reach another tournament through their own.
 - **Pages:** layouts call `mayOpen(area, projectId)` (`lib/access/page.ts`) and render `<NoAccess />`. In client components `useCan()` disables the Data / Overlays / MIDI tabs and tiles the person cannot open, and hides other controls; that is a courtesy, not protection.
 
 ### Managing users
 
-`/users` (account menu → Users, superadmins only): name, email, roles, tournaments, password, block, delete. No email is sent; the superadmin passes the password on. **Only superadmins change passwords**: other people's here, their own in the account menu, which signs out their other devices. A new password set by a superadmin, or a block, signs the person out everywhere.
+`/users` (account menu → Users, superadmins only): name, email, roles, tournaments, password, block, delete. No email is sent; the superadmin passes the password on. **Only superadmins change passwords**: other people's here, their own in the account menu, which signs out their other devices. A new password set by a superadmin, or a block, signs the person out everywhere. A page a blocked person still has open says so on the next press (`lib/access/blocked.ts`; after a server restart it says "signed out"). Blocking also takes everything in their rundowns off preview and air, as nobody else could hide it; unblocking does not put it back.
 
 - You cannot block, delete or demote yourself, so a superadmin always remains.
 - Names are required and cannot be an email: other operators see them (the MIDI sender list).
-- Deleting an account deletes its rundowns in every tournament, their templates and files (`deleteRundowns` in `lib/access/rundown.ts`), and its MIDI notes; whatever it has on preview or air is taken off, as nobody else could hide it. Other people's MIDI notes for those templates go too. Blocking keeps everything.
+- Deleting an account deletes its rundowns in every tournament, their templates and files (`deleteRundowns` in `lib/access/rundown.ts`), and its MIDI notes; whatever it has on preview or air is taken off, as nobody else could hide it. Other people's MIDI notes for those templates go too. Blocking deletes nothing.
 - The admin plugin's own endpoints (`/api/auth/admin/*`) and `/api/auth/change-password` answer 404. Only `/api/users` uses the plugin, on the server, because it adds the rules above.
 
 ## Environment variables

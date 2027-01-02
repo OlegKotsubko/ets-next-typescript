@@ -15,7 +15,7 @@ const CONNECTION: Record<FollowStatus, { severity: AlertColor; text: string }> =
   connecting: { severity: 'info', text: 'CONNECTING…' },
   connected: { severity: 'success', text: 'CONNECTED' },
   lost: { severity: 'error', text: 'CONNECTION LOST — reconnecting. Notes are not sent until it is back.' },
-  refused: { severity: 'error', text: 'CONNECTION REFUSED — disconnect, check that you are signed in, and connect again.' },
+  refused: { severity: 'error', text: 'CONNECTION REFUSED — disconnect, check that you are signed in and not blocked, and connect again.' },
 }
 const NO_MIDI: Partial<Record<MidiStatus, string>> = {
   insecure: 'MIDI needs a secure address: open this page over HTTPS or on localhost.',

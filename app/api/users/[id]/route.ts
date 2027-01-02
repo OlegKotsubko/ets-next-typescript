@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm'
 import { rundowns } from '@/db/schema'
 import { updateUserSchema } from '@/db/schemas/users'
 import { authorize } from '@/lib/access/authorize'
-import { deleteRundowns } from '@/lib/access/rundown'
+import { rememberSessions } from '@/lib/access/blocked'
+import { deleteRundowns, takeOffUser } from '@/lib/access/rundown'
 import { refusable, setTournaments } from '@/lib/access/users'
 import { auth } from '@/lib/auth'
 
@@ -24,6 +25,7 @@ export async function PATCH(req: Request, { params }: Params) {
 
   const { headers } = req
   // Blocking also signs the user out everywhere.
+  if (blocked) await rememberSessions(id)
   const updated = await refusable(() => auth.api.adminUpdateUser({
     body: {
       userId: id,
@@ -34,6 +36,7 @@ export async function PATCH(req: Request, { params }: Params) {
     headers,
   }))
   if (updated instanceof Response) return updated
+  if (blocked) await takeOffUser(id, me) // after the block, so they cannot put anything back
   await setTournaments(id, projectIds)
 
   if (password) {
